@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<title>SeriDays — Smart Series Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f0e3;--card:#fffaf0;--ink:#26292b;--mut:#6d6a60;--g:#1f4a3a;--g2:#2d6a54;--t:#c0603c;--ln:#e3d9c4;--gt:#fffaf0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141815;--card:#1d2420;--ink:#efe8d8;--mut:#a39f90;--g:#3f8a6d;--g2:#5aa98a;--t:#e0805a;--ln:#303a34;--gt:#101512}}
+:root[data-theme="dark"]{--bg:#141815;--card:#1d2420;--ink:#efe8d8;--mut:#a39f90;--g:#3f8a6d;--g2:#5aa98a;--t:#e0805a;--ln:#303a34;--gt:#101512}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans Thai',system-ui,sans-serif}
+.w{max-width:860px;margin:0 auto;padding:16px}
+h1,h2,.serif{font-family:Fraunces,'Noto Sans Thai',serif;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.top h1{font-size:26px;color:var(--g)}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tab{flex:1;padding:10px;border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+.tab.on{background:var(--g);color:var(--gt);border-color:var(--g)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:16px;margin-bottom:14px}
+.hero{background:linear-gradient(150deg,#1f4a3a,#16372b);color:#f6f0e3;border:0;padding:24px;box-shadow:0 10px 30px rgba(20,50,40,.3)}
+.hero .k{letter-spacing:.14em;font-size:12px;color:#e8b79f;font-weight:700}
+.hero h2{font-size:30px;margin:6px 0}
+.big{font-size:22px;font-weight:700;color:#f3c9b4}
+.why{background:rgba(255,255,255,.09);border-radius:12px;padding:10px 12px;margin:12px 0;font-size:15px}
+.bar{height:9px;background:var(--ln);border-radius:9px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--t);border-radius:9px}
+.hero .bar{background:rgba(255,255,255,.18)}
+.btn{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--t);color:#fff}
+.btn.o{background:transparent;border:1px solid currentColor;color:inherit}
+.btn.s{padding:6px 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:12px}
+.stat b{display:block;font-size:22px;color:var(--g2)}.stat span{font-size:13px;color:var(--mut)}
+.nt{padding:8px 0;border-bottom:1px dashed var(--ln)}.nt:last-child{border:0}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);max-width:100%}
+.mut{color:var(--mut);font-size:14px}.tag{font-size:12px;padding:2px 9px;border-radius:20px;background:var(--ln)}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.fm label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px;z-index:20}
+.md>.card{max-width:640px;width:100%;margin:0}
+.stp{background:none;border:0;font-size:34px;line-height:1;padding:0 3px;cursor:pointer;color:#e0a526;font-family:inherit}.stp:active{transform:scale(1.25)}
+.dy{padding:6px 11px;border-radius:9px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit;font-size:14px}.dy.on{background:var(--g);color:var(--gt);border-color:var(--g)}
+.warn{background:var(--card);border:1px solid var(--t);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.card{animation:up .55s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .25s,box-shadow .25s}
+.card:nth-child(2){animation-delay:.07s}.card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.21s}.card:nth-child(5){animation-delay:.28s}
+.card:not(.hero):hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(31,74,58,.13)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+@keyframes grow{from{width:0}}@keyframes sh{to{background-position:-200% 0}}@keyframes fl{50%{transform:translate(-26px,22px) scale(1.15)}}
+@keyframes flip{from{opacity:0;transform:translateY(34px) scale(.92)}}
+@keyframes fall{to{transform:translate(var(--x),105vh) rotate(540deg);opacity:.8}}
+.hero{position:relative;overflow:hidden}.hero>*{position:relative;z-index:1}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none;animation:fl 8s ease-in-out infinite}
+.hero::before{width:260px;height:260px;right:-70px;top:-90px;background:radial-gradient(circle,rgba(192,96,60,.55),transparent 70%)}
+.hero::after{width:200px;height:200px;left:-60px;bottom:-80px;background:radial-gradient(circle,rgba(243,201,180,.25),transparent 70%);animation-delay:-4s}
+.hero.flip{animation:flip .8s cubic-bezier(.2,.8,.2,1) backwards}.hero h2{letter-spacing:.01em;text-shadow:0 2px 14px rgba(0,0,0,.25)}
+.bar>i{background:linear-gradient(90deg,var(--t),#e8946d,var(--t));background-size:200% 100%;animation:grow .9s cubic-bezier(.2,.8,.2,1) backwards,sh 3.5s linear infinite}
+.btn{transition:transform .15s,filter .15s}.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}.btn:active{transform:scale(.95)}
+.tab{transition:all .2s}.nt{animation:up .45s backwards}.nt:nth-child(3){animation-delay:.08s}.nt:nth-child(4){animation-delay:.16s}.nt:nth-child(5){animation-delay:.24s}
+.stat b{font-family:Fraunces,serif}.md{animation:up .25s}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}.conf i{position:absolute;top:-30px;font-style:normal;font-size:26px;animation:fall 1.6s ease-in forwards;animation-delay:var(--d)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.brief{border-left:4px solid var(--t)}.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+.dc{text-align:center;border-radius:12px;padding:6px 2px;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+.dc.td{background:var(--g);color:var(--gt)}.dc b{font-size:16px;font-family:Fraunces,serif}.dc .bw{height:36px;display:flex;align-items:flex-end}
+.dc i{width:10px;border-radius:5px;background:var(--t);display:block;animation:up .7s backwards}.dc em{font-style:normal;font-weight:700}
+.bi{display:flex;gap:10px;padding:9px 0;border-top:1px dashed var(--ln);animation:up .5s backwards}.bi:nth-of-type(n+2){animation-delay:.1s}.ic{font-size:21px}
+.wrp{background:linear-gradient(160deg,#c0603c,#1f4a3a 72%);color:#fff7ea;border:0;box-shadow:0 10px 30px rgba(20,50,40,.25)}
+.wi{padding:14px 0;border-top:1px solid rgba(255,255,255,.22);animation:up .8s backwards;animation-delay:var(--d)}.wi small{opacity:.85;display:block}.wi .n{font-family:Fraunces,'Noto Sans Thai',serif;font-size:42px;line-height:1.15;font-weight:700}
+.dbar{display:flex;align-items:flex-end;gap:8px;text-align:center;font-size:12px}.dbar>div{flex:1}.dbar i{display:block;width:60%;margin:0 auto 4px;background:#ffd9c4;border-radius:6px;animation:up .9s backwards}
+.bg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.bd{text-align:center;padding:12px 8px;border-radius:14px;background:var(--bg);border:1px solid var(--ln)}
+.bd.on{background:linear-gradient(160deg,var(--g),var(--g2));color:var(--gt);border:0;animation:pop .7s backwards}.bd.off{opacity:.5;filter:grayscale(1)}.bd .e{font-size:32px}
+@keyframes pop{from{transform:scale(.4) rotate(-14deg);opacity:0}60%{transform:scale(1.12)}}
+.pbg{position:absolute!important;right:0;top:0;height:100%;width:48%;object-fit:cover;opacity:.32;z-index:0!important;-webkit-mask-image:linear-gradient(to left,#000 35%,transparent);mask-image:linear-gradient(to left,#000 35%,transparent);animation:up .9s backwards}
+.th{float:left;width:44px;height:62px;object-fit:cover;border-radius:8px;margin-right:10px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.eps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ep{border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#f6f0e3;border-radius:12px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;transition:all .2s}
+.ep.nx{border-color:#f3c9b4;box-shadow:0 0 0 3px rgba(243,201,180,.25);animation:pulse 1.6s infinite}.ep.on{background:#c0603c;border-color:#c0603c;transform:scale(.97)}.ep:not(.on):not(.nx){opacity:.5}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(243,201,180,.04)}}
+.w{padding-bottom:120px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:14;display:flex;background:var(--card);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.nv{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;cursor:pointer;transition:color .2s}.nv span{font-size:22px;transition:transform .25s}.nv.on{color:var(--g);font-weight:700}.nv.on span{transform:translateY(-3px) scale(1.15)}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:15;width:56px;height:56px;border-radius:50%;border:0;background:var(--t);color:#fff;font-size:30px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer;transition:transform .25s}.fab:hover{transform:scale(1.08) rotate(90deg)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:25;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;animation:ti .3s;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:92vw}.toast button{background:none;border:0;color:#f0a37f;font:inherit;font-weight:700;cursor:pointer}
+@keyframes ti{from{opacity:0;transform:translate(-50%,16px)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}.chip{white-space:nowrap;padding:8px 14px;border-radius:20px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:all .2s}.chip.on{background:var(--g);color:var(--gt);border-color:var(--g)}.chip small{opacity:.7}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}.tl{cursor:pointer;animation:up .5s backwards}.tl b{display:block;font-size:13px;margin:6px 0 4px}
+.pz{aspect-ratio:2/3;border-radius:14px;background:linear-gradient(160deg,var(--g),var(--t)) center/cover;display:flex;align-items:center;justify-content:center;color:#fff;font:700 28px Fraunces,serif;position:relative;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.18);transition:transform .25s}.tl:hover .pz{transform:scale(1.04)}
+.bg2{position:absolute;top:6px;right:6px;background:var(--t);color:#fff;font:700 12px system-ui;border-radius:12px;padding:2px 8px}
+.hero h2{padding-right:84px}.hero{transition:transform .2s,box-shadow .3s}
+.rg{position:absolute!important;top:18px;right:18px;z-index:2!important;width:68px;height:68px;border-radius:50%;padding:4px;display:flex;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.ri{flex:1;border-radius:50%;background:#16372b center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#f6f0e3}
+.eps{position:relative;border-top:2px dashed rgba(255,255,255,.35);padding-top:14px;margin-top:16px}
+.eps::before,.eps::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg)}.eps::before{left:-35px}.eps::after{right:-35px}
+.ep.on{animation:tear .55s}@keyframes tear{0%{transform:scale(1)}30%{transform:rotate(-7deg) translateY(-5px) scale(1.06)}60%{transform:rotate(3deg)}100%{transform:scale(.97)}}
+.cel{position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;background:rgba(15,30,24,.55);backdrop-filter:blur(4px);pointer-events:none;animation:celi 2s forwards}
+.cc{background:var(--card);padding:28px 34px;border-radius:24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:pop .6s;max-width:86vw}
+@keyframes celi{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
+:root[data-pal="storm"]{--g:#456a8c;--g2:#6b93b8;--t:#d98a4e}:root[data-pal="sakura"]{--g:#b0476b;--g2:#cf6f90;--t:#e07a5f}
+[data-pal="storm"] .hero{background:linear-gradient(150deg,#34506b,#1f3347)}[data-pal="sakura"] .hero{background:linear-gradient(150deg,#a94f6b,#6e2c45)}
+
+.w{position:relative;z-index:1}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--tint,transparent)}
+:root[data-tod="morning"]{--tint:linear-gradient(180deg,rgba(255,232,170,.3),transparent 55%)}:root[data-tod="evening"]{--tint:linear-gradient(180deg,rgba(255,150,80,.22),transparent 60%)}:root[data-tod="night"]{--tint:linear-gradient(180deg,rgba(40,60,150,.28),transparent 70%)}
+.greet{font-weight:600;color:var(--mut);margin:0 0 10px}
+.bgp{position:fixed;inset:-6%;z-index:-1;background:center/cover;filter:blur(34px) saturate(1.2);opacity:.3;animation:kb 26s ease-in-out infinite alternate,fi 1.4s}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.12) translate(-2%,1%)}}@keyframes fi{from{opacity:0}}
+.bulbs{position:absolute!important;inset:7px;border:5px dotted #ffd9a0;border-radius:14px;pointer-events:none;z-index:1!important;animation:bl 1.6s steps(2) infinite}@keyframes bl{50%{opacity:.3}}
+.mq{overflow:hidden;white-space:nowrap;background:#16372b;color:#ffd9a0;border-radius:12px;padding:9px 0;margin-bottom:14px;font-weight:600}.mq span{display:inline-block;padding-left:100%;animation:mq 26s linear infinite}@keyframes mq{to{transform:translateX(-100%)}}
+.tkt{position:relative;display:flex;background:var(--card);border:1px solid var(--ln);border-radius:12px;overflow:hidden;animation:up .5s backwards}
+.tkt::before,.tkt::after{content:"";position:absolute;left:56px;width:16px;height:16px;border-radius:50%;background:var(--bg)}.tkt::before{top:-8px}.tkt::after{bottom:-8px}
+.stub{width:64px;min-height:96px;background:linear-gradient(160deg,var(--g),var(--t)) center/cover;display:flex;align-items:center;justify-content:center;color:#fff;font:700 22px Fraunces,serif}
+.bd2{flex:1;padding:10px 12px;border-left:2px dashed rgba(0,0,0,.2);border-right:2px dashed rgba(0,0,0,.2)}.adm{width:54px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 10px/1.3 system-ui;letter-spacing:.14em;opacity:.7}
+.tkt.gold{background:linear-gradient(110deg,#d8b45a,#f6e3a1 35%,#c79a33 55%,#f6e3a1 75%,#d8b45a);background-size:300% 100%;color:#3a2a05;border-color:#c79a33;animation:shn 5s linear infinite}.tkt.gold .mut{color:#5c4513}@keyframes shn{to{background-position:-300% 0}}
+.grain{position:fixed;inset:-50%;z-index:60;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:gr .7s steps(4) infinite}
+@keyframes gr{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.leak{position:fixed;inset:0;z-index:59;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 0 0,rgba(255,120,60,.16),transparent 45%),radial-gradient(circle at 100% 100%,rgba(255,200,100,.12),transparent 42%);animation:lk 9s ease-in-out infinite alternate}@keyframes lk{to{opacity:.4}}
+.hero{margin-bottom:42px;box-shadow:0 12px 0 -6px rgba(25,60,48,.55),0 24px 0 -12px rgba(25,60,48,.3),0 18px 40px rgba(20,50,40,.3);box-shadow:0 12px 0 -6px color-mix(in srgb,var(--g) 65%,#000),0 24px 0 -12px color-mix(in srgb,var(--g) 40%,#000),0 18px 40px rgba(20,50,40,.3)}
+.film{background:#1b1f1d;border-radius:8px;padding:11px 7px;position:relative;margin-top:6px}.film::before,.film::after{content:"";position:absolute;left:5px;right:5px;height:4px;background:repeating-linear-gradient(90deg,rgba(246,240,227,.7) 0 6px,transparent 6px 12px)}.film::before{top:3px}.film::after{bottom:3px}
+.frs{display:flex;gap:2px}.fr{flex:1;min-width:3px;height:18px;border-radius:2px;animation:up .4s backwards}.fr.fw{background:var(--t)}.fr.fq{background:#f6f0e3}.fr.fu{background:rgba(246,240,227,.18)}
+.lg{display:flex;gap:8px;font-size:11px;color:var(--mut);margin-top:6px;align-items:center;flex-wrap:wrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;border:1px solid var(--ln)}.lg .hc{width:12px;height:12px;min-width:12px;aspect-ratio:auto}
+.heat{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-rows:repeat(7,1fr);gap:3px;margin:12px 0 6px}.hc{display:block;width:100%;aspect-ratio:1;border-radius:3px;animation:up .4s backwards}.hc.l0{background:var(--ln)}.hc.l1{background:var(--t);opacity:.35}.hc.l2{background:var(--t);opacity:.6}.hc.l3{background:var(--t);opacity:.82}.hc.l4{background:var(--t)}
+.nv span{display:flex}.nav::after{content:"";position:absolute;top:0;height:3px;border-radius:0 0 4px 4px;background:var(--t);left:calc(6px + (100% - 12px)/5*var(--i,0));width:calc((100% - 12px)/5);transition:left .4s cubic-bezier(.2,.8,.2,1)}
+.pg.sl{animation:slr .38s cubic-bezier(.2,.8,.2,1)}.pg.sr{animation:sll .38s cubic-bezier(.2,.8,.2,1)}@keyframes slr{from{opacity:0;transform:translateX(30px)}}@keyframes sll{from{opacity:0;transform:translateX(-30px)}}
+.rl{transform-box:fill-box;transform-origin:center;animation:spin 16s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.hero h2{font-size:clamp(28px,7.5vw,38px);line-height:1.12}.hero .big{font-size:24px}.card{padding:18px}.card h2{letter-spacing:.01em}.stat b{font-size:27px}.top h1{font-size:28px;letter-spacing:.01em}
+input[type=range]{accent-color:var(--t);padding:0}.card .chips{flex-wrap:wrap;overflow:visible}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cd{aspect-ratio:1;border-radius:10px;background:var(--bg);font-size:13px;padding:3px 4px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;border:1.5px solid transparent;transition:background .2s}.cd.td{border-color:var(--t)}.cd.sel{background:var(--g);color:var(--gt)}
+.cd .dots{display:flex;gap:2px;flex-wrap:wrap}.cd .dots i{width:7px;height:7px;border-radius:50%;display:block}.cd .wn{font-size:10px;font-weight:700;color:var(--g2)}.cd.sel .wn{color:var(--gt)}
+.pc{display:flex;gap:14px;align-items:center;margin-top:10px}.pn{font:700 34px Fraunces,'Noto Sans Thai',serif;color:var(--t);min-width:76px;line-height:1}.pt{font-size:14px;min-width:0}.pt .mut{font-size:12px;line-height:1.5}
+.b2{position:relative;height:12px;margin-top:10px;border-radius:6px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--ln) 0 4px,transparent 4px 8px)}.b2 i{position:absolute;left:0;top:0;bottom:0;display:block;border-radius:6px;animation:grow .9s cubic-bezier(.2,.8,.2,1) backwards}.b2r{background:var(--t);opacity:.3}.b2w{background:var(--t)}
+.mas{display:flex;align-items:center;gap:10px;margin:0 0 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}.mas svg{width:64px;height:64px;flex:none;overflow:visible}
+.bub{position:relative;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:9px 13px;font-size:14px;line-height:1.45;flex:1;animation:up .4s backwards}
+.bub::before{content:"";position:absolute;left:-7px;top:24px;width:12px;height:12px;background:var(--card);border-left:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
+@keyframes bob{50%{transform:translateY(-3px)}}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@keyframes spin2{to{transform:rotate(360deg)}}
+@keyframes hop{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(0) scale(1.1,.88)}50%{transform:translateY(-16px) scale(.94,1.08)}75%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1)}}
+.mbody{animation:bob 3.4s ease-in-out infinite;transform-origin:50% 100%;transform-box:fill-box}.mas.hop .mbody{animation:hop .7s}
+.ring2{transform-origin:32px 32px;animation:spin2 18s linear infinite}.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}.zz{font:700 11px sans-serif;fill:var(--mut);animation:bob 2s ease-in-out infinite}
+.mlb{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;background:var(--g);color:var(--gt);padding:12px 18px;border-radius:30px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:mlin .5s cubic-bezier(.2,.8,.2,1);max-width:92vw;text-align:center}
+@keyframes mlin{from{opacity:0;transform:translate(-50%,-30px) scale(.9)}}
+.dust{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.dust i{position:absolute;bottom:-12px;border-radius:50%;background:var(--t);opacity:.22;animation:drift linear infinite}@keyframes drift{to{transform:translate(var(--dx),-112vh);opacity:0}}
+body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb{from{opacity:.7}to{opacity:1}}
+.rg{animation:rgp 3.6s ease-in-out infinite}@keyframes rgp{50%{box-shadow:0 0 0 6px rgba(240,163,127,.18),0 4px 14px rgba(0,0,0,.3)}}
+@media (prefers-reduced-motion:reduce){.dust{display:none}}
+.card{touch-action:pan-y pinch-zoom}
+.ntc{display:flex;gap:10px;align-items:flex-start;padding:10px 6px 10px 10px;border-left:4px solid var(--ln);border-radius:12px;margin-top:10px;background:var(--bg);animation:nin .5s cubic-bezier(.2,.8,.2,1) backwards;overflow:hidden}
+.ntc.urgent{border-color:var(--t);animation:nin .5s cubic-bezier(.2,.8,.2,1) backwards,pls 2.4s ease-in-out .6s infinite}.ntc.good{border-color:var(--g2)}.ntc.calm{opacity:.85}.ntc.out{animation:nout .28s forwards}
+.ni{font-size:26px;flex:none;display:inline-block}.ni.urgent{animation:wig 2s ease-in-out infinite}.ni.good{animation:bob 2.8s ease-in-out infinite}.nbd{flex:1;min-width:0}.nt2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.live{font:700 20px Fraunces,'Noto Sans Thai',serif;color:var(--t);margin-top:2px}
+.new{font-size:10px;background:var(--t);color:#fff;border-radius:8px;padding:1px 7px;animation:pls2 1.4s infinite}.nb{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:var(--g);color:var(--gt);font-size:13px;margin-left:8px;vertical-align:middle}.nb.hot{background:var(--t);animation:pop2 1.8s ease-in-out infinite}
+.x2{border:0;background:none;color:var(--mut);font-size:16px;cursor:pointer;padding:4px 8px;flex:none}
+@keyframes nin{from{opacity:0;transform:translateX(26px)}}@keyframes nout{to{opacity:0;transform:translateX(-34px);max-height:0;padding-top:0;padding-bottom:0;margin-top:0}}@keyframes wig{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-12deg)}20%,40%{transform:rotate(12deg)}}@keyframes pls{50%{box-shadow:0 0 0 7px rgba(192,96,60,0)}}@keyframes pls2{50%{opacity:.45}}@keyframes pop2{50%{transform:scale(1.18)}}
+.tag.plat{background:var(--g);color:var(--gt)}.hk{font-size:13px;color:#f3c9b4;margin:4px 0 2px}
+</style></head><body>
+<div id="root"></div>
+<script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
+<script src="shim.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+const {useState,useMemo,useEffect,useRef}=React;
+const h=(t,p,...c)=>{if(p){p={...p};if('class' in p){p.className=p.class;delete p.class}if(typeof p.style==='string'){p.style=Object.fromEntries(p.style.split(';').filter(x=>x.trim()).map(x=>{const[k,...v]=x.split(':');return[k.trim().replace(/-([a-z])/g,(_,m)=>m.toUpperCase()),v.join(':').trim()]}))}}return React.createElement(t,p,...c)};
+const html=htm.bind(h);
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let T=iso(new Date()),TM=iso(new Date(Date.now()+864e5));
+const dd=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
+const DN=['อา','จ','อ','พ','พฤ','ศ','ส'],ST=['Watching','Waiting','Planned','Paused','Completed','Dropped'];
+const mk=(id,title,watched,released,total,rating,order,days,per,next)=>({id,title,orig:'',genre:'',country:'',season:1,poster:'',watched,released,total,rating,status:'Watching',order,plan:2,days,per,next,last:null,dur:45,note:''});
+const SEED=[mk(1,'The Remarried Empress',4,5,10,5,1,[3],1,'2026-11-18'),mk(2,'Sunshine through the Rain',2,13,24,4,2,[0,1,2,3,4,5,6],2,'2026-11-12'),mk(3,'Tigers Sniff the Rose',27,36,40,4,3,[0,1,2,3,4,5,6],1,'2026-11-12'),mk(4,'Love in Disguise',2,8,12,4,4,[1,2],1,'2026-11-16'),mk(5,'When I Meet the Moon',2,15,27,3,5,[1,2,3,4,5,6],2,'2026-11-12'),mk(6,'Dead-End Job',5,8,8,3,6,[],1,'')];
+const adv=(s,d)=>{for(let i=1;i<=7;i++){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+i);if(s.days.includes(x.getDay()))return iso(x)}return''};
+const sync=s=>{if(!s.days.length||!s.next||!s.per)return s;let r=s.released,n=s.next,c=0,ld='',la=0;while(n&&(n<T||(n===T&&(!s.time||s.time<=nowHM())))&&r<s.total&&c++<400){const a=Math.min(s.per,s.total-r);r+=a;ld=n;la=a;n=adv(s,n)}return r===s.released?s:{...s,released:r,next:r>=s.total?'':n,rd:ld,ra:la,...(s.status==='Waiting'&&r>=s.total?{status:'Watching',ar:T}:{})}};
+const KEY='seridays-trial-v1';
+const norm=x=>{x=x&&typeof x==='object'?x:{};return{...x,shows:(Array.isArray(x.shows)?x.shows:SEED).filter(s=>s&&typeof s==='object').map(s=>({...mk(s.id||Date.now(),'?',0,0,1,3,1,[],1,''),...s,days:Array.isArray(s.days)?s.days:[]})),hist:Array.isArray(x.hist)?x.hist.filter(h=>h&&typeof h==='object'):[],skip:Array.isArray(x.skip)?x.skip:[]}};
+const load=()=>{try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&typeof x==='object')return norm(x)}}catch(e){}return{shows:SEED,hist:[],mission:null,skip:[]}};
+const bl=s=>Math.max(0,s.released-s.watched),left=s=>Math.max(0,s.total-s.watched);
+const elig=s=>s.kind!=='movie'&&(s.status==='Watching'||s.status==='Planned')&&bl(s)>0;
+function score(s){const why=[],stale=s.last?dd(T,s.last):7;let v=s.rating*22;
+ v+=Math.min(bl(s),10)*.8;v+=left(s)<=3?5:0;v+=Math.max(0,7-s.order)*1.2;v+=Math.min(stale,14)*.3;
+ why.push(s.rating>=5?'เป็นเรื่อง 5 ดาวที่คุณชอบมากที่สุด':'คุณให้ '+s.rating+' ดาว');
+ why.push('มี '+bl(s)+' ตอนที่ออกแล้วรอดูอยู่');
+ if(left(s)<=3)why.push('อีก '+left(s)+' ตอนก็ดูจบแล้ว');
+ if(s.order<=2)why.push('เป็นลำดับความสำคัญสูงที่คุณตั้งไว้');
+ if(s.last&&stale>=7)why.push('ไม่ได้ดูมา '+stale+' วันแล้ว');
+ return{v,why}}
+const DEF={r:5,b:5,n:5,s:5,iv:4,th:6,q5:5,q4:3,q3:2,g:5,pc:0,pb:'two'};
+const grp=r=>r>=5?5:r>=4?4:3;
+const canClose=s=>left(s)>0&&bl(s)>=left(s)&&autoN(s)>=left(s);
+function pickBy(av,hist,shows){
+ const recent=hist.filter(h=>h.mission).slice(0,3),cl=av.filter(r=>canClose(r.s));
+ const did=recent.some(h=>{const x=shows.find(y=>y.id===h.sid);return x&&x.total>0&&x.watched>=x.total});
+ if(cl.length&&!did&&recent.length>=2)return cl.slice().sort((a,b)=>b.s.rating-a.s.rating||left(a.s)-left(b.s)||b.v-a.v)[0];
+ const q={5:W.q5,4:W.q4,3:W.q3},have=[5,4,3].filter(g=>q[g]>0&&av.some(r=>grp(r.s.rating)===g));if(!have.length)return null;
+ const cnt={5:0,4:0,3:0};hist.filter(h=>h.mission).slice(0,10).forEach(h=>{const s=shows.find(x=>x.id===h.sid);if(s)cnt[grp(s.rating)]++});
+ let best=have[0],bs=-1;have.forEach(g=>{const v=q[g]/(cnt[g]+1);if(v>bs){bs=v;best=g}});
+ const cand=av.filter(r=>grp(r.s.rating)===best);return cand.find(r=>canClose(r.s))||cand[0]}let W=DEF;
+let AT=Number((()=>{try{return localStorage.getItem('seridays-at')}catch(e){return 0}})()||0);const setAT=v=>{AT=Number(v)||0;try{localStorage.setItem('seridays-at',String(AT))}catch(e){}},touch=()=>setAT(Date.now());
+const SYNC={sy:{},cloud:''};
+const pk=s=>JSON.stringify({shows:s.shows,hist:s.hist,w:s.w,mission:s.mission,skip:s.skip,sd:s.sd,ml:s.ml,at:AT});
+const fmt=m=>m>=60?(m/60).toFixed(1).replace('.0','')+' ชม.':m+' นาที';
+const autoN=s=>{const b=bl(s),dur=s.dur||45,cap=Math.max(1,Math.floor(150/dur));let n=b>=14?4:b>=8?3:2;if(left(s)<=4)n=left(s);return Math.max(1,Math.min(b,n,left(s)<=4?cap+1:cap))};
+function score(s){const why=[],stale=s.last?dd(T,s.last):7,w=W;let v=s.rating*4.4*w.r;v+=Math.min(bl(s),10)*.16*w.b;v+=left(s)<=3?w.n:0;v+=Math.min(stale,14)*.06*w.s;if(s.released<s.total&&s.per)v+=4*w.g/5;
+ why.push(s.rating>=5?'เป็นเรื่อง 5 ดาวที่คุณชอบมากที่สุด':'คุณให้ '+s.rating+' ดาว');why.push('มี '+bl(s)+' ตอนที่ออกแล้วรอดูอยู่');
+ if(s.released<s.total&&s.per)why.push('ยังออกอากาศอยู่ ตอนค้างจะโตต่อ');if(canClose(s))why.unshift('🏁 ปิดเรื่องได้ในภารกิจนี้ (เหลือ '+left(s)+' ตอน)');if(left(s)<=3)why.push('อีก '+left(s)+' ตอนก็ดูจบแล้ว');if(s.last&&stale>=7)why.push('ไม่ได้ดูมา '+stale+' วันแล้ว');return{v,why}}
+function Prefs({st,up}){const w={...DEF,...(st.w||{})},L=[['r','ความชอบ (ดาว)'],['b','ตอนที่ค้างอยู่'],['n','ใกล้ดูจบ'],['s','ไม่ได้ดูมานาน'],['g','เรื่องที่กำลังออกอากาศ (กันตอนค้างโต)']];
+ return html`<div class="card"><h2 style="font-size:19px">น้ำหนักการเลือกภารกิจ</h2><div class="mut">ยิ่งมากยิ่งมีผลต่อการเลือก ส่วนจำนวนตอนต่อภารกิจ ระบบคำนวณให้เองจากตอนค้าง ความใกล้จบ และเวลาต่อตอน</div>${L.map(([k,l])=>html`<div style="margin-top:12px"><div class="row sp"><span>${l}</span><b>${w[k]}</b></div><input type="range" min="0" max="10" value=${w[k]} style="width:100%" onInput=${e=>up(p=>({...p,w:{...(p.w||DEF),[k]:Number(e.target.value)},mission:null,skip:[]}))}/></div>`)}<div style=${{marginTop:'18px',paddingTop:'12px',borderTop:'1px dashed var(--ln)'}}><b>🎚 สัดส่วนภารกิจตามดาว</b><div class="mut">ยิ่งตัวเลขมาก ยิ่งได้ขึ้นบ่อย (เทียบกันใน 10 ภารกิจล่าสุด) ถ้าระดับไหนไม่มีตอนค้าง ระบบข้ามไปอัตโนมัติ</div>
+ ${[['q5','5 ดาว'],['q4','4 ดาว'],['q3','3 ดาวหรือต่ำกว่า']].map(([k,l])=>html`<div style=${{marginTop:'10px'}}><div class="row sp"><span>${l}</span><b>${w[k]}</b></div><input type="range" min="0" max="10" value=${w[k]} style=${{width:'100%'}} onInput=${e=>up(p=>({...p,w:{...DEF,...(p.w||{}),[k]:Number(e.target.value)}}))}/></div>`)}</div>
+ <${SyncPanel} st=${st}/><div style=${{marginTop:'18px',paddingTop:'12px',borderTop:'1px dashed var(--ln)'}}><b>📊 แถบความคืบหน้าในการ์ดซีรีส์</b><div class="chips" style=${{marginTop:'10px'}}>${[['two','แถบสองชั้น (แนะนำ)'],['film','แถบฟิล์ม (เฉพาะเรื่องไม่เกิน 40 ตอน)']].map(([k,l])=>html`<button class=${'chip'+((w.pb||'two')===k?' on':'')} onClick=${()=>up(p=>({...p,w:{...DEF,...(p.w||{}),pb:k}}))}>${l}</button>`)}</div></div>
+ <div style=${{marginTop:'18px',paddingTop:'12px',borderTop:'1px dashed var(--ln)'}}><b>⏱ ความเร็วที่ใช้พยากรณ์</b><div class="mut">ปกติคำนวณจากประวัติการดูเฉลี่ย 14 วันล่าสุด (นับอย่างน้อย 7 วัน) ถ้าช่วงนี้ตัวเลขดูสูงหรือต่ำผิดปกติ เช่น เพิ่งอัปเดตตอนย้อนหลังทีเดียวหลายตอน ตั้งเองได้ 0 = คำนวณอัตโนมัติ</div><div class="row sp" style=${{marginTop:'10px'}}><span>ความเร็วดู (ตอน/สัปดาห์)</span><b>${w.pc>0?w.pc:'อัตโนมัติ'}</b></div><input type="range" min="0" max="40" value=${w.pc} style=${{width:'100%'}} onInput=${e=>up(p=>({...p,w:{...DEF,...(p.w||{}),pc:Number(e.target.value)}}))}/></div>
+ <div style=${{marginTop:'18px',paddingTop:'12px',borderTop:'1px dashed var(--ln)'}}><b>🎨 ธีม</b><div class="chips" style=${{marginTop:'10px'}}>${[['forest','เขียวป่า'],['storm','เมฆครึ้ม'],['sakura','ซากุระ']].map(([k,l])=>html`<button class=${'chip'+(((st.th||{}).pal||'forest')===k?' on':'')} onClick=${()=>up(p=>({...p,th:{...(p.th||{}),pal:k}}))}>${l}</button>`)}</div><div class="chips">${[['auto','ตามเครื่อง'],['light','สว่าง'],['dark','มืด']].map(([k,l])=>html`<button class=${'chip'+(((st.th||{}).mode||'auto')===k?' on':'')} onClick=${()=>up(p=>({...p,th:{...(p.th||{}),mode:k}}))}>${l}</button>`)}</div></div>
+ <div style=${{marginTop:'18px',paddingTop:'12px',borderTop:'1px dashed var(--ln)'}}><b>🎞 เอฟเฟกต์โรงหนัง</b><div class="chips" style=${{marginTop:'10px'}}>${[['grain','ฟิล์มเกรน'],['sound','เสียง'],['tod','โทนตามเวลา'],['dust','อนุภาคลอย']].map(([k,l])=>{const on=((st.fx||{})[k])!==false;return html`<button class=${'chip'+(on?' on':'')} onClick=${()=>up(p=>({...p,fx:{...(p.fx||{}),[k]:!on}}))}>${on?'✓ ':''}${l}</button>`})}</div></div>
+ <button class="btn o s" style="margin-top:14px" onClick=${()=>up(p=>({...p,w:DEF,mission:null,skip:[]}))}>รีเซ็ต</button></div>`}
+function Detail({s,onClose,pace=0,nAct=1}){const rel=[];let r=s.released,n=s.next;if(s.per&&n)while(n&&r<s.total&&rel.length<200){const a=Math.min(s.per,s.total-r);r+=a;rel.push([n,a,r]);n=adv(s,n)}
+ const dt=n=>iso(new Date(Date.now()+n*864e5)),unk=s.released<s.total&&(!rel.length||rel[rel.length-1][2]<s.total);
+ const fc=p=>{const pd=p/7,lastRel=rel.length?Math.max(0,dd(rel[rel.length-1][0],T)):0;let clear=null;
+  if(bl(s)===0)clear=0;
+  else if(!unk){const m={};rel.forEach(x=>{const k=Math.max(0,dd(x[0],T));m[k]=(m[k]||0)+x[1]});let bk=bl(s)+(m[0]||0);for(let d=1;d<=730;d++){bk+=m[d]||0;bk-=pd;if(bk<=0){clear=d;break}}}
+  else{const inf=rel.filter(x=>dd(x[0],T)<14).reduce((a,x)=>a+x[1],0)/14,net=pd-inf;clear=net>.01?Math.ceil(bl(s)/net):null}
+  return{clear,fin:unk?null:Math.max(lastRel,Math.ceil(left(s)/pd))}};
+ const w14=rel.filter(x=>dd(x[0],T)<=14),fin=rel.length?rel[rel.length-1][0]:null,ep=autoN(s);
+ return html`<div class="md" onClick=${onClose}><div class="card" onClick=${e=>e.stopPropagation()}>${s.poster?html`<img src=${s.poster} style=${{width:'100px',borderRadius:'12px',float:'right',marginLeft:'12px'}}/>`:null}<h2>${s.title}</h2>
+ <div class="mut" style="margin-top:6px">ภารกิจแนะนำ ${s.released>s.watched?ep+' ตอน (~'+fmt(ep*(s.dur||45))+')':'-'} • ตอนค้าง ${bl(s)} ตอน (~${fmt(bl(s)*(s.dur||45))})${fin?' • คาดว่าออกครบ '+fin:''}</div>
+ <b style="display:block;margin-top:12px">ตอนที่จะออกใน 14 วันข้างหน้า</b>${w14.length?w14.map(x=>html`<div class="nt">${x[0]} • +${x[1]} ตอน (ออกแล้วรวม ${x[2]}/${s.total})</div>`):html`<div class="mut">ไม่มีตอนใหม่ใน 14 วันนี้</div>`}
+ ${left(s)>0?(pace>0?html`<div style=${{marginTop:'14px'}}><b>🔮 พยากรณ์ตามความเร็วจริงของคุณ</b>${[['ถ้าดูเรื่องนี้เรื่องเดียว',pace],['ถ้าแบ่งเวลากับ '+nAct+' เรื่อง',pace/Math.max(1,nAct)]].map(([t,p])=>{const f=fc(p);return html`<div class="nt" key=${t}><b>${t}</b> <span class="mut">(~${p.toFixed(1)} ตอน/สัปดาห์)</span><div>${f.clear===0?'ตามทันตอนที่ออกแล้ว':f.clear==null?'ตอนใหม่ออกเร็วกว่าที่ดู จะตามไม่ทัน':'ตามทันตอนที่ออก: อีก '+f.clear+' วัน ('+dt(f.clear)+')'}</div>${f.fin!=null?html`<div>ดูจบทั้งเรื่อง: ~${dt(f.fin)} (อีก ${f.fin} วัน)</div>`:html`<div class="mut">ดูจบทั้งเรื่อง: ยังประมาณไม่ได้ เพราะยังไม่มีวันออกของตอนสุดท้าย</div>`}</div>`})}<div class="mut" style=${{fontSize:'12px',marginTop:'6px'}}>คำนวณจากความเร็วที่ดูจริงเฉลี่ย 14 วันล่าสุดและตารางออกอากาศที่กรอกไว้ เป็นการประมาณเท่านั้น</div></div>`:html`<div class="mut" style=${{marginTop:'14px'}}>ยังไม่มีข้อมูลความเร็วสำหรับพยากรณ์ เริ่มบันทึกการดูแล้วจะคำนวณให้</div>`):null}
+ <button class="btn o s" style="margin-top:14px" onClick=${onClose}>ปิด</button></div></div>`}
+function Num({v}){const[x,setX]=useState(0);useEffect(()=>{let f,t0;const a=x,go=t=>{t0=t0||t;const p=Math.min(1,(t-t0)/700);setX(Math.round(a+(v-a)*(1-Math.pow(1-p,3))));if(p<1)f=requestAnimationFrame(go)};f=requestAnimationFrame(go);return()=>cancelAnimationFrame(f)},[v]);return x}
+const relList=s=>{const o=[];if(!s.per||!s.next)return o;let r=s.released,n=s.next;while(n&&r<s.total&&o.length<30&&dd(n,T)<=7){const a=Math.min(s.per,s.total-r);r+=a;o.push([n,a]);n=adv(s,n)}return o};
+function Brief({st,cur,sk,onCal}){const A=st.shows.filter(s=>s.kind!=='movie'&&(s.status==='Watching'||s.status==='Planned'));
+ const today=A.filter(s=>s.rd===T&&s.ra),tom=A.filter(s=>s.next===TM&&s.per&&s.released<s.total),tw=st.hist.filter(h=>h.date===T).reduce((a,h)=>a+h.n,0),tb=A.reduce((a,s)=>a+bl(s),0);
+ const wk=[...Array(7)].map((_,i)=>{const d=iso(new Date(Date.now()+i*864e5)),dt=new Date(d+'T00:00:00');let n=0;A.forEach(s=>{if(i===0&&s.rd===T)n+=s.ra||0;relList(s).forEach(x=>{if(x[0]===d)n+=x[1]})});return{n,dow:DN[dt.getDay()],dn:dt.getDate()}});
+ const tot=wk.reduce((a,x)=>a+x.n,0),mx=Math.max(1,...wk.map(x=>x.n));
+ const items=[today.length?['📺','วันนี้ออกใหม่',today.map(s=>s.title+' +'+s.ra).join(' • ')]:['📺','วันนี้','ไม่มีตอนใหม่ออก'],
+  ...(tom.length?[['📅','พรุ่งนี้',tom.map(s=>s.title+' +'+s.per).join(' • ')]]:[]),
+  ...(cur?[['🎯','ภารกิจวันนี้',cur.s.title+' '+cur.n+' ตอน (~'+fmt(cur.n*(cur.s.dur||45))+') ถ้าเสร็จ ตอนค้างรวมจะเหลือ '+Math.max(0,tb-cur.n)+' ตอน']]:[]),
+  tw?['✅','ดูแล้ววันนี้',tw+' ตอน • ต่อเนื่อง '+sk+' วัน']:['🔥','ยังไม่ได้ดูวันนี้',sk?'ทำภารกิจวันนี้เพื่อรักษาสถิติต่อเนื่อง '+sk+' วัน':'เริ่มสถิติใหม่วันนี้']];
+ const nx=A.filter(x=>x.next&&x.time&&x.released<x.total).map(x=>({x,tg:new Date(x.next+'T'+x.time+':00').getTime()})).filter(o=>o.tg>Date.now()-72e5).sort((a,b)=>a.tg-b.tg)[0];if(nx)items.unshift(['⏳','ตอนใหม่ถัดไป',html`${nx.x.title} <b><${Cd} d=${nx.x.next} t=${nx.x.time}/></b>`]);
+ return html`<div class="card brief"><div class="row sp"><h2 style="font-size:19px">☀️ ข่าวประจำวัน</h2><span class="mut">${new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long'})}</span><button class="btn o s" onClick=${onCal}>📅 ปฏิทิน</button></div>
+  <div class="mut" style="margin-top:4px">7 วันข้างหน้ามีตอนใหม่รวม ${tot} ตอน</div>
+  <div class="wk">${wk.map((x,i)=>html`<div class=${'dc'+(i===0?' td':'')}><span>${i===0?'วันนี้':x.dow}</span><b>${x.dn}</b><div class="bw"><i style=${{height:(x.n?8+x.n/mx*26:4)+'px',opacity:x.n?1:.25}}></i></div><em>${x.n?'+'+x.n:'·'}</em></div>`)}</div>
+  ${items.map(([ic,t,d])=>html`<div class="bi"><span class="ic">${ic}</span><div><b>${t}</b><div class="mut">${d}</div></div></div>`)}</div>`}
+const dayset=h=>[...new Set(h.map(x=>x.date))].sort();
+const maxStreak=h=>{let m=0,c=0,p=null;dayset(h).forEach(d=>{c=p&&dd(d,p)===1?c+1:1;m=Math.max(m,c);p=d});return m};
+const BADGES=[['🎬','ก้าวแรก','บันทึกการดูครั้งแรก',s=>s.hist.length>=1],['🎯','ภารกิจแรก','ทำภารกิจสำเร็จ 1 ครั้ง',s=>s.hist.some(h=>h.mission)],['🏅','สายสม่ำเสมอ','ภารกิจสำเร็จ 10 ครั้ง',s=>s.hist.filter(h=>h.mission).length>=10],['🔥','ไฟลุก 3 วัน','ดูต่อเนื่อง 3 วัน',s=>maxStreak(s.hist)>=3],['🌟','ไฟลุก 7 วัน','ดูต่อเนื่อง 7 วัน',s=>maxStreak(s.hist)>=7],['🍿','มาราธอน','ดู 5 ตอนขึ้นไปในวันเดียว',s=>{const m={};s.hist.forEach(h=>m[h.date]=(m[h.date]||0)+h.n);return Object.values(m).some(v=>v>=5)}],['🏁','จบเรื่องแรก','ดูซีรีส์จบ 1 เรื่อง',s=>s.shows.some(x=>x.total>0&&x.watched>=x.total)],['🧹','เคลียร์ตอนค้าง','เรื่องที่กำลังดูไม่มีตอนค้างเลย',s=>{const a=s.shows.filter(x=>x.status==='Watching');return a.length>0&&a.every(x=>bl(x)===0)}],['📚','ดู 50 ตอน','บันทึกการดูรวม 50 ตอน',s=>s.hist.reduce((a,h)=>a+h.n,0)>=50]];
+function Wrapped({st,up,sh,sp,auto}){const H=st.hist,wk=H.filter(h=>dd(T,h.date)<7),pw=H.filter(h=>{const d=dd(T,h.date);return d>=7&&d<14}),sum=a=>a.reduce((x,h)=>x+h.n,0),e=sum(wk),pe=sum(pw),df=e-pe;
+ const mins=wk.reduce((a,h)=>a+h.n*((st.shows.find(x=>x.id===h.sid)||{}).dur||45),0),by={};wk.forEach(h=>by[h.title]=(by[h.title]||0)+h.n);const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+ const days=[...Array(7)].map((_,i)=>{const d=iso(new Date(Date.now()-(6-i)*864e5));return{dow:DN[new Date(d+'T00:00:00').getDay()],n:sum(H.filter(h=>h.date===d))}}),mx=Math.max(1,...days.map(x=>x.n));
+ const ds=new Set(H.map(h=>h.date));let sk=0,dx=ds.has(T)?T:iso(new Date(Date.now()-864e5));while(ds.has(dx)){sk++;dx=iso(new Date(new Date(dx+'T00:00:00').getTime()-864e5))}
+ const shareWeek=()=>sp('week',{e,mins,top,sk,days,df,pe,L:lvInfo(xpOf(H)),poster:top&&(st.shows.find(x=>x.title===top[0])||{}).poster});
+ const earned=BADGES.map((b,i)=>b[3](st)?i:-1).filter(i=>i>=0),[nw]=useState(()=>earned.filter(i=>!(st.bd||[]).includes(i)));
+ useEffect(()=>{if(nw.length)(auto||up)(p=>({...p,bd:earned}))},[]);
+ return html`<div><div class="card wrp"><div style=${{color:'#ffd9c4',letterSpacing:'.14em',fontWeight:700,fontSize:'12px'}}>YOUR WEEK • 7 วันที่ผ่านมา</div>
+ ${e?html`<button class="btn s" style=${{marginTop:'10px',background:'#fff7ea',color:'#1f4a3a'}} onClick=${shareWeek}>📸 แชร์เป็นรูป IG Story</button>`:null}
+ ${e?html`<div><div class="wi" style=${{'--d':'.1s'}}><small>สัปดาห์นี้ คุณดูไป</small><div class="n"><${Num} v=${e}/> ตอน</div><small>≈ ${fmt(mins)}</small></div>
+ <div class="wi" style=${{'--d':'.5s'}}><small>เรื่องที่ดูมากที่สุด</small><div class="n" style=${{fontSize:'26px'}}>${top[0]}</div><small>${top[1]} ตอน</small></div>
+ <div class="wi" style=${{'--d':'.9s'}}><small>ดูต่อเนื่อง</small><div class="n"><${Num} v=${sk}/> วัน</div></div>
+ <div class="wi" style=${{'--d':'1.3s'}}><small>เทียบกับสัปดาห์ก่อน (${pe} ตอน)</small><div class="n">${df>0?'▲ +'+df:df<0?'▼ '+df:'เท่าเดิม'}</div></div>
+ <div class="wi" style=${{'--d':'1.7s'}}><div class="dbar">${days.map(x=>html`<div><i style=${{height:(4+x.n/mx*46)+'px'}}></i>${x.dow}</div>`)}</div></div></div>`:html`<div class="wi"><div class="n" style=${{fontSize:'24px'}}>ยังไม่มีการดูใน 7 วันที่ผ่านมา</div><small>บันทึกการดูหรือทำภารกิจ แล้วสรุปจะขึ้นที่นี่</small></div>`}</div>
+ <${Heat} H=${H}/>${(()=>{const D=st.shows.filter(s=>s.total>0&&s.watched>=s.total);return D.length?html`<div class="card"><h2 style=${{fontSize:'19px'}}>🏛 หอเกียรติยศ</h2><div style=${{marginTop:'12px',display:'grid',gap:'10px'}}>${D.map(s=>html`<div class=${'tkt'+(s.rating>=5?' gold':'')} key=${s.id}><div class="stub" style=${s.poster?{backgroundImage:'url('+s.poster+')'}:{}}>${s.poster?'':s.title.slice(0,2)}</div><div class="bd2"><b>${s.title}</b><div class="mut">${'⭐'.repeat(s.rating)}${s.fin?' • '+s.fin:''}</div>${s.plat?html`<div class="mut" style=${{fontSize:'12px'}}>▶ ${s.plat}</div>`:null}${s.note?html`<div style=${{fontSize:'12px',opacity:.85}}>${s.note}</div>`:null}<button class="chip" style=${{marginTop:'6px'}} onClick=${e=>{e.stopPropagation();sp('fin',s)}}>📸 แชร์</button></div><div class="adm">ADMIT<br/>ONE</div></div>`)}</div></div>`:null})()}
+ <div class="card"><div class="row sp"><h2 style=${{fontSize:'19px'}}>🏆 เหรียญรางวัล</h2><span class="mut">${earned.length}/${BADGES.length}</span></div>
+ ${nw.length?html`<div class="warn" style=${{marginTop:'10px'}}>🎉 ปลดล็อกใหม่: ${nw.map(i=>BADGES[i][0]+' '+BADGES[i][1]).join(' • ')}</div>`:null}
+ <div class="bg" style=${{marginTop:'12px'}}>${BADGES.map((b,i)=>html`<div class=${'bd '+(earned.includes(i)?'on':'off')} style=${{animationDelay:i*.08+'s'}}><div class="e">${earned.includes(i)?b[0]:'🔒'}</div><b>${b[1]}</b><div style=${{fontSize:'12px',opacity:.85}}>${b[2]}</div></div>`)}</div></div></div>`}
+const autoCur=p=>{const rk=rank(p.shows),av=rk.filter(r=>!p.skip.includes(r.s.id)),ix=pickBy(av,p.hist,p.shows),c=ix||av[0]||rk[0];return c?{id:c.s.id,n:autoN(c.s),t:0}:null};
+const logEps=(p,sid,k)=>{const s=p.shows.find(x=>x.id===sid);if(!s)return p;k=Math.min(k,bl(s));if(k<1)return p;
+ const ms=p.mission&&p.shows.find(x=>x.id===p.mission.id),m=ms&&elig(ms)?p.mission:autoCur(p),mt=m&&m.id===sid?m:null,t0=mt?mt.t||0:0,take=mt?Math.min(k,mt.n-t0):0,nt=t0+take,fin=!!mt&&nt>=mt.n;
+ const hs=[];for(let i=0;i<take;i++)hs.push({id:Date.now()+i,sid,title:s.title,n:1,date:T,mission:fin&&i===take-1,tick:true});
+ if(k>take)hs.push({id:Date.now()+99,sid,title:s.title,n:k-take,date:T,mission:false});
+ return{...p,prev:{shows:p.shows,hist:p.hist},mission:mt?(fin?null:{id:sid,n:mt.n,t:nt}):p.mission,skip:fin?[]:p.skip,shows:p.shows.map(x=>x.id!==sid?x:{...x,watched:x.watched+k,last:T,status:x.watched+k>=x.total?'Completed':x.status}),hist:[...hs.reverse(),...p.hist]}};
+function Quick({st,quick,onClose}){const L=st.shows.filter(s=>bl(s)>0&&s.status!=='Dropped'&&s.status!=='Completed'),[id,setId]=useState(L[0]&&L[0].id),[n,setN]=useState(1),s=L.find(x=>x.id===id);
+ return html`<div class="md" onClick=${onClose}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'20px'}}>บันทึกด่วน</h2>
+ ${L.length?html`<div><div class="chips" style=${{marginTop:'12px'}}>${L.map(x=>html`<button class=${'chip'+(x.id===id?' on':'')} onClick=${()=>{setId(x.id);setN(1)}}>${x.title} <small>ค้าง ${bl(x)}</small></button>`)}</div>
+ <div class="row"><button class="btn o s" onClick=${()=>setN(Math.max(1,n-1))}>−</button><b style=${{fontSize:'22px',minWidth:'28px',textAlign:'center'}}>${n}</b><button class="btn o s" onClick=${()=>setN(Math.min(s?bl(s):1,n+1))}>+</button><span class="mut">ตอน</span></div>
+ <div class="row" style=${{marginTop:'14px'}}><button class="btn" onClick=${()=>{if(!s)return;quick(s.id,n,'บันทึก '+n+' ตอน • '+s.title);onClose()}}>บันทึก</button><button class="btn o" onClick=${onClose}>ยกเลิก</button></div></div>`:html`<div class="mut" style=${{marginTop:'10px'}}>ไม่มีตอนค้างให้บันทึก</div>`}</div></div>`}
+const Ring=({s})=>{const p=Math.round(s.watched/s.total*100);return html`<div class="rg" style=${{background:'conic-gradient(#f0a37f '+p+'%,rgba(255,255,255,.22) 0)'}}><div class="ri" style=${s.poster?{backgroundImage:'url('+s.poster+')'}:{}}>${s.poster?'':p+'%'}</div></div>`};
+const TT=['มือใหม่','ขาประจำ','นักดูตัวยง','สายมาราธอน','เซียนซีรีส์','ตำนานโซฟา'];
+const xpOf=h=>h.reduce((a,x)=>a+x.n*10+(x.mission?30:0),0);
+const lvInfo=xp=>{const l=Math.floor(Math.sqrt(xp/40))+1,a=40*(l-1)*(l-1),b=40*l*l;return{l,xp,t:TT[Math.min(TT.length-1,Math.floor((l-1)/2))],p:(xp-a)/(b-a),need:b-xp}};
+const cd=d=>{const n=dd(d,T);return n<=0?'ออกวันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน ('+d+')'};
+function Level({st}){const L=lvInfo(xpOf(st.hist));return html`<div class="card"><div class="row sp"><b>⭐ Lv.${L.l} ${L.t}</b><span class="mut">${L.xp} XP • อีก ${L.need} XP</span></div><${Bar} v=${Math.round(L.p*100)} m=${100}/></div>`}
+function Finale({s,onSave,onClose}){const[r,setR]=useState(s.rating),[nt,setNt]=useState(s.note||'');return html`<div class="md"><div class="card" style=${{textAlign:'center'}}><div style=${{fontSize:'48px'}}>🏁</div><h2 style=${{fontSize:'22px'}}>ดูจบ ${s.title} แล้ว!</h2><div class="mut">ให้คะแนนตอนจบ</div><div class="row" style=${{justifyContent:'center',margin:'10px 0'}}>${[1,2,3,4,5].map(k=>html`<button class=${'chip'+(r>=k?' on':'')} onClick=${()=>setR(k)}>⭐</button>`)}</div><textarea style=${{width:'100%'}} placeholder="ความรู้สึกสั้น ๆ (ไม่บังคับ)" value=${nt} onInput=${e=>setNt(e.target.value)}></textarea><div class="row" style=${{justifyContent:'center',marginTop:'12px'}}><button class="btn" onClick=${()=>onSave(r,nt)}>บันทึกลงหอเกียรติยศ</button><button class="btn o" onClick=${onClose}>ข้าม</button></div></div></div>`}
+const F_='Fraunces,"Noto Sans Thai",serif',N_='"Noto Sans Thai",sans-serif';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#1f4a3a';
+const ldImg=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
+const rr=(x,a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)};
+const wrapT=(x,s,w,mx=2)=>{const sg=(window.Intl&&Intl.Segmenter)?[...new Intl.Segmenter('th',{granularity:'word'}).segment(s)].map(g=>g.segment):[...s];const L=[];let c='';const push=()=>{L.push(c.trim());c=''};
+ for(const g of sg){if(x.measureText(c+g).width>w&&c.trim())push();if(x.measureText(g).width>w){for(const ch of g){if(x.measureText(c+ch).width>w&&c)push();c+=ch}}else c+=g}
+ if(c.trim())push();if(L.length>mx){const o=L.slice(0,mx);const ln=o[mx-1];o[mx-1]=(/\s/.test(ln)?ln.replace(/\s*\S+$/,''):ln.slice(0,-1))+'…';return o}return L};
+const cover=(x,im,a,b,w,h)=>{const k=Math.max(w/im.width,h/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,a+(w-dw)/2,b+(h-dh)/2,dw,dh)};
+const star=(x,cx,cy,r,on)=>{x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.42:r;x.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}x.closePath();x.fillStyle=on?'#f5c451':'rgba(255,255,255,.25)';x.fill()};
+async function mkCv(){await Promise.all([document.fonts.load('700 80px Fraunces'),document.fonts.load('600 40px "Noto Sans Thai"'),document.fonts.load('700 40px "Noto Sans Thai"')].map(p=>p.catch(()=>0)));const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,css('--t'));g.addColorStop(.6,css('--g'));g.addColorStop(1,'#10241c');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+ [[920,180,420,.38],[120,1720,360,.2]].forEach(([cx,cy,r,a])=>{const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,'rgba(255,214,190,'+a+')');rg.addColorStop(1,'rgba(255,214,190,0)');x.fillStyle=rg;x.fillRect(0,0,1080,1920)});return c}
+const tx=(x,s,f,col,y,xx=540,al='center')=>{x.font=f;x.fillStyle=col;x.textAlign=al;x.fillText(s,xx,y)};
+async function drawWeek(d,style){if(style==='ticket')return weekTicket(d);if(style==='film')return weekFilm(d);const c=await mkCv(),x=c.getContext('2d');
+ tx(x,'YOUR WEEK','700 40px '+N_,'#ffd9c4',170);tx(x,new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long'}),'400 34px '+N_,'rgba(255,255,255,.75)',225);
+ tx(x,String(d.e),'700 300px '+F_,'#fff7ea',560);tx(x,'ตอนที่ดูสัปดาห์นี้','600 52px '+N_,'#fff7ea',650);tx(x,'≈ '+fmt(d.mins)+(d.df?(d.df>0?'   ▲ +':'   ▼ ')+d.df+' จากสัปดาห์ก่อน':''),'400 36px '+N_,'rgba(255,255,255,.85)',715);
+ if(d.top){const im=d.poster?await ldImg(d.poster):null;x.save();rr(x,90,820,250,375,28);x.clip();if(im)x.drawImage(im,90,820,250,375);else{x.fillStyle='rgba(255,255,255,.18)';x.fillRect(90,820,250,375);tx(x,d.top[0].slice(0,2),'700 90px '+F_,'#fff',1030,215)}x.restore();
+  tx(x,'เรื่องที่ดูมากที่สุด','600 34px '+N_,'#ffd9c4',880,380,'left');x.font='700 58px '+N_;const ls=wrapT(x,d.top[0],640);ls.forEach((l,i)=>tx(x,l,'700 58px '+N_,'#fff',960+i*72,380,'left'));tx(x,d.top[1]+' ตอน','400 42px '+N_,'#ffd9c4',960+ls.length*72+20,380,'left')}
+ [[90,'🔥 '+d.sk+' วัน','ดูต่อเนื่อง'],[550,'Lv.'+d.L.l,d.L.t]].forEach(([a,b,s])=>{x.fillStyle='rgba(255,255,255,.14)';rr(x,a,1290,440,170,28);x.fill();tx(x,b,'700 60px '+N_,'#fff',1370,a+220);tx(x,s,'400 34px '+N_,'#ffd9c4',1425,a+220)});
+ const mx=Math.max(1,...d.days.map(v=>v.n));d.days.forEach((v,i)=>{const h=10+v.n/mx*200,a=100+i*130;x.fillStyle=v.n?'#ffd9c4':'rgba(255,255,255,.25)';rr(x,a,1740-h,70,h,16);x.fill();if(v.n)tx(x,String(v.n),'700 30px '+N_,'#fff',1725-h,a+35);tx(x,v.dow,'400 30px '+N_,'rgba(255,255,255,.8)',1795,a+35)});
+ tx(x,'SeriDays','700 44px '+F_,'#ffd9c4',1872);return c}
+async function drawFin(s,style){if(style==='poster')return finPoster(s);const c=await mkCv(),x=c.getContext('2d');tx(x,'FINISHED','700 44px '+N_,'#ffd9c4',190);tx(x,'ดูจบแล้ว! 🏁','700 90px '+N_,'#fff7ea',300);
+ const im=s.poster?await ldImg(s.poster):null;x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=60;x.shadowOffsetY=30;rr(x,290,380,500,750,36);x.fillStyle='#16372b';x.fill();x.restore();x.save();rr(x,290,380,500,750,36);x.clip();if(im)x.drawImage(im,290,380,500,750);else tx(x,s.title.slice(0,2),'700 160px '+F_,'#fff',800);x.restore();
+ x.font='700 64px '+N_;const ls=wrapT(x,s.title,860);ls.forEach((l,i)=>tx(x,l,'700 64px '+N_,'#fff',1240+i*78));let y=1240+ls.length*78+30;tx(x,'⭐'.repeat(s.rating),'400 60px '+N_,'#fff',y);y+=80;
+ if(s.note){x.font='400 38px '+N_;wrapT(x,s.note,860).forEach((l,i)=>tx(x,l,'400 38px '+N_,'rgba(255,255,255,.85)',y+i*52))}if(s.fin)tx(x,s.fin,'400 32px '+N_,'#ffd9c4',1800);tx(x,'SeriDays','700 44px '+F_,'#ffd9c4',1872);return c}
+async function shareCard(cv,name){const blob=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([blob],name,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'SeriDays'});return null}}catch(e){if(e&&e.name==='AbortError')return null}return cv.toDataURL('image/png')}
+function ShareView({url,name,onClose}){const[msg,setMsg]=useState(''),[can,setCan]=useState(false);
+ useEffect(()=>{(async()=>{try{const d=await claude.use('downloads');setCan(!!d)}catch(e){}})()},[]);
+ const save=async()=>{try{const d=await claude.use('downloads');if(!d){setMsg('เครื่องนี้ไม่รองรับปุ่มบันทึก ให้กดค้างที่รูปแทน');return}
+  const bin=atob(url.split(',')[1]),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  const r=await d.save({filename:name||'seridays.png',data:new Blob([arr],{type:'image/png'})});setMsg(r&&r.status==='saved'?'✅ บันทึกแล้ว ดูในรูปภาพหรือไฟล์ของเครื่อง':'ส่งรูปให้แล้ว')}catch(e){setMsg(e&&e.code==='declined'?'ยกเลิกการบันทึก':'บันทึกไม่สำเร็จ ('+((e&&e.code)||'error')+') ลองกดค้างที่รูปแทน')}};
+ return html`<div class="md" onClick=${onClose}><div class="card" style=${{textAlign:'center'}} onClick=${e=>e.stopPropagation()}><img src=${url} style=${{maxWidth:'100%',maxHeight:'58vh',borderRadius:'14px'}}/>
+ <div class="row" style=${{justifyContent:'center',margin:'12px 0 6px'}}>${can?html`<button class="btn" onClick=${save}>💾 บันทึกรูป</button>`:null}<button class="btn o" onClick=${onClose}>ปิด</button></div>
+ ${msg?html`<div style=${{fontWeight:600}}>${msg}</div>`:null}<div class="mut" style=${{fontSize:'12px'}}>${can?'กดปุ่มบันทึกรูป แล้วเลือกที่เก็บ หรือกดค้างที่รูปแล้วเลือกบันทึก':'กดค้างที่รูป แล้วเลือกบันทึกรูปหรือแชร์ไปที่ Instagram Story'}</div></div></div>`}
+const beep=(f,d,ty='sine',v=.06,w=0)=>{try{if(!SND)return;AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+w;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+d)}catch(e){}};
+const sfx={tick:()=>beep(660,.14,'triangle'),done:()=>[523,659,784,1046].forEach((f,i)=>beep(f,.28,'sine',.07,i*.09))};
+const greet=()=>{const h=new Date().getHours();return h<5?'🌙 ดึกแล้ว ดูอีกสักตอนไหม':h<11?'☀️ อรุณสวัสดิ์ เช้านี้เริ่มภารกิจกันเลย':h<17?'🎞 บ่ายนี้ดูอะไรดี':h<20?'🌇 ตอนเย็นแล้ว ได้เวลาเปิดจอ':'🌙 ค่ำนี้ดูอะไรดี'};
+const P={home:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 9h18M5 4l3 5M11 4l3 5M17 4l3 5"/>',series:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 3l3 3 3-3"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',wrap:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
+const Ic=(k,z=24)=>html`<svg viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML=${{__html:P[k]}}></svg>`;
+const Empty=({t,s})=>html`<div style=${{textAlign:'center',padding:'14px 8px'}}><svg viewBox="0 0 120 90" width="120" height="90" fill="none" stroke="currentColor" stroke-width="2" style=${{color:'var(--t)',opacity:.85}}><g class="rl"><circle cx="60" cy="40" r="26"/><circle cx="60" cy="40" r="4"/><circle cx="60" cy="24" r="5"/><circle cx="76" cy="40" r="5"/><circle cx="60" cy="56" r="5"/><circle cx="44" cy="40" r="5"/></g><path d="M34 76h52M46 84h28" stroke-linecap="round" opacity=".5"/></svg><div style=${{fontWeight:600,marginTop:'6px'}}>${t}</div><div class="mut">${s}</div></div>`;
+const fN=n=>Number(n).toLocaleString('en-US'),pctText=s=>{const p=s.total?s.watched/s.total*100:0;return p>=100?'100%':p>0&&p<1?'<1%':(s.total>300?p.toFixed(1):Math.round(p))+'%'};
+function Bar2({s}){const t=Math.max(1,s.total),w=Math.min(100,s.watched/t*100),r=Math.min(100,s.released/t*100);
+ return html`<div><div class="b2"><i class="b2r" style=${{width:r+'%'}}></i><i class="b2w" style=${{width:w+'%'}}></i></div><div class="lg"><i style=${{background:'var(--t)'}}></i>ดูแล้ว<i style=${{background:'color-mix(in srgb,var(--t) 30%,transparent)'}}></i>ออกแล้วรอดู (ส่วนต่าง = ตอนค้าง)<i style=${{background:'repeating-linear-gradient(135deg,var(--ln) 0 2px,transparent 2px 4px)'}}></i>ยังไม่ออก</div></div>`}
+function Film({s}){const N=s.total>40?40:Math.max(1,s.total),k=s.total/N,segs=[...Array(N)].map((_,i)=>{const a=i*k;return{wf:Math.max(0,Math.min(1,(s.watched-a)/k)),rf:Math.max(0,Math.min(1,(s.released-a)/k))}});
+ return html`<div><div class="film"><div class="frs">${segs.map((g,i)=>html`<i key=${i} class="fr" style=${{background:'linear-gradient(90deg,var(--t) '+g.wf*100+'%,#f6f0e3 '+g.wf*100+'% '+g.rf*100+'%,rgba(246,240,227,.18) '+g.rf*100+'%)',animationDelay:Math.min(i*14,600)+'ms'}}></i>`)}</div></div><div class="lg"><i style=${{background:'var(--t)'}}></i>ดูแล้ว<i style=${{background:'#f6f0e3'}}></i>ออกแล้วรอดู<i style=${{background:'rgba(60,60,60,.3)'}}></i>ยังไม่ออก${s.total>40?html`<span>• 1 ช่อง ≈ ${fN(Math.round(k))} ตอน</span>`:null}</div></div>`}
+function Heat({H}){const m={};H.forEach(h=>m[h.date]=(m[h.date]||0)+h.n);const pad=new Date(Date.now()-83*864e5).getDay(),cells=[...Array(pad).fill(null),...[...Array(84)].map((_,i)=>iso(new Date(Date.now()-(83-i)*864e5)))],lv=n=>!n?0:n<=2?1:n<=4?2:n<=7?3:4;
+ return html`<div class="card"><div class="row sp"><h2 style=${{fontSize:'19px'}}>ปฏิทินการดู</h2><span class="mut">12 สัปดาห์</span></div><div class="heat">${cells.map((d,i)=>d?html`<i key=${i} class=${'hc l'+lv(m[d]||0)} title=${d+' • '+(m[d]||0)+' ตอน'} style=${{animationDelay:i*6+'ms'}}></i>`:html`<i key=${i}></i>`)}</div><div class="lg" style=${{justifyContent:'flex-end'}}>น้อย<i class="hc l0"></i><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i>มาก</div></div>`}
+const paceOf=H=>{const first=H.length?H.map(h=>h.date).sort()[0]:null,win=first?Math.min(14,Math.max(7,dd(T,first)+1)):0;if(W.pc>0)return W.pc;return win?H.filter(h=>dd(T,h.date)<win).reduce((a,h)=>a+h.n,0)/win*7:0};
+function Health({st,up}){
+ const act=st.shows.filter(s=>s.kind!=='movie'&&(s.status==='Watching'||s.status==='Planned')),gr=act.filter(s=>s.released<s.total),sc=act.filter(s=>s.released>=s.total);
+ const G=gr.reduce((a,s)=>a+bl(s),0),S=sc.reduce((a,s)=>a+bl(s),0),B=G+S,H=st.hist,first=H.length?H.map(h=>h.date).sort()[0]:null,win=first?Math.min(14,Math.max(7,dd(T,first)+1)):0;
+ const eps=H.filter(h=>dd(T,h.date)<win).reduce((a,h)=>a+h.n,0),pace=W.pc>0?W.pc:(win?eps/win*7:0);
+ const inflow=act.reduce((a,s)=>a+relList(s).filter(x=>dd(x[0],T)<7).reduce((x,y)=>x+y[1],0),0),net=pace-inflow,mx=Math.max(1,pace,inflow);
+ const msg=(!win&&!(W.pc>0))?'ยังไม่มีข้อมูลความเร็ว เริ่มบันทึกการดูแล้วมาตรวัดนี้จะคำนวณให้':B===0?'ไม่มีตอนค้างแล้ว 🎉':net>.5?'ตอนค้างกำลังลดประมาณ '+net.toFixed(1)+' ตอน/สัปดาห์ ที่ความเร็วนี้จะหมดใน ~'+Math.ceil(B/net)+' สัปดาห์':net<-.5?'ตอนค้างกำลังโตประมาณ '+(-net).toFixed(1)+' ตอน/สัปดาห์ ต้องดูเพิ่มอีก ~'+Math.ceil(-net)+' ตอน/สัปดาห์ถึงจะเริ่มลด':'ดูทันตอนใหม่พอดี ตอนค้างนิ่ง';
+ const mar=sc.filter(s=>bl(s)>=W.th).sort((a,b)=>bl(b)-bl(a)).slice(0,3);
+ const row=(l,v,c)=>html`<div style=${{marginTop:'8px'}}><div class="row sp mut" style=${{fontSize:'13px'}}><span>${l}</span><b>~${v.toFixed(1)}</b></div><div class="bar"><i style=${{width:(v/mx*100)+'%',background:c}}></i></div></div>`;
+ return html`<div class="card"><div class="row sp"><h2 style=${{fontSize:'19px'}}>🩺 สุขภาพตอนค้าง</h2><span class="mut">${B} ตอนค้าง</span></div>
+ <div class="mut" style=${{margin:'4px 0'}}>🌱 กำลังโต ${G} ตอน (เรื่องที่ยังออกอยู่) • 🧊 หยุดโต ${S} ตอน (ออกครบแล้ว)</div>
+ ${(win||W.pc>0)?html`<div>${row('ความเร็วที่คุณดูจริง (ตอน/สัปดาห์)',pace,'var(--t)')}${row('ตอนใหม่ที่จะออกใน 7 วัน',inflow,'var(--g2)')}</div>`:null}
+ <div style=${{fontWeight:600,marginTop:'12px'}}>${msg}</div>
+ ${mar.length?html`<div><div class="mut" style=${{marginTop:'12px'}}>🍿 คิวมาราธอน (ออกครบแล้ว ค้างเยอะ)</div>${mar.map(s=>html`<div class="row sp" key=${s.id} style=${{marginTop:'6px'}}><span>${s.title} <span class="mut">ค้าง ${bl(s)}</span></span><button class="btn o s" onClick=${()=>up(p=>({...p,mission:{id:s.id,n:Math.min(bl(s),6),t:0}}))}>เริ่ม ${Math.min(bl(s),6)} ตอน</button></div>`)}</div>`:null}</div>`}
+function Review({st,up}){const L=st.shows.filter(s=>(s.status==='Watching'||s.status==='Planned')&&bl(s)>=W.th).map(s=>({s,ld:(s.rv&&(!s.last||s.rv>s.last))?s.rv:s.last})).filter(x=>x.ld&&dd(T,x.ld)>=21);
+ if(!L.length)return null;
+ const set=(id,patch)=>up(p=>({...p,shows:p.shows.map(x=>x.id===id?{...x,...patch}:x),mission:p.mission&&p.mission.id===id?null:p.mission}));
+ return html`<div class="card" style=${{borderLeft:'4px solid var(--t)'}}><h2 style=${{fontSize:'19px'}}>🕰 ตรวจสอบเรื่องค้างนาน</h2><div class="mut">เรื่องเหล่านี้ไม่ได้ดูเกิน 3 สัปดาห์และมีตอนค้างเยอะ ยังอยากดูอยู่ไหม</div>${L.map(({s,ld})=>html`<div key=${s.id} style=${{marginTop:'12px'}}><b>${s.title}</b> <span class="mut">ค้าง ${bl(s)} • ไม่ได้ดู ${dd(T,ld)} วัน</span><div class="row" style=${{marginTop:'6px'}}><button class="btn s" onClick=${()=>set(s.id,{rv:T})}>ดูต่อ</button>${s.released<s.total?html`<button class="btn o s" onClick=${()=>set(s.id,{status:'Waiting'})}>รอจบแล้วค่อยดู</button>`:null}<button class="btn o s" onClick=${()=>set(s.id,{status:'Paused'})}>พักไว้</button><button class="btn o s" onClick=${()=>set(s.id,{status:'Dropped'})}>เลิกดู</button></div></div>`)}</div>`}
+const dateTh=()=>new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long'});
+async function weekTicket(d){const c=await mkCv(),x=c.getContext('2d'),acc=css('--t'),ink='#26292b',mut='#8a8070',t=document.createElement('canvas');t.width=900;t.height=1500;const y=t.getContext('2d');
+ y.fillStyle='#f6efe0';rr(y,0,0,900,1500,36);y.fill();
+ tx(y,'ADMIT ONE  •  SERIDAYS CINEMA','700 30px '+N_,mut,80,450);tx(y,'สัปดาห์ถึง '+dateTh(),'400 30px '+N_,mut,125,450);
+ tx(y,String(d.e),'700 290px '+F_,acc,375,450);tx(y,'ตอนที่ดูสัปดาห์นี้','700 54px '+N_,ink,455,450);
+ tx(y,'≈ '+fmt(d.mins)+(d.df?(d.df>0?'   ▲ +':'   ▼ ')+d.df+' จากสัปดาห์ก่อน':''),'400 34px '+N_,'#6d6a60',515,450);
+ y.setLineDash([14,12]);y.strokeStyle='#b9ad94';y.lineWidth=3;y.beginPath();y.moveTo(50,590);y.lineTo(850,590);y.stroke();y.setLineDash([]);
+ if(d.top){const im=d.poster?await ldImg(d.poster):null;y.save();rr(y,60,640,220,330,24);y.clip();if(im)cover(y,im,60,640,220,330);else{y.fillStyle=acc;y.fillRect(60,640,220,330);tx(y,d.top[0].slice(0,2),'700 80px '+F_,'#fff',830,170)}y.restore();
+  tx(y,'เรื่องที่ดูมากที่สุด','600 30px '+N_,mut,690,320,'left');y.font='700 56px '+N_;const ls=wrapT(y,d.top[0],520);ls.forEach((l,i)=>tx(y,l,'700 56px '+N_,ink,770+i*68,320,'left'));tx(y,d.top[1]+' ตอน','400 40px '+N_,acc,770+ls.length*68+30,320,'left')}
+ [[60,'🔥 '+d.sk+' วัน','ดูต่อเนื่อง'],[470,'Lv.'+d.L.l,d.L.t]].forEach(([a,b,sx])=>{y.strokeStyle='#cbbf9f';y.lineWidth=3;rr(y,a,1030,370,150,24);y.stroke();tx(y,b,'700 54px '+N_,ink,1100,a+185);tx(y,sx,'400 30px '+N_,mut,1150,a+185)});
+ const mx=Math.max(1,...d.days.map(v=>v.n));d.days.forEach((v,i)=>{const h=10+v.n/mx*130,a=75+i*115;y.fillStyle=v.n?acc:'#ddd2b8';rr(y,a,1350-h,70,h,14);y.fill();tx(y,v.dow,'400 28px '+N_,'#6d6a60',1395,a+35)});
+ let bx=250;for(let i=0;i<60;i++){const w=((i*7+d.e*3+d.sk)%4)+2;y.fillStyle=ink;y.fillRect(bx,1425,w,52);bx+=w+((i*5)%3)+3;if(bx>650)break}
+ y.globalCompositeOperation='destination-out';[0,900].forEach(px=>{y.beginPath();y.arc(px,590,34,0,Math.PI*2);y.fill()});
+ x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=60;x.shadowOffsetY=24;x.drawImage(t,90,200);x.restore();tx(x,'SeriDays','700 44px '+F_,'#ffd9c4',1872);return c}
+async function weekFilm(d){const c=await mkCv(),x=c.getContext('2d');x.fillStyle='rgba(8,12,10,.84)';x.fillRect(0,0,1080,1920);
+ [40,950].forEach(sx=>{x.fillStyle='#1b1f1d';x.fillRect(sx,0,90,1920);x.fillStyle='rgba(246,240,227,.75)';for(let i=0;i<27;i++){rr(x,sx+27,30+i*72,36,40,8);x.fill()}});
+ tx(x,'YOUR WEEK','700 40px '+N_,'#ffd9c4',150);tx(x,dateTh(),'400 32px '+N_,'rgba(255,255,255,.7)',200);
+ const im=d.poster?await ldImg(d.poster):null;x.save();rr(x,170,250,740,640,18);x.clip();if(im)cover(x,im,170,250,740,640);else{const g=x.createLinearGradient(170,250,910,890);g.addColorStop(0,css('--t'));g.addColorStop(1,css('--g'));x.fillStyle=g;x.fillRect(170,250,740,640)}
+ const ov=x.createLinearGradient(0,450,0,890);ov.addColorStop(0,'rgba(0,0,0,0)');ov.addColorStop(1,'rgba(0,0,0,.88)');x.fillStyle=ov;x.fillRect(170,250,740,640);x.restore();
+ x.strokeStyle='rgba(246,240,227,.6)';x.lineWidth=4;rr(x,170,250,740,640,18);x.stroke();
+ x.font='700 230px '+F_;const nw=x.measureText(String(d.e)).width;tx(x,String(d.e),'700 230px '+F_,'#fff7ea',790,210,'left');
+ tx(x,'ตอนที่ดูสัปดาห์นี้','600 42px '+N_,'#fff7ea',715,210+nw+24,'left');tx(x,'≈ '+fmt(d.mins),'400 34px '+N_,'#ffd9c4',765,210+nw+24,'left');
+ if(d.df)tx(x,(d.df>0?'▲ +':'▼ ')+d.df+' จากสัปดาห์ก่อน','400 30px '+N_,'rgba(255,255,255,.8)',850,210,'left');
+ if(d.top){tx(x,'เรื่องที่ดูมากที่สุด','600 30px '+N_,'#ffd9c4',960,170,'left');x.font='700 58px '+N_;const ls=wrapT(x,d.top[0],740);ls.forEach((l,i)=>tx(x,l,'700 58px '+N_,'#fff',1030+i*70,170,'left'));tx(x,d.top[1]+' ตอน','400 38px '+N_,'#ffd9c4',1030+ls.length*70+10,170,'left')}
+ const mx=Math.max(1,...d.days.map(v=>v.n));d.days.forEach((v,i)=>{const a=177+i*105;x.fillStyle=v.n?'rgba(240,163,127,'+(.25+.75*v.n/mx)+')':'rgba(246,240,227,.1)';rr(x,a,1230,96,96,12);x.fill();x.strokeStyle='rgba(246,240,227,.4)';x.lineWidth=2;rr(x,a,1230,96,96,12);x.stroke();if(v.n)tx(x,String(v.n),'700 44px '+N_,'#fff',1294,a+48);tx(x,v.dow,'400 28px '+N_,'rgba(255,255,255,.75)',1370,a+48)});
+ [[170,'🔥 '+d.sk+' วัน','ดูต่อเนื่อง'],[555,'Lv.'+d.L.l,d.L.t]].forEach(([a,b,sx])=>{x.strokeStyle='rgba(246,240,227,.5)';x.lineWidth=3;rr(x,a,1430,355,140,18);x.stroke();tx(x,b,'700 52px '+N_,'#fff',1500,a+177);tx(x,sx,'400 30px '+N_,'#ffd9c4',1548,a+177)});
+ tx(x,'SeriDays','700 44px '+F_,'#ffd9c4',1872);return c}
+async function finPoster(s){const c=await mkCv(),x=c.getContext('2d');tx(x,'SERIDAYS PRESENTS','600 32px '+N_,'#ffd9c4',150);
+ const im=s.poster?await ldImg(s.poster):null;x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=70;x.shadowOffsetY=30;rr(x,200,210,680,1000,30);x.fillStyle='#16372b';x.fill();x.restore();
+ x.save();rr(x,200,210,680,1000,30);x.clip();if(im)cover(x,im,200,210,680,1000);else{const g=x.createLinearGradient(200,210,880,1210);g.addColorStop(0,css('--t'));g.addColorStop(1,css('--g'));x.fillStyle=g;x.fillRect(200,210,680,1000);tx(x,s.title.slice(0,2),'700 200px '+F_,'rgba(255,255,255,.9)',780)}
+ const ov=x.createLinearGradient(0,950,0,1210);ov.addColorStop(0,'rgba(0,0,0,0)');ov.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=ov;x.fillRect(200,210,680,1000);x.restore();
+ x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=3;rr(x,200,210,680,1000,30);x.stroke();
+ x.fillStyle='#f5c451';rr(x,232,242,240,68,34);x.fill();tx(x,'🏁 ดูจบแล้ว','700 32px '+N_,'#3a2a05',288,352);
+ x.font='700 66px '+N_;const ls=wrapT(x,s.title,860);ls.forEach((l,i)=>tx(x,l,'700 66px '+N_,'#fff',1305+i*80));const y0=1305+ls.length*80;
+ for(let i=0;i<5;i++)star(x,540+(i-2)*84,y0+12,34,i<s.rating);
+ if(s.note){x.font='italic 400 38px '+N_;wrapT(x,'“'+s.note+'”',820).forEach((l,i)=>tx(x,l,'italic 400 38px '+N_,'rgba(255,255,255,.88)',y0+110+i*52))}
+ x.setLineDash([14,12]);x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=3;x.beginPath();x.moveTo(120,1740);x.lineTo(960,1740);x.stroke();x.setLineDash([]);
+ tx(x,'ADMIT ONE  •  '+s.total+' ตอน'+(s.plat?'  •  '+s.plat:'')+(s.fin?'  •  '+s.fin:''),'600 30px '+N_,'#ffd9c4',1795);tx(x,'SeriDays','700 44px '+F_,'#ffd9c4',1872);return c}
+function StylePick({kind,data,onPick,onClose}){const ST=kind==='week'?[['ticket','ตั๋วหนัง'],['film','แถบฟิล์ม'],['min','มินิมอล']]:[['poster','โปสเตอร์หนัง'],['min','มินิมอล']],[pv,setPv]=useState({}),[sel,setSel]=useState(ST[0][0]);
+ useEffect(()=>{let ok=true;(async()=>{for(const[k]of ST){try{const cv=await(kind==='week'?drawWeek:drawFin)(data,k);if(!ok)return;setPv(p=>({...p,[k]:cv.toDataURL('image/jpeg',.72)}))}catch(e){}}})();return()=>{ok=false}},[]);
+ return html`<div class="md" onClick=${onClose}><div class="card" style=${{textAlign:'center'}} onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'19px'}}>เลือกสไตล์การ์ด</h2><div class="chips" style=${{justifyContent:'center',marginTop:'10px'}}>${ST.map(([k,l])=>html`<button class=${'chip'+(sel===k?' on':'')} onClick=${()=>setSel(k)}>${l}</button>`)}</div>
+ ${pv[sel]?html`<img src=${pv[sel]} style=${{maxWidth:'100%',maxHeight:'56vh',borderRadius:'14px'}}/>`:html`<div class="mut" style=${{padding:'40px 0'}}>กำลังสร้างตัวอย่าง…</div>`}
+ <div class="row" style=${{justifyContent:'center',marginTop:'12px'}}><button class="btn" onClick=${()=>onPick(sel)}>📸 แชร์ / บันทึกรูป</button><button class="btn o" onClick=${onClose}>ยกเลิก</button></div></div></div>`}
+const relFull=s=>{const o=[];if(!s.per||!s.next)return o;let r=s.released,n=s.next;while(n&&r<s.total&&o.length<400){const a=Math.min(s.per,s.total-r);r+=a;o.push([n,a]);n=adv(s,n)}return o};
+function Cal({st,onClose}){const[mo,setMo]=useState(0),[sel,setSel]=useState(T),nw=new Date(),dt=new Date(nw.getFullYear(),nw.getMonth()+mo,1),y=dt.getFullYear(),m=dt.getMonth(),dim=new Date(y,m+1,0).getDate(),pad=dt.getDay();
+ const COL=['#c0603c','#2d6a54','#c79a33','#6b93b8','#b0476b','#7a6bb0'],A=st.shows.filter(s=>s.status!=='Dropped'&&s.status!=='Completed'),rel={},wat={};
+ A.forEach((s,si)=>{const c=COL[si%6];relFull(s).forEach(([d,a])=>{(rel[d]=rel[d]||[]).push({t:s.title,a,c})});if(s.rd===T&&s.ra)(rel[T]=rel[T]||[]).push({t:s.title,a:s.ra,c,aired:true})});
+ st.hist.forEach(h=>{(wat[h.date]=wat[h.date]||[]).push(h)});
+ const key=d=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),cells=[...Array(pad).fill(null),...Array.from({length:dim},(_,i)=>i+1)],R=rel[sel]||[],Wt=wat[sel]||[];
+ return html`<div class="md" onClick=${onClose}><div class="card" onClick=${e=>e.stopPropagation()}>
+  <div class="row sp"><button class="btn o s" onClick=${()=>setMo(mo-1)}>‹</button><b style=${{fontSize:'18px'}}>${dt.toLocaleDateString('th-TH',{month:'long'})} ${y}</b><button class="btn o s" onClick=${()=>setMo(mo+1)}>›</button></div>
+  <div class="cal" style=${{marginTop:'12px'}}>${DN.map(x=>html`<div class="mut" key=${x} style=${{textAlign:'center',fontSize:'12px'}}>${x}</div>`)}${cells.map((d,i)=>{if(!d)return html`<i key=${'p'+i}></i>`;const k=key(d),r=rel[k]||[],wn=(wat[k]||[]).reduce((a,h)=>a+h.n,0);return html`<div key=${k} class=${'cd'+(k===T?' td':'')+(k===sel?' sel':'')} onClick=${()=>setSel(k)}><span>${d}</span><div class="dots">${r.slice(0,4).map((x,j)=>html`<i key=${j} style=${{background:x.c}}></i>`)}</div>${wn?html`<span class="wn">✓${wn}</span>`:null}</div>`})}</div>
+  <div style=${{marginTop:'12px'}}><b>${sel}</b>${R.length||Wt.length?null:html`<div class="mut">ไม่มีรายการ</div>`}${R.map((x,j)=>html`<div class="nt" key=${'r'+j}><i style=${{display:'inline-block',width:'9px',height:'9px',borderRadius:'50%',background:x.c,marginRight:'8px'}}></i>${x.t} +${x.a} ตอน${x.aired?' (ออกแล้ว)':''}</div>`)}${Wt.map((h,j)=>html`<div class="nt" key=${'w'+j}>✓ ดู ${h.title} ${h.n} ตอน</div>`)}</div>
+  <div class="mut" style=${{fontSize:'12px',marginTop:'8px'}}>จุดสี = ตอนใหม่ที่จะออก (สีแยกตามเรื่อง) • ✓ = ตอนที่คุณดู</div>
+  <button class="btn o s" style=${{marginTop:'10px'}} onClick=${onClose}>ปิด</button></div></div>`}
+const bus={ev:null,fn:null},say=(text,mood='happy')=>{bus.ev={text,mood,t:Date.now()};bus.fn&&bus.fn()};
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const trendOf=st=>{const act=st.shows.filter(s=>s.kind!=='movie'&&(s.status==='Watching'||s.status==='Planned')),B=act.reduce((a,s)=>a+bl(s),0),H=st.hist,first=H.length?H.map(h=>h.date).sort()[0]:null,win=first?Math.min(14,Math.max(7,dd(T,first)+1)):0;
+ const pace=W.pc>0?W.pc:(win?H.filter(h=>dd(T,h.date)<win).reduce((a,h)=>a+h.n,0)/win*7:0),inflow=act.reduce((a,s)=>a+relList(s).filter(x=>dd(x[0],T)<7).reduce((x,y)=>x+y[1],0),0);return{B,win:win||(W.pc>0?1:0),net:pace-inflow}};
+function MascotSvg({mood}){const happy=mood==='happy'||mood==='cheer',sleepy=mood==='sleepy',exc=mood==='excited',wor=mood==='worry',open=mood==='cheer'||exc;
+ return html`<svg viewBox="0 0 64 64"><g class="mbody"><circle cx="32" cy="32" r="26" fill="var(--t)"/><g class="ring2">${[0,1,2,3,4].map(i=>html`<circle key=${i} cx="32" cy="11" r="3.4" fill="#fff7ea" opacity=".9" transform=${'rotate('+i*72+' 32 32)'}/>`)}</g><circle cx="32" cy="32" r="15" fill="#fff7ea"/>
+ ${happy?html`<path d="M22 30q3.5-5 7 0M35 30q3.5-5 7 0" stroke="#26292b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`:sleepy?html`<path d="M22 30h7M35 30h7" stroke="#26292b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`:html`<g><circle class="eye" cx="26" cy="30" r=${exc?3.6:2.8} fill="#26292b"/><circle class="eye" cx="38" cy="30" r=${exc?3.6:2.8} fill="#26292b"/>${exc?html`<circle cx="27" cy="29" r="1.1" fill="#fff"/>`:null}${exc?html`<circle cx="39" cy="29" r="1.1" fill="#fff"/>`:null}</g>`}
+ ${wor?html`<path d="M21 24l8 2.5M43 24l-8 2.5" stroke="#26292b" stroke-width="2" fill="none" stroke-linecap="round"/>`:null}
+ ${open?html`<path d="M26 37q6 10 12 0z" fill="#c0603c"/>`:happy?html`<path d="M25 37q7 8 14 0" stroke="#26292b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`:sleepy?html`<path d="M29 39h6" stroke="#26292b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`:wor?html`<path d="M27 41q5-4 10 0" stroke="#26292b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`:html`<path d="M27 38q5 4 10 0" stroke="#26292b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
+ <circle cx="22" cy="36" r="3" fill="#f0a37f" opacity=".5"/><circle cx="42" cy="36" r="3" fill="#f0a37f" opacity=".5"/>${sleepy?html`<text class="zz" x="46" y="14">z</text>`:null}${sleepy?html`<text class="zz" x="52" y="7">z</text>`:null}</g></svg>`}
+function Mascot({st,cur,sk}){const[n,setN]=useState(0),[hop,setHop]=useState(false),[ev,setEv]=useState(bus.ev),[,tick]=useState(0);
+ const bump=()=>{setHop(true);setTimeout(()=>setHop(false),750)};
+ useEffect(()=>{bus.fn=()=>{setEv(bus.ev?{...bus.ev}:null);bump()};const i=setInterval(()=>{tick(x=>x+1);if(bus.ev&&Date.now()-bus.ev.t>6500){bus.ev=null;setEv(null)}},30000);const j=setInterval(()=>{if(bus.ev&&Date.now()-bus.ev.t>6500){bus.ev=null;setEv(null)}},1000);return()=>{bus.fn=null;clearInterval(i);clearInterval(j)}},[]);
+ const live=ev&&Date.now()-ev.t<6500?ev:null,h=new Date().getHours(),A=st.shows.filter(x=>x.kind!=='movie'&&(x.status==='Watching'||x.status==='Planned')),M=[];
+ if(h>=23||h<5)M.push({m:'sleepy',t:'ดึกแล้ว ดูอีกสักตอนแล้วนอนนะ'});
+ const nxt=A.filter(x=>x.next&&x.time&&x.released<x.total).map(x=>({x,tg:new Date(x.next+'T'+x.time+':00').getTime()})).filter(o=>o.tg>Date.now()&&o.tg-Date.now()<18e5*6).sort((a,b)=>a.tg-b.tg)[0];
+ if(nxt)M.push({m:'excited',t:nxt.x.title+' จะออกตอนใหม่ ',cd:nxt.x});
+ const aired=A.filter(x=>x.rd===T&&x.ra);if(aired.length)M.push({m:'excited',t:'วันนี้ '+aired[0].title+' ออกใหม่ +'+aired[0].ra+' ตอนนะ'+(aired.length>1?' (และอีก '+(aired.length-1)+' เรื่อง)':'')});
+ const cl=A.filter(x=>canClose(x)).sort((a,b)=>left(a)-left(b))[0];if(cl)M.push({m:'cheer',t:cl.title+' เหลืออีก '+left(cl)+' ตอนก็จบแล้ว สู้ ๆ!'});
+ const tw=st.hist.filter(x=>x.date===T).reduce((a,x)=>a+x.n,0);if(tw)M.push({m:'happy',t:'วันนี้ดูไปแล้ว '+tw+' ตอน'+(sk>1?' ต่อเนื่อง '+sk+' วันแล้วนะ':'')});else if(sk>0)M.push({m:'neutral',t:'ยังไม่ได้ดูวันนี้ รักษาสถิติ '+sk+' วันไว้นะ'});
+ const tr=trendOf(st);if(tr.win&&tr.net<-.5)M.push({m:'worry',t:'ตอนค้างกำลังโตอยู่นะ ลองเคลียร์เรื่องที่ออกครบแล้วดูไหม'});else if(tr.win&&tr.net>.5&&tr.B>0)M.push({m:'happy',t:'ตอนค้างกำลังลดลงเรื่อย ๆ เก่งมาก!'});
+ if(cur)M.push({m:'neutral',t:'ภารกิจตอนนี้: '+cur.s.title+' อีก '+(cur.n-cur.t)+' ตอน'});M.push({m:'neutral',t:greet()});
+ const c=M[n%M.length],mood=live?live.mood:c.m;
+ return html`<div class=${'mas'+(hop?' hop':'')} onClick=${()=>{setN(n+1);bump()}}><${MascotSvg} mood=${mood}/><div class="bub" key=${live?live.t:c.t}>${live?live.text:html`<span>${c.t}${c.cd?html`<b><${Cd} d=${c.cd.next} t=${c.cd.time}/></b>`:null}</span>`}</div></div>`}
+function Dust(){const D=[...Array(14)].map((_,i)=>({l:(i*73+11)%100,s:3+(i*5)%4,d:16+(i*7)%14,dl:-((i*5)%20),dx:((i%5)-2)*24}));return html`<div class="dust">${D.map((p,i)=>html`<i key=${i} style=${{left:p.l+'%',width:p.s+'px',height:p.s+'px',animationDuration:p.d+'s',animationDelay:p.dl+'s','--dx':p.dx+'px'}}></i>`)}</div>`}
+function Cd({d,t}){const[,f]=useState(0);useEffect(()=>{const i=setInterval(()=>f(x=>x+1),30000);return()=>clearInterval(i)},[]);
+ if(!t)return cd(d);const ms=new Date(d+'T'+t+':00').getTime()-Date.now();if(ms<=0)return ms>-72e5?'กำลังออกอากาศ':'ออกแล้ว';
+ const m=Math.floor(ms/6e4),dy=Math.floor(m/1440),hr=Math.floor(m%1440/60),mi=m%60;return 'อีก '+(dy?dy+' วัน ':'')+(hr?hr+' ชม. ':'')+(!dy?mi+' นาที':'')}
+const cj=o=>JSON.stringify(o,(k,v)=>(v&&typeof v==='object'&&!Array.isArray(v))?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+const chunkOf=d=>{const m=/^(\d{4}-\d{2})-(\d{2})/.exec(d||'');return m?m[1]+(+m[2]<=15?'a':'b'):'x'};
+const sidOf=id=>'s_'+String(id).replace(/[^A-Za-z0-9_:.~@+-]/g,'_');
+const normShow=x=>({...mk(x.id||Date.now(),'?',0,0,1,3,1,[],1,''),...x,days:Array.isArray(x.days)?x.days:[]});
+const PRISTINE=(()=>{try{return localStorage.getItem(KEY)===null&&!Number(localStorage.getItem('seridays-at')||0)}catch(e){return false}})();
+const mxLoad=()=>{try{const x=JSON.parse(localStorage.getItem('seridays-mx'));if(x&&typeof x==='object')return{u:x.u||{},del:x.del||{},hd:x.hd||{},mu:x.mu||0}}catch(e){}return{u:{},del:{},hd:{},mu:0}};
+const docsOf=(st,mx)=>{const D={};st.shows.forEach(x=>{D[sidOf(x.id)]={d:x}});const ch={};st.hist.forEach(h=>{const k='h_'+chunkOf(h.date);(ch[k]=ch[k]||[]).push(h)});Object.keys(ch).forEach(k=>{D[k]={items:ch[k].slice().sort((a,b)=>a.id-b.id)}});
+ D.meta={v:2,w:st.w||null,mission:st.mission||null,skip:st.skip||[],sd:st.sd||[],ml:st.ml||{},del:mx.del,hd:mx.hd};return D};
+const payloadOf=(k,r)=>k==='meta'?{v:2,w:r.w||null,mission:r.mission||null,skip:r.skip||[],sd:r.sd||[],ml:r.ml||{},del:r.del||{},hd:r.hd||{}}:k.startsWith('s_')?{d:normShow(r.d||{})}:{items:(r.items||[]).slice().sort((a,b)=>a.id-b.id)};
+function mergeRemote(st,mx,R){const nmx={u:{...mx.u},del:{...mx.del},hd:{...mx.hd},mu:mx.mu||0};let ch=false;const meta=R.meta;
+ if(meta){for(const[k,t]of Object.entries(meta.del||{}))if(!(nmx.del[k]>=t)){nmx.del[k]=t;ch=true}for(const[k,t]of Object.entries(meta.hd||{}))if(!(nmx.hd[k]>=t)){nmx.hd[k]=t;ch=true}}
+ const sh=new Map(st.shows.map(x=>[String(x.id),x]));
+ Object.keys(R).filter(k=>k.startsWith('s_')).forEach(k=>{const r=R[k],d=normShow(r.d||{}),id=String(d.id),ru=r.u||0,lu=nmx.u[id]||0,dt=nmx.del[id]||0;if(dt>ru)return;const loc=sh.get(id);if(!loc){sh.set(id,d);nmx.u[id]=ru;ch=true}else if(ru>lu&&cj(loc)!==cj(d)){sh.set(id,d);nmx.u[id]=ru;ch=true}else if(ru>lu)nmx.u[id]=ru});
+ sh.forEach((x,id)=>{const dt=nmx.del[id]||0;if(dt&&dt>(nmx.u[id]||0)){sh.delete(id);ch=true}});
+ const hm=new Map(st.hist.map(h=>[h.id,h]));
+ Object.keys(R).filter(k=>k.startsWith('h_')).forEach(k=>(R[k].items||[]).forEach(h=>{if(nmx.hd[h.id])return;const l=hm.get(h.id);if(!l){hm.set(h.id,h);ch=true}else if((h.eu||0)>(l.eu||0)){hm.set(h.id,h);ch=true}}));
+ hm.forEach((h,id)=>{if(nmx.hd[id]){hm.delete(id);ch=true}});
+ let out={...st};
+ if(ch){const ord=new Map(st.shows.map((x,i)=>[String(x.id),i]));out.shows=[...sh.values()].sort((a,b)=>(ord.has(String(a.id))?ord.get(String(a.id)):1e9)-(ord.has(String(b.id))?ord.get(String(b.id)):1e9));out.hist=[...hm.values()].sort((a,b)=>b.id-a.id)}
+ if(meta){const sd=[...new Set([...(st.sd||[]),...(meta.sd||[])])],ml={...(st.ml||{})};Object.entries(meta.ml||{}).forEach(([k,v])=>{ml[k]=[...new Set([...(ml[k]||[]),...v])]});
+  if(cj(sd)!==cj(st.sd||[])){out.sd=sd;ch=true}if(cj(ml)!==cj(st.ml||{})){out.ml=ml;ch=true}
+  const mu=meta.u||0;if(mu>nmx.mu){if(cj(meta.w||null)!==cj(st.w||null)){out.w=meta.w||st.w;ch=true}if(cj(meta.mission||null)!==cj(st.mission||null)){out.mission=meta.mission||null;ch=true}if(cj(meta.skip||[])!==cj(st.skip||[])){out.skip=meta.skip||[];ch=true}nmx.mu=mu}}
+ return{st:out,mx:nmx,changed:ch}}
+function ExportBox({txt,onClose}){const[m,setM]=useState('');return html`<div class="md" onClick=${onClose}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'19px'}}>สำรองข้อมูล</h2><div class="mut" style=${{marginTop:'6px'}}>เครื่องนี้บันทึกเป็นไฟล์ตรง ๆ ไม่ได้ ให้คัดลอกข้อความด้านล่างไปเก็บ (เช่นในโน้ต หรือบันทึกเป็นไฟล์ .json) แล้วนำกลับมาด้วยปุ่ม Import หรือช่องวางข้อความในแท็บประวัติ</div><textarea readonly style=${{width:'100%',height:'160px',marginTop:'10px'}} value=${txt} onClick=${e=>e.target.select()}></textarea><div class="row" style=${{marginTop:'10px'}}><button class="btn" onClick=${async()=>{try{await navigator.clipboard.writeText(txt);setM('คัดลอกแล้ว')}catch(e){setM('คัดลอกไม่ได้ ให้กดค้างที่ข้อความแล้วเลือกคัดลอก')}}}>คัดลอก</button><button class="btn o" onClick=${onClose}>ปิด</button></div><div style=${{marginTop:'8px',fontWeight:600}}>${m}</div></div></div>`}
+function SyncPanel({st}){const Y=SYNC.sy||{},I=Y.info,ft=t=>t?new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'-',kb=(cj(docsOf(st,{del:{},hd:{}})).length/1024).toFixed(1);
+ return html`<div style=${{marginTop:'18px',paddingTop:'12px',borderTop:'1px dashed var(--ln)'}}><b>🔄 สถานะการซิงก์ข้ามเครื่อง</b>
+ <div style=${{marginTop:'6px'}}>${SYNC.cloud==='on'?'✅ เชื่อมต่อแล้ว':SYNC.cloud==='err'?'⚠️ ซิงก์ไม่สำเร็จ':'… กำลังเชื่อมต่อ'}${Y.err?' • '+Y.err:''}</div>
+ <div class="mut">เขียนขึ้นคลาวด์ล่าสุด ${ft(Y.ok)} • ในเครื่องนี้: ${st.shows.length} เรื่อง ${st.hist.length} ประวัติ (~${kb} KB)</div>
+ <div class="mut">เก็บบน Supabase แยกรายเรื่อง เรื่องละ 1 แถว และประวัติแยกเป็นช่วงครึ่งเดือน</div>
+ ${I?html`<div class="mut">ในคลาวด์: ${I.docs} เอกสาร (${I.sc} เรื่อง ${I.hc} ประวัติ) รวม ${I.kb} KB ใหญ่สุด ${I.big} KB${I.legacy?' • ยังเก็บข้อมูลก้อนเดิมไว้ (ไม่ได้ลบ)':''}</div>`:null}${Y.note?html`<div class="mut">${Y.note}</div>`:null}
+ <div class="row" style=${{marginTop:'10px'}}><button class="btn o s" onClick=${()=>SYNC.chk&&SYNC.chk()}>ตรวจสอบคลาวด์</button><button class="btn o s" onClick=${()=>confirm('ส่งข้อมูลเครื่องนี้ขึ้นคลาวด์ใหม่ทั้งหมด ใช่ไหม')&&SYNC.push&&SYNC.push()}>ส่งทั้งหมดขึ้นคลาวด์</button><button class="btn o s" onClick=${()=>confirm('ดึงข้อมูลจากคลาวด์มาแทนเครื่องนี้ ใช่ไหม (ข้อมูลเดิมจะถูกสำรองไว้)')&&SYNC.pull&&SYNC.pull()}>ดึงจากคลาวด์</button>${Y.bk?html`<button class="btn o s" onClick=${()=>confirm('กู้ข้อมูลเครื่องนี้ที่สำรองไว้ก่อนถูกทับ ใช่ไหม')&&SYNC.restore&&SYNC.restore()}>กู้ข้อมูลที่ถูกทับ</button>`:null}</div></div>`}
+function notices2(st,sk){const A=st.shows.filter(x=>x.kind!=='movie'&&x.status!=='Dropped'&&x.status!=='Completed'),o=[],h=new Date().getHours();
+ A.forEach(s=>{const i=s.id,c=[],add=(pri,tone,icon,title,sub,act)=>c.push({id:'n'+pri+':'+i,pri,tone,icon,title,sub,act});
+  if(s.status==='Paused'){o.push({id:'pa:'+i,pri:1,tone:'calm',icon:'🌙',title:s.title+' พักไว้อยู่',sub:'พร้อมกลับมาดูเมื่อไหร่ กดได้เลย',act:{k:'resume',id:i,l:'กลับมาดู'}});return}
+  if(s.status==='Waiting')return;
+  if(s.time&&s.next&&s.released<s.total){const ms=new Date(s.next+'T'+s.time+':00').getTime()-Date.now();if(ms>0&&ms<6*36e5)o.push({id:'cd:'+i+s.next,pri:10,tone:'urgent',icon:'⏳',title:s.title+' จะออกตอนใหม่',sub:'',live:{d:s.next,t:s.time}})}
+  if(s.ar&&dd(T,s.ar)<=3)add(9,'good','🍿',s.title+' ออกครบทุกตอนแล้ว','ย้ายเข้าคิวมาราธอนให้แล้ว พร้อมดูรวดเดียว',{k:'mission',id:i,l:'เริ่มมาราธอน'});
+  if(canClose(s))add(9,'good','🏁',s.title+' ปิดเรื่องได้ในภารกิจเดียว','เหลืออีก '+left(s)+' ตอนก็จบ',{k:'mission',id:i,l:'เริ่มเลย'});
+  if(s.rd===T&&s.ra)add(8,'good','📺',s.title+' ออกใหม่วันนี้ +'+s.ra+' ตอน','ออกแล้ว '+s.released+' / '+s.total+' ตอน',bl(s)>0?{k:'mission',id:i,l:'ทำเป็นภารกิจ'}:null);
+  if(s.rating>=5&&bl(s)>0)add(8,'urgent','⭐',s.title+' เรื่องโปรด 5 ดาวมีตอนรอดู '+bl(s)+' ตอน','',{k:'log',id:i,n:1,l:'บันทึก +1'});
+  if(s.total>=6&&s.watched>0)for(const m of[.25,.5,.75]){const need=Math.ceil(s.total*m)-s.watched;if(need>0&&need<=2&&bl(s)>=need){add(7,'good','🎯',s.title+' อีก '+need+' ตอนจะถึง'+(m===.5?'ครึ่งเรื่อง':' '+Math.round(m*100)+'%'),'ใกล้ถึงจุดสำคัญแล้ว',{k:'log',id:i,n:need,l:'บันทึก +'+need});break}}
+  if(s.next&&s.next<=T&&s.released<s.total&&!s.time)add(7,'info','📺',s.title+' มีตอนใหม่ถึงกำหนดออกแล้ว','อัปเดตจำนวนตอนที่ออกได้ในหน้ารายละเอียด',null);
+  if(s.next===TM&&s.watched<s.total)add(6,'info','📅',s.title+' จะมีตอนใหม่ออกพรุ่งนี้','',null);
+  if(bl(s)>=8)add(5,'urgent','⏳',s.title+' มีตอนค้าง '+bl(s)+' ตอน มากกว่าปกติ','',{k:'mission',id:i,l:'เคลียร์เลย'});
+  if(left(s)<=5&&s.watched>0&&bl(s)>0&&!canClose(s))add(4,'good','🔥',s.title+' ใกล้ดูจบแล้ว เหลือ '+left(s)+' ตอน','',null);
+  if(c.length)o.push(c.sort((a,b)=>b.pri-a.pri)[0])});
+ const tw=st.hist.filter(x=>x.date===T).reduce((a,x)=>a+x.n,0);
+ if(h>=18&&!tw&&sk>=2)o.push({id:'sk:'+T,pri:9,tone:'urgent',icon:'🔥',title:'สถิติดูต่อเนื่อง '+sk+' วัน จะขาดถ้าไม่ดูวันนี้',sub:'ดูแค่ตอนเดียวก็รักษาสถิติได้',act:{k:'top',l:'ไปที่ภารกิจ'}});
+ const L=lvInfo(xpOf(st.hist));if(L.need<=40&&st.hist.length)o.push({id:'xp:'+L.l,pri:5,tone:'good',icon:'⬆️',title:'อีก '+L.need+' XP จะเลเวลอัป',sub:'ตอนนี้ Lv.'+L.l+' '+L.t,act:null});
+ return o.sort((a,b)=>b.pri-a.pri)}
+function Notices({list,seen,onAct,onDismiss}){const[all,setAll]=useState(false),[gone,setGone]=useState({}),vis=all?list:list.slice(0,4);
+ return html`<div class="card"><div class="row sp"><h2 style=${{fontSize:'19px'}}>🔔 ต้องสนใจ${list.length?html`<span class=${'nb'+(list.some(x=>x.tone==='urgent')?' hot':'')}>${list.length}</span>`:null}</h2>${list.length>4?html`<button class="btn o s" onClick=${()=>setAll(!all)}>${all?'ย่อ':'ดูทั้งหมด'}</button>`:null}</div>
+ ${list.length?vis.map((n,i)=>html`<div key=${n.id} class=${'ntc '+n.tone+(gone[n.id]?' out':'')} style=${{animationDelay:i*80+'ms'}}><span class=${'ni '+n.tone}>${n.icon}</span><div class="nbd"><div class="nt2"><b>${n.title}</b>${seen[n.id]?null:html`<span class="new">ใหม่</span>`}</div>${n.live?html`<div class="live"><${Cd} d=${n.live.d} t=${n.live.t}/></div>`:(n.sub?html`<div class="mut">${n.sub}</div>`:null)}${n.act?html`<button class="chip" style=${{marginTop:'6px'}} onClick=${()=>onAct(n.act)}>${n.act.l} →</button>`:null}</div><button class="x2" aria-label="ซ่อนวันนี้" onClick=${()=>{setGone(g=>({...g,[n.id]:1}));setTimeout(()=>onDismiss(n.id),280)}}>✕</button></div>`):html`<${Empty} t="ยังไม่มีอะไรต้องแจ้งเตือน" s="ทุกอย่างเรียบร้อยดี"/>`}</div>`}
+const CATS={series:['📺','ซีรีส์'],anime:['🎌','อนิเมะ'],movie:['🎬','หนัง']},cat=x=>CATS[x&&x.kind]||CATS.series,PLATS=['Netflix','Disney+ Hotstar','Prime Video','Viu','WeTV','iQIYI','YouTube','Crunchyroll','Muse Thailand','Bilibili','AIS Play','TrueID','LINE TV','Apple TV+','HBO Max','Mono Max'];let PLAT_USED=[];
+const rank=l=>l.filter(elig).map(s=>({s,...score(s)})).sort((a,b)=>b.v-a.v);
+const Stars=({n})=>'⭐'.repeat(n);
+const Bar=({v,m})=>html`<div class="bar"><i style=${{width:(m?Math.min(100,v/m*100):0)+'%'}}></i></div>`;
+function Home({st,up,go,auto,quick}){
+ const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
+ let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id);
+ if(ms&&elig(ms))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms)};
+ else{const av=rk.filter(r=>!skip.includes(r.s.id)),top=Math.max(0,...rk.map(r=>r.s.rating)),rc=st.hist.filter(h=>h.mission).slice(0,W.iv-1),
+  ix=pickBy(av,st.hist,shows),c=ix||av[0]||rk[0];
+  if(c)cur={...c,n:autoN(c.s),t:0,why:['🎚 ตามสัดส่วนภารกิจ ('+(c.s.rating>=5?'5 ดาว':c.s.rating>=4?'4 ดาว':'3 ดาวหรือต่ำกว่า')+')',...c.why]}}
+ useEffect(()=>{if(cur&&(!mission||mission.id!==cur.s.id))(auto||up)(p=>(p.mission&&p.mission.id===cur.s.id)?p:{...p,mission:{id:cur.s.id,n:cur.n,t:0}})},[cur&&cur.s.id,mission&&mission.id]);
+ const[tone,setTone]=useState(null);useEffect(()=>{setTone(null);if(!cur||!cur.s.poster)return;const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.drawImage(im,0,0,4,4);const d=x.getImageData(0,0,4,4).data;let r=0,g=0,b=0;for(let i=0;i<64;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}setTone([r,g,b].map(v=>Math.round(v/16*.5)).join(','))}catch(e){}};im.src=cur.s.poster},[cur&&cur.s.id,cur&&cur.s.poster]);
+ const nx=cur&&autoCur({shows:shows.map(x=>x.id===cur.s.id?{...x,watched:x.watched+cur.n-cur.t,last:T}:x),hist:[{sid:cur.s.id,n:cur.n-cur.t,mission:true,date:T},...st.hist],mission:null,skip:[]}),nxs=nx&&shows.find(x=>x.id===nx.id),next=nxs?{s:nxs,n:nx.n}:null;
+ const setN=d=>up(p=>({...p,mission:{id:cur.s.id,t:cur.t,n:Math.max(cur.t+1,Math.min(cur.t+bl(cur.s),cur.n+d))}}));
+ const done=()=>{sfx.done();say('ภารกิจสำเร็จ! เก่งมาก 🎉','cheer');setBu(Date.now());setTimeout(()=>setBu(0),1900);dn()};const dn=()=>up(p=>({...p,prev:{shows:p.shows,hist:p.hist},mission:null,skip:[],shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:x.watched+cur.n-cur.t,last:T,status:x.watched+cur.n-cur.t>=x.total?'Completed':x.status}),hist:[{id:Date.now(),sid:cur.s.id,title:cur.s.title,n:cur.n-cur.t,date:T,mission:true},...p.hist]}));
+ const swap=()=>up(p=>({...p,mission:null,skip:[...p.skip,cur.s.id]}));const undo=()=>up(p=>p.prev?{...p,shows:p.prev.shows,hist:p.prev.hist,prev:null,mission:null,skip:[]}:p);
+ const tick=k=>{try{navigator.vibrate&&navigator.vibrate(k>=cur.n?[30,40,60]:25)}catch(e){}if(k===cur.t+1){if(k>=cur.n){sfx.done();say('ภารกิจสำเร็จ! เก่งมาก 🎉','cheer')}else{sfx.tick();say('ตอน '+(cur.s.watched-cur.t+k)+' เสร็จแล้ว! อีก '+(cur.n-k)+' ตอนจบภารกิจ','happy')}}const t=cur.t;if(k===t+1){const fin=k>=cur.n;if(fin){setBu(Date.now());setTimeout(()=>setBu(0),1900)}
+  up(p=>({...p,prev:{shows:p.shows,hist:p.hist},mission:fin?null:{id:cur.s.id,n:cur.n,t:k},skip:fin?[]:p.skip,shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:x.watched+1,last:T,status:x.watched+1>=x.total?'Completed':x.status}),hist:[{id:Date.now(),sid:cur.s.id,title:cur.s.title,n:1,date:T,mission:fin,tick:true},...p.hist]}))}
+  else if(k===t&&t>0){up(p=>{const i=p.hist.findIndex(h=>h.sid===cur.s.id&&h.tick);if(i<0)return p;return{...p,mission:{id:cur.s.id,n:cur.n,t:t-1},shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:Math.max(0,x.watched-1),status:x.status==='Completed'?'Watching':x.status}),hist:p.hist.filter((_,j)=>j!==i)}})}};
+ const act=shows.filter(s=>s.status!=='Dropped'),tw=act.reduce((a,s)=>a+s.watched,0),tt=act.reduce((a,s)=>a+s.total,0);
+ const ds=new Set(st.hist.map(h=>h.date)),wk=st.hist.filter(h=>dd(T,h.date)<7).reduce((a,h)=>a+h.n,0);let sk=0,dx=ds.has(T)?T:iso(new Date(Date.now()-864e5));while(ds.has(dx)){sk++;dx=iso(new Date(new Date(dx+'T00:00:00').getTime()-864e5))}const nl0=notices2(st,sk),[nd,setNd]=useState(()=>{try{return JSON.parse(localStorage.getItem('seridays-nd'))||{}}catch(e){return{}}}),nl=nl0.filter(n=>nd[n.id]!==T),seen0=useRef(null);
+ if(!seen0.current){try{seen0.current=JSON.parse(localStorage.getItem('seridays-ns'))||{}}catch(e){seen0.current={}}}
+ useEffect(()=>{const m={...seen0.current};nl.forEach(n=>{m[n.id]=1});try{localStorage.setItem('seridays-ns',JSON.stringify(Object.fromEntries(Object.entries(m).slice(-300))))}catch(e){}},[nl.map(n=>n.id).join('|')]);
+ const dismiss=id=>{const x={};Object.entries(nd).forEach(([k,v])=>{if(v===T)x[k]=v});x[id]=T;setNd(x);try{localStorage.setItem('seridays-nd',JSON.stringify(x))}catch(e){}say('รับทราบ ซ่อนให้แล้ววันนี้','neutral')};
+ const nact=a=>{if(!a)return;const sh=shows.find(x=>x.id===a.id);if(a.k==='mission'&&sh){up(p=>({...p,mission:{id:a.id,n:autoN(sh),t:0}}));window.scrollTo({top:0,behavior:'smooth'});say('เริ่มภารกิจ '+sh.title+' กันเลย!','excited')}else if(a.k==='log'&&sh){quick&&quick(a.id,a.n||1,'บันทึก '+(a.n||1)+' ตอน • '+sh.title)}else if(a.k==='resume'&&sh){up(p=>({...p,shows:p.shows.map(x=>x.id===a.id?{...x,status:'Watching'}:x)}));say('ยินดีต้อนรับกลับมา '+sh.title,'happy')}else if(a.k==='top'){window.scrollTo({top:0,behavior:'smooth'})}};
+ return html`<div>
+ <${Mascot} st=${st} cur=${cur} sk=${sk}/>${cur&&cur.s.poster?html`<div class="bgp" key=${cur.s.id} style=${{backgroundImage:'url('+cur.s.poster+')'}}></div>`:null}${cur?html`<div class="card hero flip" key=${cur.s.id} style=${tone?{background:'linear-gradient(150deg,rgb('+tone+'),#16372b)'}:null} onMouseMove=${e=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;e.currentTarget.style.transform='perspective(900px) rotateY('+x*6+'deg) rotateX('+(-y*6)+'deg)'}} onMouseLeave=${e=>{e.currentTarget.style.transform=''}}>${cur.s.poster?html`<img class="pbg" src=${cur.s.poster}/>`:null}<${Ring} s=${cur.s}/><div class="bulbs"></div><div class="k">YOUR NEXT MISSION</div>
+  <h2>${cur.s.title}</h2><div><${Stars} n=${cur.s.rating}/></div><div class="hk">${cat(cur.s)[0]} ${cat(cur.s)[1]}${cur.s.plat?' • ▶ '+cur.s.plat:''}</div>
+  <div class="row" style="margin:10px 0"><span class="big">ภารกิจ: ดูอีก ${cur.n-cur.t} ตอน</span>
+   <button class="btn o s" onClick=${()=>setN(-1)}>−</button><button class="btn o s" onClick=${()=>setN(1)}>+</button></div>
+  <div class="eps">${[...Array(cur.n)].map((_,i)=>{const k=i+1,dn=k<=cur.t,ep=cur.s.watched-cur.t+k;return html`<button class=${'ep'+(dn?' on':'')+(k===cur.t+1?' nx':'')} onClick=${()=>tick(k)}>${dn?'✓ ':''}ตอน ${ep}</button>`})}</div>
+  <div class="mut" style="color:#d9d2bf">ความคืบหน้า: ${cur.s.watched} / ${cur.s.total} • ใช้เวลาประมาณ ${fmt(cur.n*(cur.s.dur||45))}</div>
+  <${Bar} v=${cur.s.watched} m=${cur.s.total}/>
+  <div class="why"><b>เหตุผลที่เลือก</b><br/>${cur.why.join(' • ')}</div>
+  <div class="row"><button class="btn" onClick=${done}>✓ ทำครบเลย (+${cur.n-cur.t} ตอน)</button><button class="btn o" onClick=${swap}>เปลี่ยนภารกิจ</button><button class="btn o" disabled=${!st.prev} style=${{opacity:st.prev?1:.4}} onClick=${undo}>↶ ยกเลิกล่าสุด</button></div>
+  ${next?html`<div class="mut" style="color:#d9d2bf;margin-top:12px">ภารกิจถัดไป: ${next.s.title} • ${next.n} ตอน</div>`:null}
+ </div>`:html`<div class="card hero"><div class="k">YOUR NEXT MISSION</div><h2>ไม่มีตอนค้างให้ดู 🎬</h2><div>ทุกเรื่องที่กำลังดูอยู่ตามทันตอนที่ออกแล้ว รอตอนใหม่ หรือเพิ่มซีรีส์ในแท็บ My Series</div></div>`}
+ ${calo?html`<${Cal} st=${st} onClose=${()=>setCalo(false)}/>`:null}${bu?html`<div class="cel"><div class="cc"><div style=${{fontSize:'56px'}}>🎉</div><h2 style=${{fontSize:'24px'}}>ภารกิจสำเร็จ!</h2>${cur?html`<div class="mut" style=${{marginTop:'8px'}}>ภารกิจถัดไป: <b>${cur.s.title}</b> • ${cur.n} ตอน</div>`:null}</div></div>`:null}${bu?html`<div class="conf">${[...Array(18)].map((_,i)=>html`<i style=${{left:(i*5.5+2)+'%','--d':(i%6)*.12+'s','--x':((i%7)-3)*34+'px'}}>${['🎬','⭐','🎉','🍿'][i%4]}</i>`)}</div>`:null}${st.prev&&!cur?html`<div style="margin-bottom:12px"><button class="btn o s" onClick=${undo}>↶ ยกเลิกภารกิจล่าสุด</button></div>`:null}<${Level} st=${st}/><${Brief} st=${st} cur=${cur} sk=${sk} onCal=${()=>setCalo(true)}/><${Review} st=${st} up=${up}/><${Health} st=${st} up=${up}/>${nl.length?html`<div class="mq"><span>${nl.slice(0,6).map(n=>n.icon+' '+n.title).join("   ✦   ")}</span></div>`:null}<${Notices} list=${nl} seen=${seen0.current} onAct=${nact} onDismiss=${dismiss}/>
+ <div class="card"><h2 style="font-size:19px">ภาพรวม</h2>
+  <div class="row sp mut"><span>${tw} / ${tt} ตอน</span><span>${tt?Math.round(tw/tt*100):0}%</span></div><${Bar} v=${tw} m=${tt}/>
+  <div class="stats">${[['ซีรีส์ทั้งหมด',shows.length],['กำลังดู',shows.filter(s=>s.status==='Watching').length],['ดูจบแล้ว',shows.filter(s=>s.status==='Completed').length],['ตอนที่ดูแล้ว',tw],['ตอนที่เหลือ',tt-tw],['ตอนค้าง',act.filter(s=>s.kind!=='movie'&&s.status!=='Waiting'&&s.status!=='Paused').reduce((a,s)=>a+bl(s),0)],['ดูต่อเนื่อง (วัน)',sk],['ตอนใน 7 วัน',wk]].map(([k,v])=>html`<div class="stat"><b><${Num} v=${v}/></b><span>${k}</span></div>`)}</div></div>
+ </div>`}
+function Edit({s,onSave,onClose}){
+ const[f,setF]=useState(s);const set=(k,v)=>setF(p=>({...p,[k]:v}));
+ const pick=e=>{const fl=e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,220/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);set('poster',c.toDataURL('image/jpeg',.6))};im.src=rd.result};rd.readAsDataURL(fl)};
+ const N=(k,l)=>html`<label>${l}<input type="number" min="0" value=${f[k]} onInput=${e=>set(k,Number(e.target.value))}/></label>`;
+ const T_=(k,l)=>html`<label>${l}<input value=${f[k]||''} onInput=${e=>set(k,e.target.value)}/></label>`;
+ const save=()=>{if(!f.title.trim())return;const total=Math.max(1,Math.floor(f.total)||1),released=Math.max(0,Math.min(Math.floor(f.released)||0,total)),watched=Math.max(0,Math.min(Math.floor(f.watched)||0,released));
+  onSave({...f,total,released,watched,per:Math.max(0,Math.floor(f.per)||0),dur:Math.max(1,Math.floor(f.dur)||45),rating:Math.max(1,Math.min(5,f.rating)),plan:Math.max(1,f.plan),status:watched>=total&&f.status==='Watching'?'Completed':(f.status==='Completed'&&s.status==='Completed'&&watched<total?'Watching':(f.status==='Waiting'&&released>=total?'Watching':f.status))})};
+ return html`<div class="md"><div class="card"><h2>${(s.title?'แก้ไข':'เพิ่ม')+cat(f)[1]}</h2><div class="fm" style="margin-top:12px">
+  ${T_('title','ชื่อ'+cat(f)[1])}
+  <div style="grid-column:1/-1"><div class="mut" style="font-size:13px;margin-bottom:4px">ประเภท</div><div class="row">${[['series','📺 ซีรีส์'],['anime','🎌 อนิเมะ'],['movie','🎬 หนัง']].map(([k,t])=>html`<button type="button" class=${'dy'+((f.kind||'series')===k?' on':'')} onClick=${()=>setF(p=>(p.kind||'series')===k?p:k==='movie'?{...p,kind:k,total:1,released:1,watched:Math.min(p.watched,1),per:0,days:[],next:'',dur:p.dur===45?120:p.dur}:{...p,kind:k,total:p.total===1?12:p.total,dur:p.dur===120?(k==='anime'?24:45):(k==='anime'&&p.dur===45?24:(k==='series'&&p.dur===24?45:p.dur))})}>${t}</button>`)}</div></div>
+  <div style="grid-column:1/-1"><div class="mut" style="font-size:13px;margin-bottom:4px">ดูที่ช่องทางไหน (ไม่บังคับ)</div><input list="plats-dl" value=${f.plat||''} placeholder="เช่น Netflix, Viu, WeTV, Crunchyroll" style="width:100%" onInput=${e=>set('plat',e.target.value)}/><datalist id="plats-dl">${[...new Set([...PLAT_USED,...PLATS])].map(x=>html`<option key=${x} value=${x}></option>`)}</datalist><div class="chips" style="margin-top:8px">${[...new Set([...PLAT_USED,...PLATS])].slice(0,10).map(x=>html`<button type="button" key=${x} class=${'chip'+(f.plat===x?' on':'')} onClick=${()=>set('plat',f.plat===x?'':x)}>${x}</button>`)}</div></div>
+  ${f.kind==='movie'?html`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" checked=${f.released>=1} onChange=${e=>setF(p=>({...p,released:e.target.checked?1:0,watched:e.target.checked?p.watched:0}))}/>ออกฉายแล้ว</label><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" checked=${f.watched>=1} onChange=${e=>setF(p=>({...p,watched:e.target.checked?1:0,released:e.target.checked?1:p.released}))}/>ดูแล้ว</label>`:html`${N('total','ตอนทั้งหมด')}${N('released','ตอนที่ออกแล้ว')}${N('watched','ตอนที่ดูแล้ว')}`}
+  <div style="grid-column:1/-1"><div class="mut" style="font-size:13px;margin-bottom:2px">ให้ดาว (แตะดาวเพื่อเลือก)</div><div class="row" style="gap:2px">${[1,2,3,4,5].map(i=>html`<button type="button" class="stp" aria-label=${i+' ดาว'} onClick=${()=>set('rating',i)}>${i<=f.rating?'★':'☆'}</button>`)}</div></div>
+  <label>สถานะ<select value=${f.status} onChange=${e=>set('status',e.target.value)}>${ST.map(x=>html`<option value=${x}>${x==='Waiting'?'Waiting (รอจบแล้วค่อยดู)':x}</option>`)}</select></label>
+  ${N('dur',f.kind==='movie'?'ความยาว (นาที)':'นาทีต่อตอน')}${f.kind==='movie'?null:N('per','ตอนต่อวันที่ออก')}
+  ${f.kind==='movie'?null:html`<label>ตอนถัดไปออกวันที่<input type="date" value=${f.next||''} onInput=${e=>set('next',e.target.value)}/></label><label>เวลาออกอากาศ (ไม่บังคับ)<input type="time" value=${f.time||''} onInput=${e=>set('time',e.target.value)}/></label>`}</div>
+  ${f.kind==='movie'?null:html`<div class="mut" style="margin:12px 0 6px">วันออกอากาศ (ไม่เลือก = ไม่มีตารางแน่นอน)</div>`}
+  ${f.kind==='movie'?null:html`<div class="row">${DN.map((d,i)=>html`<button class=${'dy'+(f.days.includes(i)?' on':'')} onClick=${()=>set('days',f.days.includes(i)?f.days.filter(x=>x!==i):[...f.days,i])}>${d}</button>`)}</div>`}
+  <div class="row" style="margin-top:14px">${f.poster?html`<img src=${f.poster} style=${{width:'48px',height:'68px',objectFit:'cover',borderRadius:'8px'}}/>`:null}<label class="btn o s" style=${{cursor:'pointer'}}>เลือกรูปโปสเตอร์<input type="file" accept="image/*" style=${{display:'none'}} onChange=${pick}/></label>${f.poster?html`<button class="btn o s" onClick=${()=>set('poster','')}>ลบรูป</button>`:null}</div>
+  ${f.kind==='movie'?null:html`<label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" checked=${f.released>=f.total&&!f.next} onChange=${e=>e.target.checked?setF(p=>({...p,released:p.total,next:'',days:[]})):setF(p=>({...p,released:Math.max(p.watched,p.total-1)}))}/>ออกอากาศครบทุกตอนแล้ว (ซีรีส์จบแล้ว)</label>`}
+  <label class="mut" style="display:block;margin-top:12px">หมายเหตุ<textarea style="width:100%" value=${f.note} onInput=${e=>set('note',e.target.value)}></textarea></label>
+  <div class="row" style="margin-top:14px"><button class="btn" onClick=${save}>บันทึก</button><button class="btn o" onClick=${onClose}>ยกเลิก</button></div></div></div>`}
+function Card({s,up,edit,quick,pace,nAct}){
+ const[n,setN]=useState(1),[dt,setDt]=useState(false);
+ const log=()=>quick(s.id,n,'บันทึก '+Math.min(n,bl(s))+' ตอน • '+s.title);
+ const del=()=>{if(confirm('ลบ '+s.title+' ?'))up(p=>({...p,shows:p.shows.filter(x=>x.id!==s.id)}))};
+ const days=s.released>=s.total?'ออกอากาศครบแล้ว':s.days.length===7?'ทุกวัน':s.days.length?s.days.map(i=>DN[i]).join(' '):'ไม่มีตารางแน่นอน';
+ return html`<div class="card" onTouchStart=${e=>{const t=e.touches[0];window.__sw={x:t.clientX,y:t.clientY,t:Date.now(),ok:!e.target.closest('button,input,select,textarea,a')}}} onTouchEnd=${e=>{const o=window.__sw,t=e.changedTouches[0];window.__sw=null;if(!o||!o.ok)return;const dx=t.clientX-o.x,dy=t.clientY-o.y;if(dx<-130&&Math.abs(dy)<30&&Math.abs(dx)>4*Math.abs(dy)&&Date.now()-o.t<700&&bl(s)>0)quick(s.id,1,'บันทึก 1 ตอน • '+s.title)}}><div class="row sp"><div style="display:flow-root">${s.poster?html`<img class="th" src=${s.poster}/>`:null}<b>${s.title}</b> ${(s.kind&&s.kind!=='series')?html`<span class="tag">${cat(s)[0]} ${cat(s)[1]}</span> `:null}${s.plat?html`<span class="tag plat">▶ ${s.plat}</span> `:null}<span class="tag">${s.status}</span><div class="mut"><${Stars} n=${s.rating}/></div></div>
+  <div class="row"><button class="btn o s" onClick=${()=>setDt(true)}>รายละเอียด</button><button class="btn o s" onClick=${edit}>แก้ไข</button><button class="btn o s" onClick=${del}>ลบ</button></div></div>
+  <div class="pc"><b class="pn">${pctText(s)}</b><div class="pt">${s.kind==='movie'?html`<div>${s.watched>=1?'ดูแล้ว ✓':'ยังไม่ได้ดู'} • ${s.dur} นาที</div>`:html`<div>ดูแล้ว ${fN(s.watched)} / ${fN(s.total)} ตอน</div>`}${s.kind==='movie'?null:html`<div class="mut">ออกแล้ว ${fN(s.released)} • ค้าง ${fN(bl(s))} • ยังไม่ออก ${fN(s.total-s.released)} • เหลือจนจบ ${fN(left(s))}</div>`}</div></div>
+  ${(W.pb==='film'&&s.total<=40)?html`<${Film} s=${s}/>`:html`<${Bar2} s=${s}/>`}
+  ${s.kind==='movie'?null:html`<div class="mut" style="margin-top:8px">ตาราง: ${days}${s.per&&s.released<s.total?' • ครั้งละ '+s.per+' ตอน':''}${s.next?html` • ตอนใหม่ <${Cd} d=${s.next} t=${s.time}/>${s.time?' ('+s.time+')':''}`:''}</div>`}
+  ${bl(s)>0?html`<div class="row" style="margin-top:10px">${s.kind==='movie'?html`<button class="btn s" onClick=${log}>🎬 ดูหนังจบแล้ว</button>`:html`<input type="number" min="1" max=${bl(s)} value=${n} style="width:70px" onInput=${e=>setN(Number(e.target.value)||1)}/><button class="btn s" onClick=${log}>บันทึกการดู ${Math.min(n,bl(s))} ตอน</button>`}</div>`:null}${dt?html`<${Detail} s=${s} pace=${pace} nAct=${nAct} onClose=${()=>setDt(false)}/>`:null}</div>`}
+function Series({st,up,quick}){
+ const[q,setQ]=useState(''),[fs,setFs]=useState('All'),[so,setSo]=useState('order'),[ed,setEd]=useState(null),[gv,setGv]=useState(false),[pf,setPf]=useState('all');
+ const l=st.shows.filter(s=>(fs==='All'||(fs==='movie'?s.kind==='movie':fs==='anime'?s.kind==='anime':fs==='series'?(s.kind!=='movie'&&s.kind!=='anime'):fs==='big'?bl(s)>=W.th:fs==='today'?s.rd===T:s.status===fs))&&(pf==='all'||(s.plat||'')===pf)&&s.title.toLowerCase().includes(q.toLowerCase()));
+ l.sort((a,b)=>so==='order'?a.order-b.order:so==='rating'?b.rating-a.rating:so==='backlog'?bl(b)-bl(a):a.title.localeCompare(b.title));
+ const plats=[...new Set(st.shows.map(x=>x.plat).filter(Boolean))].sort(),CC={series:st.shows.filter(x=>x.kind!=='movie'&&x.kind!=='anime').length,anime:st.shows.filter(x=>x.kind==='anime').length,movie:st.shows.filter(x=>x.kind==='movie').length};
+ const save=s=>{up(p=>({...p,shows:p.shows.some(x=>x.id===s.id)?p.shows.map(x=>x.id===s.id?s:x):[...p.shows,s]}));setEd(null)};
+ return html`<div><div class="row" style="margin-bottom:14px"><input placeholder="ค้นหา..." value=${q} onInput=${e=>setQ(e.target.value)} style="flex:1;min-width:120px"/>
+  
+  <select value=${so} onChange=${e=>setSo(e.target.value)}><option value="order">ลำดับ</option><option value="rating">ดาว</option><option value="backlog">ตอนค้าง</option><option value="title">ชื่อ</option></select>${plats.length?html`<select value=${pf} onChange=${e=>setPf(e.target.value)}><option value="all">ทุกช่องทาง</option>${plats.map(x=>html`<option value=${x}>${x}</option>`)}</select>`:null}
+  <button class="btn o s" onClick=${()=>setGv(!gv)}>${gv?'☰ รายการ':'▦ โปสเตอร์'}</button><button class="btn" onClick=${()=>setEd(mk(Date.now(),'',0,0,12,3,st.shows.length+1,[],1,''))}>+ ซีรีส์</button><button class="btn" onClick=${()=>setEd({...mk(Date.now(),'',0,0,12,3,st.shows.length+1,[],1,''),kind:'anime',dur:24})}>+ 🎌 อนิเมะ</button><button class="btn" onClick=${()=>setEd({...mk(Date.now(),'',0,1,1,3,st.shows.length+1,[],0,''),kind:'movie',dur:120})}>+ 🎬 หนัง</button></div>
+  <div class="chips">${[['All','ทั้งหมด'],['series','📺 ซีรีส์'],['anime','🎌 อนิเมะ'],['movie','🎬 หนัง'],['Watching','กำลังดู'],['big','ค้างเยอะ'],['today','ออกวันนี้'],['Waiting','รอจบ'],['Paused','พักไว้'],['Completed','จบแล้ว']].map(([k,t])=>html`<button class=${'chip'+(fs===k?' on':'')} onClick=${()=>setFs(k)}>${t}${CC[k]!=null?html` <small>${CC[k]}</small>`:null}</button>`)}</div>
+  ${gv?html`<div class="gr">${l.map(s=>html`<div class="tl" key=${s.id} onClick=${()=>setEd(s)}><div class="pz" style=${s.poster?{backgroundImage:'url('+s.poster+')'}:{}}>${s.poster?'':s.title.slice(0,2)}${bl(s)>0?html`<span class="bg2">${bl(s)}</span>`:null}</div><b>${s.title}</b>${s.plat?html`<div class="mut" style=${{fontSize:'11px',margin:'-2px 0 4px'}}>▶ ${s.plat}</div>`:null}<div class="bar"><i style=${{width:(s.watched/s.total*100)+'%'}}></i></div></div>`)}</div>`:l.map(s=>html`<${Card} key=${s.id} s=${s} up=${up} quick=${quick} pace=${paceOf(st.hist)} nAct=${st.shows.filter(x=>x.status==='Watching'||x.status==='Planned').length} edit=${()=>setEd(s)}/>`)}
+  ${ed?html`<${Edit} s=${ed} onSave=${save} onClose=${()=>setEd(null)}/>`:null}</div>`}
+function Backup({st,up}){const[t,setT]=useState(''),[m,setM]=useState('');
+ const imp=()=>{try{let d=JSON.parse(t);d=d&&d.state?d.state:d;if(!d||!Array.isArray(d.shows))throw 0;up(p=>({...p,shows:norm(d).shows,hist:norm(d).hist,mission:null,skip:[]}));setM('นำเข้าแล้ว')}catch(e){setM('ข้อมูลไม่ถูกต้อง ไม่ได้เปลี่ยนอะไร')}};
+ return html`<div class="card"><b>สำรอง / นำเข้าข้อมูล (โหมดทดลอง)</b><div class="row" style="margin:8px 0"><button class="btn o s" onClick=${()=>setT(JSON.stringify({shows:st.shows,hist:st.hist}))}>สร้างข้อมูลสำรอง</button><button class="btn s" onClick=${imp}>นำเข้า</button></div><textarea style="width:100%;min-height:90px" value=${t} onInput=${e=>setT(e.target.value)}></textarea><div class="mut">${m}</div></div>`}
+function Hist({st,up}){const[ed,setEd]=useState(null);
+ const rm=h=>up(p=>({...p,hist:p.hist.filter(x=>x.id!==h.id),shows:p.shows.map(x=>x.id!==h.sid?x:{...x,watched:Math.max(0,x.watched-h.n),status:x.status==='Completed'&&x.watched-h.n<x.total?'Watching':x.status})}));
+ const sv=()=>{const h=ed.h,n=Math.max(1,Math.floor(Number(ed.n))||1);if(!/^\d{4}-\d\d-\d\d$/.test(ed.date))return;up(p=>({...p,hist:p.hist.map(x=>x.id===h.id?{...x,n,date:ed.date}:x),shows:p.shows.map(x=>{if(x.id!==h.sid)return x;const w=Math.max(0,Math.min(x.released,x.watched+n-h.n));return{...x,watched:w,status:w>=x.total?'Completed':x.status==='Completed'?'Watching':x.status}})}));setEd(null)};
+ return html`<div>${st.hist.length?st.hist.map(h=>html`<div class="card row sp" key=${h.id}><div><b>${h.title}</b><div class="mut">${h.date} • ดู ${h.n} ตอน${h.mission?' • ภารกิจ':''}</div></div><div class="row"><button class="btn o s" onClick=${()=>setEd({h,n:h.n,date:h.date})}>แก้ไข</button><button class="btn o s" onClick=${()=>confirm('ลบรายการนี้และคืนจำนวนตอน?')&&rm(h)}>ลบ</button></div></div>`):html`<div class="card"><${Empty} t="ยังไม่มีประวัติการดู" s="ติ๊กตอนในภารกิจ หรือกดปุ่ม + เพื่อเริ่มบันทึก"/></div>`}
+ <${Backup} st=${st} up=${up}/>
+ ${ed?html`<div class="md" onClick=${()=>setEd(null)}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'19px'}}>แก้ไขรายการ: ${ed.h.title}</h2><div class="fm" style=${{marginTop:'12px'}}><label>จำนวนตอน<input type="number" min="1" value=${ed.n} onInput=${e=>setEd({...ed,n:e.target.value})}/></label><label>วันที่<input type="date" value=${ed.date} onInput=${e=>setEd({...ed,date:e.target.value})}/></label></div><div class="mut" style=${{marginTop:'8px'}}>การแก้จำนวนตอนจะปรับตอนที่ดูแล้วของเรื่องนั้นตามส่วนต่าง</div><div class="row" style=${{marginTop:'12px'}}><button class="btn" onClick=${sv}>บันทึก</button><button class="btn o" onClick=${()=>setEd(null)}>ยกเลิก</button></div></div></div>`:null}</div>`}
+function App(){
+ const[st,setSt0]=useState(()=>{const l=load();return{...l,shows:l.shows.map(sync)}}),[tab,setTab]=useState('home');const setSt=fn=>{touch();setSt0(fn)};
+ useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},[st]);
+ W={...DEF,...(st.w||{})};PLAT_USED=[...new Set(st.shows.map(x=>x.plat).filter(Boolean))];SND=(st.fx||{}).sound!==false;const[cloud,setCloud]=useState('');const dirRef=useRef('sl'),ORD=['home','series','hist','wrap','set'],go=k=>{dirRef.current=ORD.indexOf(k)>=ORD.indexOf(tab)?'sl':'sr';setTab(k)};const[qk,setQk]=useState(false),[toast,setToast]=useState(null);
+ useEffect(()=>{const f=()=>{const n=iso(new Date());if(n!==T){T=n;TM=iso(new Date(Date.now()+864e5));setSt0(p=>({...p,shows:p.shows.map(sync)}))}else setSt0(p=>{const sh=p.shows.map(sync);return sh.some((x,i)=>x!==p.shows[i])?{...p,shows:sh}:p})};document.addEventListener('visibilitychange',f);window.addEventListener('focus',f);const iv=setInterval(f,60000);return()=>{document.removeEventListener('visibilitychange',f);window.removeEventListener('focus',f);clearInterval(iv)}},[]);
+ useEffect(()=>{const h=new Date().getHours(),t=h<5?'night':h<11?'morning':h<17?'day':h<20?'evening':'night',d=document.documentElement;if((st.fx||{}).tod!==false)d.dataset.tod=t;else d.removeAttribute('data-tod')},[st.fx]);
+ useEffect(()=>{const reach=x=>{const r=[];if(x.total>=6&&x.watched>0){const p=x.watched/x.total;if(p>=.25)r.push('p25');if(p>=.5)r.push('p50');if(p>=.75)r.push('p75');if(left(x)<=3&&x.watched<x.total)r.push('last3')}return r};
+  if(!st.ml){setSt0(p=>({...p,ml:Object.fromEntries(p.shows.map(x=>[x.id,reach(x)]))}));return}
+  let hit=null,ch=false;const nm={...st.ml};st.shows.forEach(x=>{const r=reach(x);if(!(x.id in nm)){nm[x.id]=r;ch=true;return}const nw=r.filter(k=>!nm[x.id].includes(k));if(nw.length){hit=hit||{x,k:nw[nw.length-1]};nm[x.id]=[...nm[x.id],...nw];ch=true}});
+  if(ch)setSt0(p=>({...p,ml:nm}));
+  if(hit){const L={p25:['🎯','ผ่านไปหนึ่งในสี่แล้ว'],p50:['🎬','ครึ่งเรื่องแล้ว!'],p75:['🔥','สามในสี่แล้ว ใกล้จบเข้ามา'],last3:['🏁','เหลือ 3 ตอนสุดท้าย!']}[hit.k];setMlb([L[0],hit.x.title+' • '+L[1]]);setTimeout(()=>setMlb(null),3800);sfx.done();say(hit.x.title+' '+L[1],'cheer')}},[st.shows,st.ml]);
+ useEffect(()=>{const th=st.th||{},d=document.documentElement;d.dataset.pal=th.pal||'forest';if(th.mode&&th.mode!=='auto')d.dataset.theme=th.mode;else d.removeAttribute('data-theme')},[st.th]);
+ const[lvup,setLvup]=useState(null),[fin,setFin]=useState(null),[pic,setPic]=useState(null);const sh=async(cv,n)=>{const u=await shareCard(cv,n);if(u)setPic({u,n})};const[mlb,setMlb]=useState(null);const[spk,setSpk]=useState(null),sp=(kind,data)=>setSpk({kind,data}),doSp=async k=>{const o=spk;setSpk(null);const cv=await(o.kind==='week'?drawWeek:drawFin)(o.data,k);await sh(cv,o.kind==='week'?'seridays-week.png':'seridays-finish.png')};
+ useEffect(()=>{const L=lvInfo(xpOf(st.hist));if(st.ls==null||L.l<st.ls){setSt0(p=>({...p,ls:L.l}));return}if(L.l>st.ls){setSt0(p=>({...p,ls:L.l}));setLvup(L);say('เลเวลอัป! Lv.'+L.l+' '+L.t,'cheer');setTimeout(()=>setLvup(null),2600)}},[st.hist]);
+ useEffect(()=>{const done=st.shows.filter(s=>s.total>0&&s.watched>=s.total).map(s=>s.id);if(!st.sd){setSt0(p=>({...p,sd:done}));return}const nw=done.filter(i=>!st.sd.includes(i));if(nw.length&&!fin){setFin(st.shows.find(s=>s.id===nw[0]));setSt0(p=>({...p,sd:[...new Set([...(p.sd||[]),...nw])]}))}},[st.shows,st.sd]);
+ const closeFin=(s,x)=>{setSt(p=>({...p,sd:[...(p.sd||[]),s.id],shows:p.shows.map(y=>y.id===s.id?{...y,...x}:y)}));setFin(null)};
+ const quick=(sid,k,msg)=>{say('บันทึกแล้ว: '+String(msg).replace(/^บันทึก /,''),'happy');setSt(p=>logEps(p,sid,k));setToast(msg);clearTimeout(window.__tt);window.__tt=setTimeout(()=>setToast(null),5000)};
+ const undoAll=()=>{setSt(p=>p.prev?{...p,shows:p.prev.shows,hist:p.prev.hist,prev:null,mission:null,skip:[]}:p);setToast(null)};const R=useRef(null),L=useRef(''),sr=useRef(st);sr.current=st;
+ const[sy,setSy]=useState({ok:0,err:'',note:'',bk:(()=>{try{return !!localStorage.getItem('seridays-bk')}catch(e){return false}})()});const FL=useRef(null),Zr=useRef({col:null,LS:{},mx:null,HS:new Set(),busy:false,again:false,ready:false,force:false}),[expTxt,setExpTxt]=useState(null);
+ const applyD=d=>setSt0(p=>({...p,sd:d.sd||p.sd,ml:d.ml||p.ml,shows:norm(d).shows.map(sync),hist:norm(d).hist,w:d.w||p.w,mission:d.mission||null,skip:d.skip||[]}));
+ const errT=e=>String(e&&e.message||e).slice(0,160),differ=(a,b)=>{try{const x=JSON.parse(a),y=JSON.parse(b);return JSON.stringify([x.hist,(x.shows||[]).map(q=>[q.id,q.watched,q.title])])!==JSON.stringify([y.hist,(y.shows||[]).map(q=>[q.id,q.watched,q.title])])}catch(e){return true}};
+ const mxSave=()=>{try{localStorage.setItem('seridays-mx',JSON.stringify(Zr.current.mx))}catch(e){}};
+ const flush=async force=>{const Z=Zr.current;if(!Z.col||!Z.ready)return;if(force)Z.force=true;if(Z.busy){Z.again=true;return}Z.busy=true;let softErr='';
+  try{do{Z.again=false;const st0=sr.current,now=()=>Date.now();if(!Z.mx)Z.mx=mxLoad();
+   const cur=new Set(st0.shows.map(x=>sidOf(x.id))),hid=new Set(st0.hist.map(h=>h.id));
+   Object.keys(Z.LS).filter(k=>k.startsWith('s_')&&!cur.has(k)).forEach(k=>{const id=k.slice(2);Z.mx.del[id]=now();delete Z.mx.u[id]});
+   (Z.HS||new Set()).forEach(id=>{if(!hid.has(id))Z.mx.hd[id]=now()});
+   const cut=now()-120*864e5;for(const m of[Z.mx.del,Z.mx.hd])for(const k of Object.keys(m))if(m[k]<cut)delete m[k];
+   const D=docsOf(st0,Z.mx);let gone=Object.keys(Z.LS).filter(k=>(k.startsWith('s_')||k.startsWith('h_'))&&!(k in D));
+   if(gone.length&&!Z.force&&gone.length>Math.max(3,Object.keys(Z.LS).length/2)){softErr='ข้อมูลหายไปมากผิดปกติ จึงไม่ลบในคลาวด์ (กด ส่งทั้งหมดขึ้นคลาวด์ ถ้าตั้งใจ)';gone=[]}
+   for(const k of gone){await Z.col.doc(k).delete();delete Z.LS[k]}
+   for(const k of Object.keys(D).filter(q=>q!=='meta').concat('meta')){const pj=cj(D[k]);if(Z.LS[k]===pj)continue;const t=now();if(k==='meta')Z.mx.mu=t;else if(k.startsWith('s_'))Z.mx.u[k.slice(2)]=t;await Z.col.doc(k).set({...D[k],u:t});Z.LS[k]=pj}
+   Z.HS=hid;Z.force=false;mxSave()}while(Z.again);setCloud('on');setSy(x=>({...x,ok:Date.now(),err:softErr}))}catch(e){setCloud('err');setSy(x=>({...x,err:errT(e)}))}finally{Z.busy=false}};FL.current=()=>flush();
+ const doMerge=R=>{const Z=Zr.current;if(!Z.mx)Z.mx=mxLoad();const out=mergeRemote(sr.current,Z.mx,R);Z.mx=out.mx;mxSave();Object.keys(R).forEach(k=>{if(k==='meta'||k.startsWith('s_')||k.startsWith('h_'))Z.LS[k]=cj(payloadOf(k,R[k]))});if(out.changed){Z.HS=new Set(out.st.hist.map(h=>h.id));setSt0(()=>out.st)}else Z.HS=new Set(sr.current.hist.map(h=>h.id))};
+ const first=async R=>{const Z=Zr.current;Z.mx=mxLoad();let note='';
+  if(R.meta){if(PRISTINE){adoptAll(R);await new Promise(r=>setTimeout(r,200))}else doMerge(R)}
+  else{let leg=null;if(R.app&&R.app.json){try{leg=JSON.parse(R.app.json)}catch(e){}}
+   if(leg){const cAt=leg.at||0;if(AT>cAt&&differ(pk(sr.current),R.app.json)){note='ข้อมูลในเครื่องนี้ใหม่กว่าข้อมูลเดิมในคลาวด์ จึงใช้ข้อมูลในเครื่องนี้ย้ายไปเก็บแบบแยกเรื่อง'}else{if(differ(pk(sr.current),R.app.json)){try{localStorage.setItem('seridays-bk',JSON.stringify({at:Date.now(),json:pk(sr.current)}))}catch(e){}setSy(x=>({...x,bk:true}))}setAT(cAt);applyD(leg);note='ย้ายข้อมูลเดิมในคลาวด์ ('+(leg.shows||[]).length+' เรื่อง) ไปเก็บแบบแยกเรื่องแล้ว ข้อมูลก้อนเดิมยังเก็บไว้ ไม่ได้ลบ'}}
+   await new Promise(r=>setTimeout(r,200));Z.LS={}}
+  Z.HS=new Set(sr.current.hist.map(h=>h.id));Z.ready=true;await flush(!R.meta);
+  if(note){setMlb(['🔄',note]);setTimeout(()=>setMlb(null),6000);setSy(x=>({...x,note}))}};
+ const onSnap=snap=>{const Z=Zr.current,R={};snap.docs.forEach(x=>{if(x.metadata&&x.metadata.hasPendingWrites)return;const d=x.data();if(d)R[x.id]=d});if(!Z.ready){first(R);return}doMerge(R)};
+ SYNC.sy=sy;SYNC.cloud=cloud;
+ SYNC.chk=async()=>{const Z=Zr.current;if(!Z.col){setSy(x=>({...x,err:x.err||'ยังไม่ได้เชื่อมต่อคลาวด์'}));return}try{const sn=await Z.col.get();let docs=0,bytes=0,big=0,sc=0,hc=0,leg=false;sn.docs.forEach(x=>{const d=x.data()||{},n=JSON.stringify(d).length;docs++;bytes+=n;if(n>big)big=n;if(x.id==='app')leg=true;if(x.id.startsWith('s_'))sc++;if(x.id.startsWith('h_'))hc+=(d.items||[]).length});setSy(x=>({...x,info:{docs,sc,hc,kb:(bytes/1024).toFixed(1),big:(big/1024).toFixed(1),legacy:leg}}))}catch(e){setSy(x=>({...x,err:errT(e)}))}};
+ SYNC.push=()=>{const Z=Zr.current;Z.LS={};flush(true);setSy(x=>({...x,note:'ส่งข้อมูลเครื่องนี้ขึ้นคลาวด์ใหม่ทั้งหมดแล้ว'}))};
+ const adoptAll=R=>{const Z=Zr.current,mx={u:{},del:(R.meta&&R.meta.del)||{},hd:(R.meta&&R.meta.hd)||{},mu:(R.meta&&R.meta.u)||0},shows=[],hist=[];Z.LS={};
+   Object.keys(R).forEach(k=>{if(k.startsWith('s_')){const d=normShow(R[k].d||{});shows.push(d);mx.u[String(d.id)]=R[k].u||0}else if(k.startsWith('h_'))hist.push(...(R[k].items||[]));if(k==='meta'||k.startsWith('s_')||k.startsWith('h_'))Z.LS[k]=cj(payloadOf(k,R[k]))});
+   shows.sort((a,b)=>(a.order||0)-(b.order||0));hist.sort((a,b)=>b.id-a.id);Z.mx=mx;mxSave();Z.HS=new Set(hist.map(h=>h.id));const M=R.meta||{};
+   setSt0(p=>({...p,shows:shows.map(sync),hist,w:M.w||p.w,mission:M.mission||null,skip:M.skip||[],sd:M.sd||p.sd,ml:M.ml||p.ml}))};
+ SYNC.pull=async()=>{const Z=Zr.current;if(!Z.col)return;try{const sn=await Z.col.get(),R={};sn.docs.forEach(x=>{const d=x.data();if(d)R[x.id]=d});try{localStorage.setItem('seridays-bk',JSON.stringify({at:Date.now(),json:pk(sr.current)}))}catch(e){}adoptAll(R);setSy(x=>({...x,bk:true,note:'ดึงข้อมูลจากคลาวด์มาแทนเครื่องนี้แล้ว'}))}catch(e){setSy(x=>({...x,err:errT(e)}))}};
+ SYNC.restore=()=>{try{const b=JSON.parse(localStorage.getItem('seridays-bk')),d=JSON.parse(b.json);applyD(d);touch();Zr.current.force=true;setSy(x=>({...x,note:'กู้ข้อมูลเครื่องนี้ที่สำรองไว้คืนแล้ว (และจะส่งขึ้นคลาวด์)'}))}catch(e){setSy(x=>({...x,err:'กู้ข้อมูลไม่สำเร็จ'}))}};
+ const doExport=async()=>{const Z=Zr.current,x={app:'SeriDays',format:2,exportedAt:new Date().toISOString(),state:{shows:st.shows,hist:st.hist,w:st.w||null,mission:st.mission||null,skip:st.skip||[],sd:st.sd||[],ml:st.ml||{}},tombstones:{del:(Z.mx||{}).del||{},hd:(Z.mx||{}).hd||{}}},txt=JSON.stringify(x),fn='seridays-backup-'+T+'.json';
+  try{const d=await claude.use('downloads');if(d){const r=await d.save({filename:fn,data:new Blob([txt],{type:'application/json'})});setMlb(['💾',r&&r.status==='saved'?'บันทึกไฟล์สำรองแล้ว':'ส่งไฟล์สำรองแล้ว']);setTimeout(()=>setMlb(null),3200);return}}catch(e){if(e&&e.code==='declined')return}
+  setExpTxt(txt)};
+ const doImport=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const x=JSON.parse(rd.result),src=x&&x.state?x.state:x;if(!src||!Array.isArray(src.shows))throw 0;if(!confirm('นำเข้าข้อมูลจากไฟล์นี้ ('+src.shows.length+' เรื่อง '+(Array.isArray(src.hist)?src.hist.length:0)+' ประวัติ) ข้อมูลปัจจุบันจะถูกแทนที่ทั้งหมด (สำรองของเดิมไว้ให้กู้คืน) ใช่ไหม'))return;
+   try{localStorage.setItem('seridays-bk',JSON.stringify({at:Date.now(),json:pk(sr.current)}))}catch(e){}setSy(v=>({...v,bk:true}));Zr.current.force=true;const n=norm(src);setSt(p=>({...p,shows:n.shows.map(sync),hist:n.hist,w:src.w||p.w,mission:src.mission||null,skip:n.skip,sd:src.sd||p.sd,ml:src.ml||p.ml}));setMlb(['⬆','นำเข้าข้อมูลแล้ว']);setTimeout(()=>setMlb(null),3200)}catch(err){alert('ไฟล์ไม่ถูกต้อง นำเข้าไม่ได้')}};rd.readAsText(f)};
+ useEffect(()=>{(async()=>{try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user){setCloud('err');setSy(x=>({...x,err:'ไม่พบบริการฐานข้อมูลในหน้านี้'}));return}const id=await user.id();if(!id){setCloud('err');setSy(x=>({...x,err:'ไม่พบรหัสผู้ใช้'}));return}
+  const col=db.collection('data/users/'+id);Zr.current.col=col;Zr.current.mx=mxLoad();col.onSnapshot(snap=>{try{onSnap(snap)}catch(e){setSy(x=>({...x,err:errT(e)}))}},e=>{setCloud('err');setSy(x=>({...x,err:errT(e)}))})}catch(e){setCloud('err');setSy(x=>({...x,err:errT(e)}))}})()},[]);
+ useEffect(()=>{if(!Zr.current.ready)return;const t=setTimeout(()=>flush(),400);return()=>clearTimeout(t)},[st.shows,st.hist,st.w,st.mission,st.skip,st.sd,st.ml,cloud]);
+ useEffect(()=>{const f=()=>{if(document.visibilityState==='hidden'&&FL.current)FL.current()},g=()=>FL.current&&FL.current();document.addEventListener('visibilitychange',f);window.addEventListener('pagehide',g);const iv=setInterval(g,30000);return()=>{document.removeEventListener('visibilitychange',f);window.removeEventListener('pagehide',g);clearInterval(iv)}},[]);
+ return html`<div class="w">${(st.fx||{}).dust!==false?html`<${Dust}/>`:null}<div class="top"><h1>SeriDays</h1><div class="row"><button class="btn o s" onClick=${()=>setSt(p=>({...p,shows:p.shows.map(sync)}))}>↻ ซิงก์ตอนตามตาราง</button><span class="tag">${cloud==='on'?'☁ ซิงก์แล้ว '+(sy.ok?new Date(sy.ok).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):''):cloud==='err'?'⚠ ซิงก์ไม่สำเร็จ':'กำลังเชื่อมต่อ...'}</span></div></div>
+  <div class="row" style=${{marginBottom:'10px',justifyContent:'flex-end'}}><button class="btn o s" onClick=${doExport}>⬇ Export</button><label class="btn o s" style=${{cursor:'pointer'}}>⬆ Import<input type="file" accept=".json,application/json" style=${{display:'none'}} onChange=${doImport}/></label></div>
+  ${cloud==='err'?html`<div class="warn">ซิงก์ไม่สำเร็จ ข้อมูลถูกเก็บในเครื่องนี้ไว้ก่อนและจะลองส่งใหม่เอง (ดูสาเหตุที่ ตั้งค่า → สถานะการซิงก์)</div>`:null}
+  ${(st.fx||{}).grain!==false?html`<div class="leak"></div><div class="grain"></div>`:null}<div class="nav" style=${{'--i':ORD.indexOf(tab)}}>${[['home','🎬','Mission'],['series','📺','ซีรีส์'],['hist','🕘','ประวัติ'],['wrap','🏆','สรุป'],['set','⚙️','ตั้งค่า']].map(([k,i,l])=>html`<button class=${'nv'+(tab===k?' on':'')} onClick=${()=>go(k)}><span>${Ic(k)}</span>${l}</button>`)}</div>
+  <div key=${tab} class=${'pg '+dirRef.current}>${tab==='home'?html`<${Home} st=${st} up=${setSt} auto=${setSt0} quick=${quick} go=${go}/>`:tab==='series'?html`<${Series} st=${st} up=${setSt} quick=${quick}/>`:tab==='wrap'?html`<${Wrapped} st=${st} up=${setSt} sh=${sh} sp=${sp} auto=${setSt0}/>`:tab==='set'?html`<${Prefs} st=${st} up=${setSt}/>`:html`<${Hist} st=${st} up=${setSt}/>`}</div><button class="fab" onClick=${()=>setQk(true)}>${Ic("plus",28)}</button>${qk?html`<${Quick} st=${st} quick=${quick} onClose=${()=>setQk(false)}/>`:null}${toast?html`<div class="toast"><span>${toast}</span><button onClick=${undoAll}>↶ ยกเลิก</button></div>`:null}${mlb?html`<div class="mlb"><span>${mlb[0]}</span> ${mlb[1]}</div>`:null}${lvup?html`<div class="cel"><div class="cc"><div style=${{fontSize:'52px'}}>⬆️</div><h2 style=${{fontSize:'24px'}}>เลเวลอัป! Lv.${lvup.l}</h2><div class="mut">${lvup.t}</div></div></div>`:null}${fin?html`<${Finale} s=${fin} onSave=${(r,nt)=>closeFin(fin,{rating:r,note:nt,fin:T})} onClose=${()=>closeFin(fin,{fin:T})}/>`:null}${expTxt?html`<${ExportBox} txt=${expTxt} onClose=${()=>setExpTxt(null)}/>`:null}${spk?html`<${StylePick} kind=${spk.kind} data=${spk.data} onPick=${doSp} onClose=${()=>setSpk(null)}/>`:null}${pic?html`<${ShareView} url=${pic.u} name=${pic.n} onClose=${()=>setPic(null)}/>`:null}</div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script></body></html>
