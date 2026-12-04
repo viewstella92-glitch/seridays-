@@ -1,6 +1,6 @@
 // SeriDays: small TMDB proxy so the API key stays on the server (Vercel env var TMDB_KEY).
-const OK = /^\/(search\/(multi|tv|movie)|tv\/\d+(\/season\/\d+)?|movie\/\d+)$/;
-const PASS = ['query', 'language', 'page', 'include_adult', 'append_to_response', 'include_video_language'];
+const OK = /^\/(search\/(multi|tv|movie)|tv\/\d+(\/season\/\d+)?|movie\/\d+|trending\/(all|tv|movie)\/(day|week)|discover\/(tv|movie))$/;
+const PASS = ['query', 'language', 'page', 'include_adult', 'append_to_response', 'include_video_language', 'sort_by', 'with_origin_country', 'with_genres', 'without_genres', 'with_original_language', 'first_air_date.gte', 'first_air_date.lte', 'primary_release_date.gte', 'vote_count.gte', 'watch_region', 'with_watch_providers', 'with_watch_monetization_types'];
 
 module.exports = async (req, res) => {
   const key = process.env.TMDB_KEY;
