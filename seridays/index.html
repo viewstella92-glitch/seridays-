@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SeriDays">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+<link rel="preconnect" href="https://s4.anilist.co" crossorigin>
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <title>SeriDays — Smart Series Tracker</title>
@@ -271,6 +273,8 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 .nsheet .card{border:0;padding:0;background:none;box-shadow:none;margin:10px 0 0;animation:none}
 .lnk3{background:none;border:0;color:var(--t);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0}
 details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv summary::-webkit-details-marker{display:none}details.adv summary::after{content:" ▾";color:var(--mut)}details.adv[open] summary::after{content:" ▴"}
+.tile-p img,.pz img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}.tile-p img.ld,.pz img.ld{opacity:1}.pz{position:relative;overflow:hidden}
+.sx-bg{background-color:#111}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -635,7 +639,7 @@ const fxOn=(st,k)=>{const v=(st.fx||{})[k];return v==null?FXD[k]:v!==false};
 function Today({st}){const A=st.shows.filter(s=>s.status!=='Dropped'&&s.kind!=='movie'),nw=A.filter(s=>s.rd===T&&s.ra),tm=A.filter(s=>s.next===TM&&s.released<s.total);if(!nw.length&&!tm.length)return null;
  return html`<div class="today">${nw.map(s=>html`<button key=${'n'+s.id} class="td-i" onClick=${()=>OPEN(s.id)}><span class="dot"></span>ออกวันนี้ <b>+${s.ra}</b> ${s.title}</button>`)}${tm.map(s=>html`<button key=${'t'+s.id} class="td-i tm" onClick=${()=>OPEN(s.id)}>พรุ่งนี้ · ${s.title}</button>`)}</div>`}
 function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false);
- const bg=s.bd||pic(s),N=Math.max(1,s.total),MX=150,start=N>MX?Math.max(0,Math.min(s.watched-30,N-MX)):0,eps=[...Array(Math.min(N,MX))].map((_,i)=>start+i+1);
+ const bg=s.bd?sz(s.bd,'w780'):sz(pic(s),'w780'),N=Math.max(1,s.total),MX=150,start=N>MX?Math.max(0,Math.min(s.watched-30,N-MX)):0,eps=[...Array(Math.min(N,MX))].map((_,i)=>start+i+1);
  const tapEp=k=>{if(k>s.released){say('ตอน '+k+' ยังไม่ออก','neutral');return}if(k>s.watched){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}quick(s.id,k-s.watched,'บันทึก '+(k-s.watched)+' ตอน • '+s.title)}else if(confirm('ย้อนกลับเป็น ดูถึงตอน '+(k-1)+' ใช่ไหม'))up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,watched:k-1,status:x.status==='Completed'?'Watching':x.status}:x)}))};
  const setMission=()=>{up(p=>({...p,mission:{id:s.id,n:autoN(s),t:0}}));onClose();GO('home');setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60)};
  const nx=s.next?(dd(s.next,T)<=0?'วันนี้':dd(s.next,T)===1?'พรุ่งนี้':dd(s.next,T)+' วัน'):'–';
@@ -663,7 +667,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
 /* ===== Streaming layout: swipe mission card + rails ===== */
 const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return h};
 const GR=[['#7b2ff7','#f107a3'],['#ff512f','#dd2476'],['#11998e','#0b3d4f'],['#4568dc','#b06ab3'],['#f7971e','#c2185b'],['#00c6ff','#0052d4'],['#8e2de2','#4a00e0'],['#ee0979','#ff6a00']];
-const artBg=s=>{const u=pic(s),g=GR[hue(s.title)%GR.length];return u?{backgroundImage:'url("'+u+'")'}:{backgroundImage:'radial-gradient(120% 80% at 80% 0,'+g[0]+',transparent 60%),linear-gradient(160deg,'+g[1]+',#0a0a12)'}};
+const sz=(u,w)=>!u?'':/image\.tmdb\.org\/t\/p\/(w\d+|original)\//.test(u)?u.replace(/\/t\/p\/(w\d+|original)\//,'/t/p/'+w+'/'):(w!=='w780'&&w!=='w1280'&&/static\.tvmaze\.com.*original_untouched/.test(u)?u.replace('original_untouched','medium_portrait'):u);
+const picS=s=>s&&(s.poster&&!/^data:/.test(s.poster)&&w342(s.poster))||sz(pic(s),'w342');const w342=u=>sz(u,'w342');
+const grad=s=>{const g=GR[hue(s.title)%GR.length];return'radial-gradient(120% 80% at 80% 0,'+g[0]+',transparent 60%),linear-gradient(160deg,'+g[1]+',#0a0a12)'};
+const artBg=(s,w)=>{const u=w?sz(pic(s),w):picS(s),g=GR[hue(s.title)%GR.length];return u?{backgroundImage:'url("'+u+'"),'+grad(s)}:{backgroundImage:'radial-gradient(120% 80% at 80% 0,'+g[0]+',transparent 60%),linear-gradient(160deg,'+g[1]+',#0a0a12)'}};
 const ini=t=>String(t).split(/\s+/).slice(0,2).map(w=>w[0]).join('');
 function Hero({cur,next,st,setN,tick,done,swap,undo}){const s=cur.s,g=useRef(null),[dx,setDx]=useState(0),[out,setOut]=useState(0),[why,setWhy]=useState(false),ep=s.watched+1,canR=cur.t<cur.n&&bl(s)>0;
  const fly=d=>{setOut(d);try{navigator.vibrate&&navigator.vibrate(d>0?[20,30,40]:18)}catch(e){}setTimeout(()=>{d<0?swap():tick(cur.t+1);setOut(0);setDx(0)},300)};
@@ -673,7 +680,7 @@ function Hero({cur,next,st,setN,tick,done,swap,undo}){const s=cur.s,g=useRef(nul
  const tf=out?'translateX('+out*140+'%) rotate('+out*22+'deg)':'translateX('+dx+'px) rotate('+dx/22+'deg)',drag=!!g.current&&!out;
  return html`<div class="sxw">${next?html`<div class="sx sx-peek" style=${{...artBg(next.s),transform:'scale('+(.92+Math.min(1,Math.abs(dx)/140+(out?1:0))*.08)+') translateY('+(14-Math.min(1,Math.abs(dx)/140+(out?1:0))*14)+'px)'}}></div>`:null}
  <div class="sx" key=${s.id} style=${{transform:tf,transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}>
-  <div class="sx-bg" style=${artBg(s)}></div>
+  <div class="sx-bg" style=${artBg(s,'w780')}></div>
   <div class="sx-st l" style=${{opacity:Math.min(1,Math.max(0,-dx/105))+(out<0?1:0)}}>ข้าม ⏭</div><div class="sx-st r" style=${{opacity:Math.min(1,Math.max(0,dx/105))+(out>0?1:0)}}>+1 ตอน ✓</div>
   <${Ring} s=${s}/><div class="sx-in"><span class="pill">✦ ภารกิจคืนนี้</span>
    <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
@@ -688,7 +695,7 @@ function Hero({cur,next,st,setN,tick,done,swap,undo}){const s=cur.s,g=useRef(nul
  <div class="sx-hint"><span>← ปัดซ้ายเพื่อข้าม</span><span>ปัดขวาเมื่อดูจบ 1 ตอน →</span></div>
  <div class="row" style=${{justifyContent:'center',gap:'8px',margin:'-4px 0 18px'}}><button class="btn o s" onClick=${swap}>🎲 สุ่มเรื่องอื่น</button><button class="btn o s" disabled=${!st.prev} style=${{opacity:st.prev?1:.4}} onClick=${undo}>↶ ยกเลิกล่าสุด</button></div>`}
 function Rail({t,sub,items,act}){if(!items.length)return null;return html`<div class="rail"><div class="rail-h"><h3>${t}</h3>${act?html`<button class="lnk3" onClick=${act[1]}>${act[0]}</button>`:sub?html`<small>${sub}</small>`:null}</div><div class="rail-s">${items}</div></div>`}
-function Tile({s,badge,onClick,big}){const p=Math.min(100,s.watched/Math.max(1,s.total)*100);return html`<button class=${'tile'+(big?' big':'')} key=${s.id} onClick=${onClick}><div class="tile-p" style=${artBg(s)}>${pic(s)?null:html`<span class="tile-i">${ini(s.title)}</span>`}${badge?html`<span class="tile-b">${badge}</span>`:null}<div class="tile-bar"><i style=${{width:p+'%'}}></i></div></div><b>${s.title}</b></button>`}
+function Tile({s,badge,onClick,big}){const p=Math.min(100,s.watched/Math.max(1,s.total)*100);return html`<button class=${'tile'+(big?' big':'')} key=${s.id} onClick=${onClick}><div class="tile-p" style=${{backgroundImage:grad(s)}}>${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:html`<span class="tile-i">${ini(s.title)}</span>`}${badge?html`<span class="tile-b">${badge}</span>`:null}<div class="tile-bar"><i style=${{width:p+'%'}}></i></div></div><b>${s.title}</b></button>`}
 function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
  let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id);
@@ -712,7 +719,7 @@ function Home({st,up,go,auto,quick}){
  const dismiss=id=>{const x={};Object.entries(nd).forEach(([k,v])=>{if(v===T)x[k]=v});x[id]=T;setNd(x);try{localStorage.setItem('seridays-nd',JSON.stringify(x))}catch(e){}say('รับทราบ ซ่อนให้แล้ววันนี้','neutral')};
  const nact=a=>{if(!a)return;const sh=shows.find(x=>x.id===a.id);if(a.k==='mission'&&sh){up(p=>({...p,mission:{id:a.id,n:autoN(sh),t:0}}));window.scrollTo({top:0,behavior:'smooth'});say('เริ่มภารกิจ '+sh.title+' กันเลย!','excited')}else if(a.k==='log'&&sh){quick&&quick(a.id,a.n||1,'บันทึก '+(a.n||1)+' ตอน • '+sh.title)}else if(a.k==='resume'&&sh){up(p=>({...p,shows:p.shows.map(x=>x.id===a.id?{...x,status:'Watching'}:x)}));say('ยินดีต้อนรับกลับมา '+sh.title,'happy')}else if(a.k==='top'){window.scrollTo({top:0,behavior:'smooth'})}};
  return html`<div>
- <${Today} st=${st}/>${cur&&pic(cur.s)?html`<div class="bgp" key=${cur.s.id} style=${{backgroundImage:'url("'+pic(cur.s)+'")'}}></div>`:null}${cur?html`<${Hero} cur=${cur} next=${next} st=${st} setN=${setN} tick=${tick} done=${done} swap=${swap} undo=${undo}/>`:html`<div class="sx sx-empty"><div class="sx-in"><span class="pill">✦ ภารกิจคืนนี้</span><h2>ไม่มีตอนค้างให้ดู 🎬</h2><div class="sx-sub">ทุกเรื่องตามทันแล้ว รอตอนใหม่ หรือเพิ่มเรื่องในแท็บซีรีส์</div>${st.prev?html`<button class="btn o s" style="margin-top:12px" onClick=${undo}>↶ ยกเลิกภารกิจล่าสุด</button>`:null}</div></div>`}
+ <${Today} st=${st}/>${cur&&pic(cur.s)?html`<div class="bgp" key=${cur.s.id} style=${{backgroundImage:'url("'+sz(pic(cur.s),'w185')+'")'}}></div>`:null}${cur?html`<${Hero} cur=${cur} next=${next} st=${st} setN=${setN} tick=${tick} done=${done} swap=${swap} undo=${undo}/>`:html`<div class="sx sx-empty"><div class="sx-in"><span class="pill">✦ ภารกิจคืนนี้</span><h2>ไม่มีตอนค้างให้ดู 🎬</h2><div class="sx-sub">ทุกเรื่องตามทันแล้ว รอตอนใหม่ หรือเพิ่มเรื่องในแท็บซีรีส์</div>${st.prev?html`<button class="btn o s" style="margin-top:12px" onClick=${undo}>↶ ยกเลิกภารกิจล่าสุด</button>`:null}</div></div>`}
  <${Rail} t="ดูต่อ" sub="แตะเพื่อดูรายละเอียด" items=${rk.filter(r=>(!cur||r.s.id!==cur.s.id)&&bl(r.s)>0&&r.s.status!=='Dropped').slice(0,14).map(r=>html`<${Tile} key=${r.s.id} s=${r.s} badge=${bl(r.s)+' ค้าง'} onClick=${()=>OPEN(r.s.id)}/>`)}/>
  <${Rail} t="ตอนใหม่เร็ว ๆ นี้" act=${["📅 ปฏิทิน",()=>setCalo(true)]} items=${shows.filter(x=>x.next&&x.released<x.total&&x.status!=='Dropped'&&x.status!=='Completed').sort((a,b)=>(a.next+(a.time||'')).localeCompare(b.next+(b.time||''))).slice(0,14).map(x=>{const n=dd(x.next,T);return html`<${Tile} key=${x.id} s=${x} badge=${n<=0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน'} onClick=${()=>OPEN(x.id)}/>`})}/>
  ${calo?html`<${Cal} st=${st} onClose=${()=>setCalo(false)}/>`:null}${bu?html`<div class="cel"><div class="cc"><div style=${{fontSize:'56px'}}>🎉</div><h2 style=${{fontSize:'24px'}}>ภารกิจสำเร็จ!</h2>${cur?html`<div class="mut" style=${{marginTop:'8px'}}>ภารกิจถัดไป: <b>${cur.s.title}</b> • ${cur.n} ตอน</div>`:null}</div></div>`:null}${bu?html`<div class="conf">${[...Array(18)].map((_,i)=>html`<i style=${{left:(i*5.5+2)+'%','--d':(i%6)*.12+'s','--x':((i%7)-3)*34+'px'}}>${['🎬','⭐','🎉','🍿'][i%4]}</i>`)}</div>`:null}
@@ -751,7 +758,7 @@ function Series({st,up,quick}){
   <select value=${so} onChange=${e=>setSo(e.target.value)}><option value="order">ลำดับ</option><option value="rating">ดาว</option><option value="backlog">ตอนค้าง</option><option value="title">ชื่อ</option></select>${plats.length?html`<select value=${pf} onChange=${e=>setPf(e.target.value)}><option value="all">ทุกช่องทาง</option>${plats.map(x=>html`<option value=${x}>${x}</option>`)}</select>`:null}
   <button class="btn" onClick=${()=>setEd(mk(Date.now(),'',0,0,12,3,st.shows.length+1,[],1,''))}>+ เพิ่มเรื่อง</button></div>
   <div class="chips">${[['All','ทั้งหมด'],['series','📺 ซีรีส์'],['anime','🎌 อนิเมะ'],['movie','🎬 หนัง'],['Watching','กำลังดู'],['big','ค้างเยอะ'],['today','ออกวันนี้'],['Waiting','รอจบ'],['Paused','พักไว้'],['Completed','จบแล้ว']].map(([k,t])=>html`<button class=${'chip'+(fs===k?' on':'')} onClick=${()=>setFs(k)}>${t}${CC[k]!=null?html` <small>${CC[k]}</small>`:null}</button>`)}</div>
-  ${html`<div class="gr">${l.map(s=>html`<div class="tl" key=${s.id} onClick=${()=>OPEN(s.id)}><div class="pz" style=${artBg(s)}>${pic(s)?'':ini(s.title)}${bl(s)>0?html`<span class="bg2">${bl(s)}</span>`:null}</div><b>${s.title}</b>${s.plat?html`<div class="mut" style=${{fontSize:'11px',margin:'-2px 0 4px'}}>▶ ${s.plat}</div>`:null}<div class="bar"><i style=${{width:(s.watched/s.total*100)+'%'}}></i></div></div>`)}</div>`}
+  ${html`<div class="gr">${l.map(s=>html`<div class="tl" key=${s.id} onClick=${()=>OPEN(s.id)}><div class="pz" style=${{backgroundImage:grad(s)}}>${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:ini(s.title)}${bl(s)>0?html`<span class="bg2">${bl(s)}</span>`:null}</div><b>${s.title}</b>${s.plat?html`<div class="mut" style=${{fontSize:'11px',margin:'-2px 0 4px'}}>▶ ${s.plat}</div>`:null}<div class="bar"><i style=${{width:(s.watched/s.total*100)+'%'}}></i></div></div>`)}</div>`}
   ${ed?html`<${Edit} s=${ed} onSave=${save} onClose=${()=>setEd(null)}/>`:null}</div>`}
 function Backup({st,up}){const[t,setT]=useState(''),[m,setM]=useState('');
  const imp=()=>{try{let d=JSON.parse(t);d=d&&d.state?d.state:d;if(!d||!Array.isArray(d.shows))throw 0;up(p=>({...p,shows:norm(d).shows,hist:norm(d).hist,mission:null,skip:[]}));setM('นำเข้าแล้ว')}catch(e){setM('ข้อมูลไม่ถูกต้อง ไม่ได้เปลี่ยนอะไร')}};
