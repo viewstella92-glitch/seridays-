@@ -715,19 +715,20 @@ const TBO=[[30,'30 นาที'],[60,'1 ชม.'],[120,'2 ชม.'],[0,'ไม�
 function TimeChips({st,up}){const tb=st.tb||0;return html`<div class="tbc"><span>⏱ คืนนี้มีเวลา</span>${TBO.map(([v,l])=>html`<button key=${v} class=${'tb'+(tb===v?' on':'')} onClick=${()=>{if(tb!==v)up(p=>({...p,tb:v,mission:null,skip:[]}))}}>${l}</button>`)}</div>`}
 /* explore */
 const dAgo=n=>iso(new Date(Date.now()-n*864e5)),dIn=n=>iso(new Date(Date.now()+n*864e5)),NOTV='10764,10767,10763,10766,99';
+const WEST=['US','GB','CA','AU','ES','FR','DE','SE','DK','NO','IE','NZ','IT','BE','NL'];
 const AIR={'air_date.gte':dAgo(10),'air_date.lte':dIn(7),sort_by:'popularity.desc'};
 const EXR=[['new','🆕 เพิ่งเริ่มฉาย','/discover/tv',{with_origin_country:'KR|CN|JP|TW',sort_by:'popularity.desc','first_air_date.gte':dAgo(35),'first_air_date.lte':dIn(1),without_genres:'10764,10767,10763'}],
  ['jp','🎌 อนิเมะกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'JP',with_genres:'16'}],
  ['cn','🇨🇳 ซีรีส์จีนกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'CN',without_genres:'16,'+NOTV}],
  ['kr','🇰🇷 ซีรีส์เกาหลีกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'KR',without_genres:'16,'+NOTV}],
- ['west','🌎 ซีรีส์ฝรั่งที่กำลังฮิต','/discover/tv',{'air_date.gte':dAgo(30),'air_date.lte':dIn(7),sort_by:'popularity.desc',with_origin_country:'US|GB|CA|AU|ES|FR|DE|SE|DK',without_genres:NOTV,'vote_average.gte':7.2,'vote_count.gte':40}],
+ ['west','🌎 ซีรีส์ฝรั่งที่กำลังฮิต','/trending/tv/week',{},x=>(x.origin_country||[]).some(c=>WEST.includes(c))&&!(x.genre_ids||[]).some(g=>[16,10762,10763,10764,10766,10767,99].includes(g))&&(x.vote_average||0)>=6.8,3],
  ['mv','🎬 หนังมาแรง','/trending/movie/week',{}],
  ['th','🇹🇭 ละครไทยที่คนชมว่าดี','/discover/tv',{with_origin_country:'TH',sort_by:'popularity.desc','first_air_date.gte':dAgo(365),without_genres:NOTV,'vote_average.gte':7.8,'vote_count.gte':12}]];
 const exMap=(x,mt)=>{const m=x.media_type||mt;return{src:'tmdb',id:m+'/'+x.id,title:x.name||x.title,img:x.poster_path?IMG+'w342'+x.poster_path:'',bd:x.backdrop_path?IMG+'w780'+x.backdrop_path:'',year:(x.first_air_date||x.release_date||'').slice(0,4),kind:m==='movie'?'movie':((x.genre_ids||[]).includes(16)&&(x.origin_country||[]).includes('JP')?'anime':'series'),ov:x.overview||'',vote:x.vote_average||0,pop:x.popularity||0}};
 let EXC=null;
-async function loadExplore(){if(EXC)return EXC;try{const c=JSON.parse(localStorage.getItem('seridays-ex3')||'null');if(c&&Date.now()-c.t<6*3600e3){EXC=c.d;return EXC}}catch(e){}
- const R=await Promise.all(EXR.map(([k,,p,q])=>TMDB(p,q).then(r=>(r.results||[]).filter(x=>x.poster_path).slice(0,18).map(x=>exMap(x,p.includes('movie')?'movie':'tv'))).catch(()=>[])));
- EXC=Object.fromEntries(EXR.map(([k],i)=>[k,R[i]]));try{localStorage.setItem('seridays-ex3',JSON.stringify({t:Date.now(),d:EXC}))}catch(e){}return EXC}
+async function loadExplore(){if(EXC)return EXC;try{const c=JSON.parse(localStorage.getItem('seridays-ex4')||'null');if(c&&Date.now()-c.t<6*3600e3){EXC=c.d;return EXC}}catch(e){}
+ const R=await Promise.all(EXR.map(([k,,p,q,f,pg])=>Promise.all([...Array(pg||1)].map((_,i)=>TMDB(p,{...q,page:String(i+1)}).then(r=>r.results||[]).catch(()=>[]))).then(L=>[].concat(...L).filter(x=>x.poster_path&&(!f||f(x))).slice(0,18).map(x=>exMap(x,p.includes('movie')?'movie':'tv')))));
+ EXC=Object.fromEntries(EXR.map(([k],i)=>[k,R[i]]));try{localStorage.setItem('seridays-ex4',JSON.stringify({t:Date.now(),d:EXC}))}catch(e){}return EXC}
 const inLib=(st,r)=>st.shows.find(y=>y.src&&y.src.p===r.src&&String(y.src.id)===String(r.id))||st.shows.find(y=>nk(y.title)===nk(r.title));
 async function addShow(up,r,status){const src={p:r.src,id:r.id},d=await metaGet(src);up(p=>({...p,shows:[...p.shows,{...applyMeta({...mk(Date.now(),'',0,0,1,3,p.shows.length+1,[],1,''),status,kind:r.kind},d,src,true),poster:'',img:d.img}]}));return d}
 function ExTile({r,st,onOpen}){const h=inLib(st,r);return html`<button class="tile" onClick=${()=>onOpen(r)}><div class="tile-p" style=${{backgroundImage:grad({title:r.title})}}>${r.img?html`<img src=${r.img} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:null}${h?html`<span class="tile-b">✓ ในคลัง</span>`:r.vote>=7.5?html`<span class="tile-b">★ ${r.vote.toFixed(1)}</span>`:null}</div><b>${r.title}</b></button>`}
