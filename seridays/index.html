@@ -714,13 +714,20 @@ function PushCard(){const sup='serviceWorker' in navigator&&'PushManager' in win
 const TBO=[[30,'30 นาที'],[60,'1 ชม.'],[120,'2 ชม.'],[0,'ไม่จำกัด']];
 function TimeChips({st,up}){const tb=st.tb||0;return html`<div class="tbc"><span>⏱ คืนนี้มีเวลา</span>${TBO.map(([v,l])=>html`<button key=${v} class=${'tb'+(tb===v?' on':'')} onClick=${()=>{if(tb!==v)up(p=>({...p,tb:v,mission:null,skip:[]}))}}>${l}</button>`)}</div>`}
 /* explore */
-const EXF={'vote_count.gte':10,'first_air_date.gte':iso(new Date(Date.now()-730*864e5))};
-const EXR=[['fire','🔥 มาแรงสัปดาห์นี้','/trending/tv/week',{}],['new','🆕 เพิ่งเริ่มฉาย (เอเชีย)','/discover/tv',{with_origin_country:'KR|CN|JP|TH|TW',sort_by:'popularity.desc','first_air_date.gte':iso(new Date(Date.now()-45*864e5))}],['kr','🇰🇷 ซีรีส์เกาหลี','/discover/tv',{with_origin_country:'KR',sort_by:'popularity.desc',without_genres:'16,10764,10767,10763',...EXF}],['cn','🇨🇳 ซีรีส์จีน','/discover/tv',{with_origin_country:'CN',sort_by:'popularity.desc',without_genres:'16,10764,10767,10763',...EXF}],['jp','🎌 อนิเมะ','/discover/tv',{with_origin_country:'JP',with_genres:'16',sort_by:'popularity.desc',...EXF}],['th','🇹🇭 ละครไทย','/discover/tv',{with_origin_country:'TH',sort_by:'popularity.desc',without_genres:'10764,10767,10763','vote_count.gte':3,'first_air_date.gte':iso(new Date(Date.now()-730*864e5))}],['nf','📺 มีบน Netflix ไทย','/discover/tv',{watch_region:'TH',with_watch_providers:'8',sort_by:'popularity.desc',...EXF}],['mv','🎬 หนังมาแรง','/trending/movie/week',{}]];
-const exMap=(x,mt)=>{const m=x.media_type||mt;return{src:'tmdb',id:m+'/'+x.id,title:x.name||x.title,img:x.poster_path?IMG+'w342'+x.poster_path:'',bd:x.backdrop_path?IMG+'w780'+x.backdrop_path:'',year:(x.first_air_date||x.release_date||'').slice(0,4),kind:m==='movie'?'movie':((x.genre_ids||[]).includes(16)&&(x.origin_country||[]).includes('JP')?'anime':'series'),ov:x.overview||'',vote:x.vote_average||0}};
+const dAgo=n=>iso(new Date(Date.now()-n*864e5)),dIn=n=>iso(new Date(Date.now()+n*864e5)),NOTV='10764,10767,10763,10766,99';
+const AIR={'air_date.gte':dAgo(10),'air_date.lte':dIn(7),sort_by:'popularity.desc'};
+const EXR=[['new','🆕 เพิ่งเริ่มฉาย','/discover/tv',{with_origin_country:'KR|CN|JP|TW',sort_by:'popularity.desc','first_air_date.gte':dAgo(35),'first_air_date.lte':dIn(1),without_genres:'10764,10767,10763'}],
+ ['jp','🎌 อนิเมะกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'JP',with_genres:'16'}],
+ ['cn','🇨🇳 ซีรีส์จีนกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'CN',without_genres:'16,'+NOTV}],
+ ['kr','🇰🇷 ซีรีส์เกาหลีกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'KR',without_genres:'16,'+NOTV}],
+ ['west','🌎 ซีรีส์ฝรั่งที่กำลังฮิต','/discover/tv',{'air_date.gte':dAgo(30),'air_date.lte':dIn(7),sort_by:'popularity.desc',with_origin_country:'US|GB|CA|AU|ES|FR|DE|SE|DK',without_genres:NOTV,'vote_average.gte':7.2,'vote_count.gte':40}],
+ ['mv','🎬 หนังมาแรง','/trending/movie/week',{}],
+ ['th','🇹🇭 ละครไทยที่คนชมว่าดี','/discover/tv',{with_origin_country:'TH',sort_by:'popularity.desc','first_air_date.gte':dAgo(365),without_genres:NOTV,'vote_average.gte':7.8,'vote_count.gte':12}]];
+const exMap=(x,mt)=>{const m=x.media_type||mt;return{src:'tmdb',id:m+'/'+x.id,title:x.name||x.title,img:x.poster_path?IMG+'w342'+x.poster_path:'',bd:x.backdrop_path?IMG+'w780'+x.backdrop_path:'',year:(x.first_air_date||x.release_date||'').slice(0,4),kind:m==='movie'?'movie':((x.genre_ids||[]).includes(16)&&(x.origin_country||[]).includes('JP')?'anime':'series'),ov:x.overview||'',vote:x.vote_average||0,pop:x.popularity||0}};
 let EXC=null;
-async function loadExplore(){if(EXC)return EXC;try{const c=JSON.parse(localStorage.getItem('seridays-ex2')||'null');if(c&&Date.now()-c.t<6*3600e3){EXC=c.d;return EXC}}catch(e){}
+async function loadExplore(){if(EXC)return EXC;try{const c=JSON.parse(localStorage.getItem('seridays-ex3')||'null');if(c&&Date.now()-c.t<6*3600e3){EXC=c.d;return EXC}}catch(e){}
  const R=await Promise.all(EXR.map(([k,,p,q])=>TMDB(p,q).then(r=>(r.results||[]).filter(x=>x.poster_path).slice(0,18).map(x=>exMap(x,p.includes('movie')?'movie':'tv'))).catch(()=>[])));
- EXC=Object.fromEntries(EXR.map(([k],i)=>[k,R[i]]));try{localStorage.setItem('seridays-ex2',JSON.stringify({t:Date.now(),d:EXC}))}catch(e){}return EXC}
+ EXC=Object.fromEntries(EXR.map(([k],i)=>[k,R[i]]));try{localStorage.setItem('seridays-ex3',JSON.stringify({t:Date.now(),d:EXC}))}catch(e){}return EXC}
 const inLib=(st,r)=>st.shows.find(y=>y.src&&y.src.p===r.src&&String(y.src.id)===String(r.id))||st.shows.find(y=>nk(y.title)===nk(r.title));
 async function addShow(up,r,status){const src={p:r.src,id:r.id},d=await metaGet(src);up(p=>({...p,shows:[...p.shows,{...applyMeta({...mk(Date.now(),'',0,0,1,3,p.shows.length+1,[],1,''),status,kind:r.kind},d,src,true),poster:'',img:d.img}]}));return d}
 function ExTile({r,st,onOpen}){const h=inLib(st,r);return html`<button class="tile" onClick=${()=>onOpen(r)}><div class="tile-p" style=${{backgroundImage:grad({title:r.title})}}>${r.img?html`<img src=${r.img} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:null}${h?html`<span class="tile-b">✓ ในคลัง</span>`:r.vote>=7.5?html`<span class="tile-b">★ ${r.vote.toFixed(1)}</span>`:null}</div><b>${r.title}</b></button>`}
@@ -740,12 +747,12 @@ function Explore({st,up}){const[ex,setEx]=useState(EXC),[pv,setPv]=useState(null
   Promise.all(seeds.map(s=>getExtra(s.src).then(x=>x.rec).catch(()=>[]))).then(L=>{if(!ok)return;const all=[],seen=new Set();for(let i=0;i<14;i++)L.forEach(l=>{const r=l[i];if(r&&!seen.has(r.id)&&!inLib(st,r)){seen.add(r.id);all.push(r)}});setForU(all.slice(0,18))});return()=>{ok=false}},[]);
  useEffect(()=>{if(q.trim().length<2){setR(null);return}let ok=true;setBusy(true);const t=setTimeout(async()=>{try{const r=await sTmdb(q.trim());if(ok)setR(r.map(x=>({...x,img:x.img?x.img.replace('/w185/','/w342/'):''})))}catch(e){if(ok)setR([])}if(ok)setBusy(false)},400);return()=>{ok=false;clearTimeout(t)}},[q]);
  const rail=(t,items)=>items&&items.length?html`<div class="rail" key=${t}><div class="rail-h"><h3>${t}</h3></div><div class="rail-s">${items.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${setPv}/>`)}</div></div>`:null;
- const hero=ex&&ex.fire&&ex.fire.find(r=>r.bd&&!inLib(st,r));
+ const hero=ex&&[...(ex.new||[]),...(ex.jp||[]),...(ex.cn||[]),...(ex.kr||[])].filter(r=>r.bd&&r.ov&&!inLib(st,r)).sort((a,b)=>b.pop-a.pop)[0];
  return html`<div><div class="top" style="margin-bottom:10px"><h1>สำรวจ</h1></div>
  <div class="ms-in" style="margin-bottom:14px"><span>🔎</span><input placeholder="ค้นหาซีรีส์ อนิเมะ หนัง (ไทย/อังกฤษ)" value=${q} onInput=${e=>setQ(e.target.value)}/>${busy?html`<i class="spin"></i>`:q?html`<button class="lnk3" onClick=${()=>setQ('')}>ล้าง</button>`:null}</div>
  ${R?html`<div class="exg">${R.length?R.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${setPv}/>`):html`<div class="mut">ไม่พบเรื่องนี้</div>`}</div>`:html`<div>
-  ${hero?html`<button class="exh" style=${{backgroundImage:'url("'+hero.bd+'")'}} onClick=${()=>setPv(hero)}><div class="exh-in"><span class="pill">🔥 มาแรงอันดับ 1</span><h2>${hero.title}</h2><small>${hero.ov.slice(0,90)}${hero.ov.length>90?'…':''}</small></div></button>`:null}
-  ${rail('✨ เลือกมาให้คุณ',forU)}${ex?EXR.map(([k,t])=>rail(t,ex[k])):html`<div class="mut" style="padding:30px 0;text-align:center">กำลังโหลด…</div>`}
+  ${hero?html`<button class="exh" style=${{backgroundImage:'url("'+hero.bd+'")'}} onClick=${()=>setPv(hero)}><div class="exh-in"><span class="pill">🔥 กำลังฮิตตอนนี้</span><h2>${hero.title}</h2><small>${hero.ov.slice(0,90)}${hero.ov.length>90?'…':''}</small></div></button>`:null}
+  ${rail('✨ เลือกมาให้คุณ',forU)}${ex?EXR.map(([k,t])=>k==='th'&&(ex[k]||[]).length<3?null:rail(t,ex[k])):html`<div class="mut" style="padding:30px 0;text-align:center">กำลังโหลด…</div>`}
   <div class="mut" style="font-size:11px;text-align:center;margin:10px 0 20px">ข้อมูลจาก TMDB • This product uses the TMDB API but is not endorsed or certified by TMDB.</div></div>`}
  ${pv?html`<${ExPreview} r=${pv} st=${st} up=${up} onClose=${()=>setPv(null)}/>`:null}</div>`}
 /* yearly wrapped */
