@@ -338,6 +338,13 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 :root[data-theme="light"] .sfx i{opacity:.7}@media (prefers-color-scheme: light){:root:not([data-theme]) .sfx i{opacity:.7}}
 :root[data-theme="light"] .sfx.fall i{color:#7fa3d1}@media (prefers-color-scheme: light){:root:not([data-theme]) .sfx.fall i{color:#7fa3d1}}
 :root[data-sea] body{background-repeat:no-repeat,repeat!important;background-attachment:scroll!important}
+.sbg{position:fixed;inset:0;z-index:-2;pointer-events:none}.sbg i{position:absolute;inset:0;background-size:cover;background-position:top center;background-repeat:no-repeat}.sbg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,0) 30%,var(--bg) 80%)}
+.sbg .n{display:none}:root[data-theme="dark"] .sbg .n{display:block}:root[data-theme="dark"] .sbg .d{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme]) .sbg .n{display:block}:root:not([data-theme]) .sbg .d{display:none}}
+:root[data-scene] body{background-image:none!important}
+:root[data-scene] .hh-l b,:root[data-scene] .top>h1{text-shadow:0 1px 10px rgba(var(--scene-sh,255,255,255),.6)}
+:root[data-scene][data-theme="dark"],:root[data-scene]:not([data-theme]){--scene-sh:0,0,0}
+@media (prefers-color-scheme: light){:root[data-scene]:not([data-theme]){--scene-sh:255,255,255}}:root[data-scene][data-theme="light"]{--scene-sh:255,255,255}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -701,6 +708,7 @@ const CNY={2026:'2026-02-17',2027:'2027-02-06',2028:'2028-01-26',2029:'2029-02-1
 const fullMoons=y=>{const ref=Date.UTC(2000,0,21,4,40),P=29.530588853*864e5,o=[];let t=ref+Math.floor((Date.UTC(y,0,1)-ref)/P)*P;while(t<Date.UTC(y+1,0,1)){if(t>=Date.UTC(y,0,1))o.push(new Date(t+7*36e5).toISOString().slice(0,10));t+=P}return o};
 const loyDate=y=>{const L=fullMoons(y).map(d=>d.slice(0,10)).filter(d=>d>=y+'-10-28'&&d<=y+'-11-28');return L[L.length-1]||null};
 const near=(t,d,a,b)=>d&&dd(t,d)>=a&&dd(t,d)<=b;
+const SCENES={xmas:1};
 const SEA={classic:{n:'คลาสสิก',e:'🎬',a1:'#ff3d71',a2:'#7c3aed'},
  xmas:{cf:['🎄','🎁','⭐','❄️'],n:'คริสต์มาส',e:'🎄',a1:'#e8384f',a2:'#16a34a',fx:['❄','❅','❆'],an:'fall',g:'สุขสันต์เทศกาลคริสต์มาส'},
  ny:{cf:['🎆','✨','🥂','🎉'],n:'ปีใหม่',e:'✨',a1:'#f5b83d',a2:'#6d5dfc',fx:['✦','✧','✨'],an:'twinkle',g:'สวัสดีปีใหม่'},
@@ -727,6 +735,7 @@ function seasonOf(t){const y=+t.slice(0,4),m=+t.slice(5,7),d=+t.slice(8,10);
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
 function applySeason(th){const d=document.documentElement,mode=(th&&th.sea)||'auto',k=mode==='auto'?seasonOf(T):mode,S=SEA[k]||SEA.classic,fx=!(th&&th.sfx===false);
  d.dataset.sea=k;d.style.setProperty('--t',S.a1);d.style.setProperty('--rg',S.a1);d.style.setProperty('--a2',S.a2);d.style.setProperty('--t-rgb',hexRgb(S.a1));d.style.setProperty('--a2-rgb',hexRgb(S.a2));
+ let sb=document.getElementById('sbg');if(sb)sb.remove();d.removeAttribute('data-scene');if(SCENES[k]&&!(th&&th.scene===false)){sb=document.createElement('div');sb.id='sbg';sb.className='sbg';sb.innerHTML='<i class="n" style="background-image:url(/scenes/'+k+'-night.svg)"></i><i class="d" style="background-image:url(/scenes/'+k+'-day.svg)"></i>';document.body.prepend(sb);d.dataset.scene='1'}
  let dc=document.getElementById('sdeco');if(dc)dc.remove();const dh=decoHTML(k);if(dh&&fx){dc=document.createElement('div');dc.id='sdeco';dc.className='sdeco';dc.innerHTML=dh;document.body.appendChild(dc)}
  let o=document.getElementById('sfx');if(o)o.remove();
  if(fx&&S.fx&&!matchMedia('(prefers-reduced-motion: reduce)').matches){o=document.createElement('div');o.id='sfx';o.className='sfx '+S.an;
@@ -736,7 +745,7 @@ function SeasonPick({st,up}){const th=st.th||{},mode=th.sea||'auto',now=seasonOf
  const set=v=>up(p=>({...p,th:{...(p.th||{}),...v}}));
  return html`<div style="margin-top:12px"><b style="font-size:14px">ธีมสี</b><div class="mut" style="font-size:12.5px">อัตโนมัติ = เปลี่ยนเองตามเทศกาลและฤดู (ตอนนี้: ${SEA[now].e} ${SEA[now].n})</div>
   <div class="chips" style="margin-top:8px"><button class=${'chip'+(mode==='auto'?' on':'')} onClick=${()=>set({sea:'auto'})}>🗓 อัตโนมัติ</button>${Object.entries(SEA).map(([k,v])=>html`<button key=${k} class=${'chip'+(mode===k?' on':'')} onClick=${()=>set({sea:k})}><i class="swd2" style=${{background:'linear-gradient(135deg,'+v.a1+','+v.a2+')'}}></i>${v.e} ${v.n}</button>`)}</div>
-  <div class="chips" style="margin-top:8px"><button class=${'chip'+(fx?' on':'')} onClick=${()=>set({sfx:!fx})}>${fx?'✨ เอฟเฟกต์ตามเทศกาล: เปิด':'✨ เอฟเฟกต์ตามเทศกาล: ปิด'}</button></div></div>`}
+  <div class="chips" style="margin-top:8px"><button class=${'chip'+(fx?' on':'')} onClick=${()=>set({sfx:!fx})}>${fx?'✨ เอฟเฟกต์ตามเทศกาล: เปิด':'✨ เอฟเฟกต์ตามเทศกาล: ปิด'}</button><button class=${'chip'+(th.scene!==false?' on':'')} onClick=${()=>set({scene:th.scene===false})}>${th.scene!==false?'🖼 ภาพฉากหลัง: เปิด':'🖼 ภาพฉากหลัง: ปิด'}</button></div></div>`}
 function Prefs({st,up,extra}){const w={...DEF,...(st.w||{})},md=w.md||'bal',snd=fxOn(st,'sound');
  return html`<div><div class="card"><h2 style="font-size:19px">🎯 สไตล์การเลือกภารกิจ</h2><div class="mut">ระบบเลือกเรื่องและจำนวนตอนให้เองตามสไตล์ที่เลือก</div><div class="chips" style="margin-top:10px">${Object.entries(MP).map(([k,[l,v]])=>html`<button key=${k} class=${'chip'+(md===k?' on':'')} onClick=${()=>up(p=>({...p,w:{...DEF,...v,pc:(p.w||{}).pc||0,md:k},mission:null,skip:[]}))}>${l}</button>`)}</div></div>
  <div class="card"><h2 style="font-size:19px">🎨 การแสดงผล</h2><div class="chips" style="margin-top:10px">${[['auto','ตามเครื่อง'],['dark','มืด'],['light','สว่าง']].map(([k,l])=>html`<button key=${k} class=${'chip'+(((st.th||{}).mode||'auto')===k?' on':'')} onClick=${()=>up(p=>({...p,th:{...(p.th||{}),mode:k}}))}>${l}</button>`)}<button class=${'chip'+(snd?' on':'')} onClick=${()=>up(p=>({...p,fx:{...(p.fx||{}),sound:!snd}}))}>${snd?'🔊 เสียงเปิด':'🔇 เสียงปิด'}</button></div><${SeasonPick} st=${st} up=${up}/></div>
