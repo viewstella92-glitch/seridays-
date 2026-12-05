@@ -5,13 +5,13 @@ function token(req) {
   return process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || '';
 }
 
-async function gemini(system, user, max) {
-  const m = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+async function gemini(system, user, max, mo, tc) {
+  const m = mo || process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
-      generationConfig: { temperature: 0.9, maxOutputTokens: Math.max(max || 2500, 6000) } })
+      generationConfig: { temperature: 0.9, maxOutputTokens: Math.max(max || 2500, 6000), ...(tc ? { thinkingConfig: tc } : {}) } })
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.error && j.error.message) || ('gemini ' + r.status));
@@ -40,6 +40,12 @@ module.exports = async (req, res) => {
   try {
     const ref = String(req.headers.origin || req.headers.referer || '');
     if (req.method === 'POST' && ref && !/seridays[\w-]*\.vercel\.app|localhost/.test(ref)) return res.status(403).json({ error: 'forbidden' });
+    if (req.method === 'GET' && req.query && req.query.bench) {
+      const out = [];
+      const cfgs = [['gemini-flash-latest', null], ['gemini-flash-latest', { thinkingLevel: 'minimal' }], ['gemini-flash-latest', { thinkingBudget: 0 }], ['gemini-flash-lite-latest', null], ['gemini-3.5-flash', { thinkingLevel: 'minimal' }], ['gemini-2.5-flash', { thinkingBudget: 0 }]];
+      await Promise.all(cfgs.map(async ([mo, tc]) => { const t0 = Date.now(); try { const t = await gemini('You recommend TV shows. Output only JSON {"items":[{"t":"title","why":"thai reason"}]}', 'I loved Solo Leveling and Love Between Fairy and Devil. Give 10 recommendations.', 2500, mo, tc); out.push({ mo, tc, ms: Date.now() - t0, n: (t.match(/"t"/g) || []).length }); } catch (e) { out.push({ mo, tc, ms: Date.now() - t0, err: String(e.message).slice(0, 120) }); } }));
+      return res.status(200).json(out);
+    }
     if (req.method === 'GET') {
       const t = await chat(req, 'Reply with one word.', 'ping', 10);
       return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway', t });
