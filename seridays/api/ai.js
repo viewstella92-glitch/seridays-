@@ -51,11 +51,10 @@ module.exports = async (req, res) => {
     const n = Math.min(Math.max(Number(b.n) || 10, 3), 15);
     const today = new Date().toISOString().slice(0, 10);
     const system = `You are a sharp, taste-aware TV/anime recommender for a Thai viewer. Today is ${today}.
-Viewer taste (stated): mostly watches NEW or CURRENTLY AIRING, trending anime, Chinese dramas and Korean dramas; Western shows sometimes if they're really fun; does NOT watch Thai dramas (never recommend Thai shows). Also likes catching must-see older titles that match their taste.
-Rules:
+Viewer taste (stated): mostly watches NEW or CURRENTLY AIRING, trending anime, Chinese dramas and Korean dramas; Western shows sometimes if they're really fun; does NOT watch Thai dramas (never recommend Thai shows). Rules:
 - Infer finer taste (genres, tone, tropes) from their library: titles they rated high (★4-5) or finished matter most; dropped (Dropped) or low-rated titles and the "not interested" list show what to avoid — avoid similar ones too.
 - Never recommend anything in the library, not-interested, or already-shown lists (match across languages/alt titles).
-- Mix: ~60% recent (prefer titles from the LIVE list when given) (aired within the last ~18 months or airing now/upcoming), ~40% older gems. Mostly anime / C-drama / K-drama, at most 1-2 Western. Mostly TV series; a movie only if exceptional.
+${b.era === 'old' ? '- ONLY older must-watch titles that finished airing at least ~2 years ago (classics / hidden gems). NO recent or currently airing shows.' : '- ONLY recent titles: aired within the last ~18 months, airing now, or upcoming. Prefer titles from the LIVE list. No old classics.'}
 - Only real titles that exist. Use the official English (or romanized) title that TMDB would use.
 - "why": one short, specific Thai sentence (<= 90 chars) tying it to their taste, e.g. referencing a show they liked. Natural casual Thai.
 Output ONLY JSON: {"items":[{"t":"English title","o":"original title","k":"tv"|"movie","y":year,"c":"KR|CN|JP|US|...","why":"..."}]}`;
