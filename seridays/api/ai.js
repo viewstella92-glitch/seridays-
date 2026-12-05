@@ -19,8 +19,8 @@ async function gemini(system, user, max, mo, tc) {
   return parts.filter(p => !p.thought).map(p => p.text || '').join('');
 }
 
-async function chat(req, system, user, max) {
-  if (process.env.GEMINI_API_KEY) return gemini(system, user, max);
+async function chat(req, system, user, max, fast) {
+  if (process.env.GEMINI_API_KEY) return gemini(system, user, max, fast ? 'gemini-flash-lite-latest' : null, { thinkingLevel: 'low' });
   const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token(req) },
@@ -40,12 +40,6 @@ module.exports = async (req, res) => {
   try {
     const ref = String(req.headers.origin || req.headers.referer || '');
     if (req.method === 'POST' && ref && !/seridays[\w-]*\.vercel\.app|localhost/.test(ref)) return res.status(403).json({ error: 'forbidden' });
-    if (req.method === 'GET' && req.query && req.query.bench) {
-      const out = [];
-      const cfgs = [['gemini-flash-lite-latest', { thinkingBudget: 0 }], ['gemini-flash-lite-latest', { thinkingLevel: 'low' }], ['gemini-3.1-flash-lite', null], ['gemini-flash-latest', { thinkingLevel: 'low' }], ['gemini-3.8-flash', { thinkingLevel: 'low' }]];
-      await Promise.all(cfgs.map(async ([mo, tc]) => { const t0 = Date.now(); try { const t = await gemini('You recommend TV shows. Output only JSON {"items":[{"t":"title","why":"thai reason"}]}', 'I loved Solo Leveling and Love Between Fairy and Devil. Give 10 recommendations.', 2500, mo, tc); out.push({ mo, tc, ms: Date.now() - t0, n: (t.match(/"t"/g) || []).length }); } catch (e) { out.push({ mo, tc, ms: Date.now() - t0, err: String(e.message).slice(0, 120) }); } }));
-      return res.status(200).json(out);
-    }
     if (req.method === 'GET') {
       const t = await chat(req, 'Reply with one word.', 'ping', 10);
       return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway', t });
@@ -72,7 +66,7 @@ ${Array.isArray(b.fresh) && b.fresh.length ? 'LIVE list of titles that are new /
 Already WATCHED by me outside the app (never recommend these; use them as extra taste signal): ${cut(b.watched, 150).join('; ') || '-'}
 Already shown (don't repeat): ${cut(b.seen, 200).join('; ') || '-'}
 ${b.mood ? 'Right now I am in the mood for: ' + String(b.mood).slice(0, 120) + '\n' : ''}Give ${n} recommendations.`;
-    const t = await chat(req, system, user, 2500);
+    const t = await chat(req, system, user, 2500, !!b.fast);
     const m = t.match(/\{[\s\S]*\}/);
     let items = [];
     try { items = (JSON.parse(m ? m[0] : t).items || []); } catch (e) { items = []; }
