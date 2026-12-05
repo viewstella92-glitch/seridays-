@@ -41,8 +41,7 @@ module.exports = async (req, res) => {
     const ref = String(req.headers.origin || req.headers.referer || '');
     if (req.method === 'POST' && ref && !/seridays[\w-]*\.vercel\.app|localhost/.test(ref)) return res.status(403).json({ error: 'forbidden' });
     if (req.method === 'GET') {
-      const t = await chat(req, 'Reply with one word.', 'ping', 10);
-      return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway', t });
+      return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway' });
     }
     let b = req.body;
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
