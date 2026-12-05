@@ -15,7 +15,8 @@ async function chat(req, system, user, max) {
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((j.error && (j.error.message || j.error.type)) || ('gateway ' + r.status));
+  const er = Array.isArray(j) ? (j[0] || {}).error : j.error;
+  if (!r.ok) throw new Error((er && (er.message || er.type)) || ('gateway ' + r.status));
   return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
 }
 
@@ -24,6 +25,11 @@ const cut = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map(x => String(x)
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
+    if (req.method === 'GET' && req.query && req.query.models && process.env.GEMINI_API_KEY) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY } });
+      const j = await r.json().catch(() => ({}));
+      return res.status(200).json({ status: r.status, err: j.error && j.error.message, models: (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name) });
+    }
     if (req.method === 'GET') {
       const t = await chat(req, 'Reply with one word.', 'ping', 10);
       return res.status(200).json({ ok: true, model: MODEL, t });
