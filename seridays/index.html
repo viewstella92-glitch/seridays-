@@ -345,6 +345,11 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 :root[data-scene] .hh-l b,:root[data-scene] .top>h1{text-shadow:0 1px 10px rgba(var(--scene-sh,255,255,255),.6)}
 :root[data-scene][data-theme="dark"],:root[data-scene]:not([data-theme]){--scene-sh:0,0,0}
 @media (prefers-color-scheme: light){:root[data-scene]:not([data-theme]){--scene-sh:255,255,255}}:root[data-scene][data-theme="light"]{--scene-sh:255,255,255}
+.sbg.user i{background-size:cover;background-position:center}.sbg.user::after{background:linear-gradient(180deg,rgba(0,0,0,.05) 0,rgba(0,0,0,0) 25%,var(--bg) 82%)}
+:root[data-theme="dark"] .sbg.user i{filter:brightness(.8)}@media (prefers-color-scheme: dark){:root:not([data-theme]) .sbg.user i{filter:brightness(.8)}}
+:root[data-scene] .hh,:root[data-scene] .tbc{background:color-mix(in srgb,var(--card) 72%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:16px;padding:8px 10px}
+:root[data-scene] .rail-h h3,:root[data-scene] .rail-h small{text-shadow:0 1px 8px rgba(var(--scene-sh,255,255,255),.8)}
+:root[data-scene] .w>.top{background:color-mix(in srgb,var(--card) 72%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:18px;padding:6px 12px}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -708,7 +713,7 @@ const CNY={2026:'2026-02-17',2027:'2027-02-06',2028:'2028-01-26',2029:'2029-02-1
 const fullMoons=y=>{const ref=Date.UTC(2000,0,21,4,40),P=29.530588853*864e5,o=[];let t=ref+Math.floor((Date.UTC(y,0,1)-ref)/P)*P;while(t<Date.UTC(y+1,0,1)){if(t>=Date.UTC(y,0,1))o.push(new Date(t+7*36e5).toISOString().slice(0,10));t+=P}return o};
 const loyDate=y=>{const L=fullMoons(y).map(d=>d.slice(0,10)).filter(d=>d>=y+'-10-28'&&d<=y+'-11-28');return L[L.length-1]||null};
 const near=(t,d,a,b)=>d&&dd(t,d)>=a&&dd(t,d)<=b;
-const SCENES={xmas:1};
+const SCENES={};const bgGet=k=>{try{return localStorage.getItem('seridays-bg-'+k)||localStorage.getItem('seridays-bg-all')||''}catch(e){return''}};
 const SEA={classic:{n:'คลาสสิก',e:'🎬',a1:'#ff3d71',a2:'#7c3aed'},
  xmas:{cf:['🎄','🎁','⭐','❄️'],n:'คริสต์มาส',e:'🎄',a1:'#e8384f',a2:'#16a34a',fx:['❄','❅','❆'],an:'fall',g:'สุขสันต์เทศกาลคริสต์มาส'},
  ny:{cf:['🎆','✨','🥂','🎉'],n:'ปีใหม่',e:'✨',a1:'#f5b83d',a2:'#6d5dfc',fx:['✦','✧','✨'],an:'twinkle',g:'สวัสดีปีใหม่'},
@@ -735,17 +740,31 @@ function seasonOf(t){const y=+t.slice(0,4),m=+t.slice(5,7),d=+t.slice(8,10);
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
 function applySeason(th){const d=document.documentElement,mode=(th&&th.sea)||'auto',k=mode==='auto'?seasonOf(T):mode,S=SEA[k]||SEA.classic,fx=!(th&&th.sfx===false);
  d.dataset.sea=k;d.style.setProperty('--t',S.a1);d.style.setProperty('--rg',S.a1);d.style.setProperty('--a2',S.a2);d.style.setProperty('--t-rgb',hexRgb(S.a1));d.style.setProperty('--a2-rgb',hexRgb(S.a2));
- let sb=document.getElementById('sbg');if(sb)sb.remove();d.removeAttribute('data-scene');if(SCENES[k]&&!(th&&th.scene===false)){sb=document.createElement('div');sb.id='sbg';sb.className='sbg';sb.innerHTML='<i class="n" style="background-image:url(/scenes/'+k+'-night.svg)"></i><i class="d" style="background-image:url(/scenes/'+k+'-day.svg)"></i>';document.body.prepend(sb);d.dataset.scene='1'}
+ let sb=document.getElementById('sbg');if(sb)sb.remove();d.removeAttribute('data-scene');const ub=bgGet(k);if((ub||SCENES[k])&&!(th&&th.scene===false)){sb=document.createElement('div');sb.id='sbg';sb.className='sbg'+(ub?' user':'');sb.innerHTML=ub?'<i class="u"></i>':'<i class="n" style="background-image:url(/scenes/'+k+'-night.svg)"></i><i class="d" style="background-image:url(/scenes/'+k+'-day.svg)"></i>';if(ub)sb.firstChild.style.backgroundImage='url('+ub+')';document.body.prepend(sb);d.dataset.scene='1'}
  let dc=document.getElementById('sdeco');if(dc)dc.remove();const dh=decoHTML(k);if(dh&&fx){dc=document.createElement('div');dc.id='sdeco';dc.className='sdeco';dc.innerHTML=dh;document.body.appendChild(dc)}
  let o=document.getElementById('sfx');if(o)o.remove();
  if(fx&&S.fx&&!matchMedia('(prefers-reduced-motion: reduce)').matches){o=document.createElement('div');o.id='sfx';o.className='sfx '+S.an;
   for(let i=0;i<22;i++){const e=document.createElement('i');e.textContent=S.fx[i%S.fx.length];e.style.left=(i*7.1+Math.random()*5)%100+'%';e.style.animationDelay=(-Math.random()*14).toFixed(1)+'s';e.style.animationDuration=(9+Math.random()*9).toFixed(1)+'s';e.style.fontSize=(12+Math.random()*14).toFixed(0)+'px';o.appendChild(e)}document.body.appendChild(o)}
  return k}
+function BgPick({st,up}){const th=st.th||{},k=document.documentElement.dataset.sea||seasonOf(T),S=SEA[k]||SEA.classic,[,f]=useState(0),ref=useRef(null),[busy,setBusy]=useState(false);
+ const has=x=>{try{return!!localStorage.getItem('seridays-bg-'+x)}catch(e){return false}},own=has(k),all=has('all');
+ const refresh=()=>{f(n=>n+1);up(p=>({...p,th:{...(p.th||{}),bgv:Date.now(),scene:true}}))};
+ const pick=(e,key)=>{const fl=e.target.files&&e.target.files[0];e.target.value='';if(!fl)return;setBusy(true);const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{try{const M=1800,sc=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>1.6e6&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}localStorage.setItem('seridays-bg-'+key,u);say('ตั้งรูปฉากหลังแล้ว','happy');refresh()}catch(x){say('รูปใหญ่เกินไป ลองรูปอื่น','neutral')}setBusy(false)};im.onerror=()=>{setBusy(false);say('เปิดรูปนี้ไม่ได้','neutral')};im.src=rd.result};rd.readAsDataURL(fl)};
+ const del=key=>{try{localStorage.removeItem('seridays-bg-'+key)}catch(e){}refresh()};
+ const keyRef=useRef(k);
+ return html`<div style="margin-top:14px"><b style="font-size:14px">🖼 รูปฉากหลังของฉัน</b><div class="mut" style="font-size:12.5px">เลือกรูปจากเครื่อง ใช้เป็นฉากหลังทั้งแอป รูปเก็บไว้ในเครื่องนี้</div>
+  <input type="file" accept="image/*" ref=${ref} style="display:none" onChange=${e=>pick(e,keyRef.current)}/>
+  <div class="chips" style="margin-top:8px">
+   <button class="chip" disabled=${busy} onClick=${()=>{keyRef.current=k;ref.current.click()}}>${busy?'กำลังใส่รูป…':(own?'🔄 เปลี่ยนรูป':'＋ ใส่รูป')+'ช่วง'+S.e+' '+S.n}</button>
+   ${own?html`<button class="chip" onClick=${()=>del(k)}>🗑 ลบรูปช่วง${S.n}</button>`:null}
+   <button class="chip" disabled=${busy} onClick=${()=>{keyRef.current='all';ref.current.click()}}>${all?'🔄 เปลี่ยนรูปที่ใช้ทุกช่วง':'＋ ใส่รูปที่ใช้ทุกช่วง'}</button>
+   ${all?html`<button class="chip" onClick=${()=>del('all')}>🗑 ลบรูปที่ใช้ทุกช่วง</button>`:null}</div>
+  <div class="mut" style="font-size:11.5px;margin-top:4px">ถ้ามีรูปของช่วงเทศกาลนั้น จะใช้รูปนั้นก่อน ไม่มีค่อยใช้รูปที่ใช้ทุกช่วง</div></div>`}
 function SeasonPick({st,up}){const th=st.th||{},mode=th.sea||'auto',now=seasonOf(T),fx=th.sfx!==false;
  const set=v=>up(p=>({...p,th:{...(p.th||{}),...v}}));
  return html`<div style="margin-top:12px"><b style="font-size:14px">ธีมสี</b><div class="mut" style="font-size:12.5px">อัตโนมัติ = เปลี่ยนเองตามเทศกาลและฤดู (ตอนนี้: ${SEA[now].e} ${SEA[now].n})</div>
   <div class="chips" style="margin-top:8px"><button class=${'chip'+(mode==='auto'?' on':'')} onClick=${()=>set({sea:'auto'})}>🗓 อัตโนมัติ</button>${Object.entries(SEA).map(([k,v])=>html`<button key=${k} class=${'chip'+(mode===k?' on':'')} onClick=${()=>set({sea:k})}><i class="swd2" style=${{background:'linear-gradient(135deg,'+v.a1+','+v.a2+')'}}></i>${v.e} ${v.n}</button>`)}</div>
-  <div class="chips" style="margin-top:8px"><button class=${'chip'+(fx?' on':'')} onClick=${()=>set({sfx:!fx})}>${fx?'✨ เอฟเฟกต์ตามเทศกาล: เปิด':'✨ เอฟเฟกต์ตามเทศกาล: ปิด'}</button><button class=${'chip'+(th.scene!==false?' on':'')} onClick=${()=>set({scene:th.scene===false})}>${th.scene!==false?'🖼 ภาพฉากหลัง: เปิด':'🖼 ภาพฉากหลัง: ปิด'}</button></div></div>`}
+  <div class="chips" style="margin-top:8px"><button class=${'chip'+(fx?' on':'')} onClick=${()=>set({sfx:!fx})}>${fx?'✨ เอฟเฟกต์ตามเทศกาล: เปิด':'✨ เอฟเฟกต์ตามเทศกาล: ปิด'}</button><button class=${'chip'+(th.scene!==false?' on':'')} onClick=${()=>set({scene:th.scene===false})}>${th.scene!==false?'🖼 ภาพฉากหลัง: เปิด':'🖼 ภาพฉากหลัง: ปิด'}</button></div><${BgPick} st=${st} up=${up}/></div>`}
 function Prefs({st,up,extra}){const w={...DEF,...(st.w||{})},md=w.md||'bal',snd=fxOn(st,'sound');
  return html`<div><div class="card"><h2 style="font-size:19px">🎯 สไตล์การเลือกภารกิจ</h2><div class="mut">ระบบเลือกเรื่องและจำนวนตอนให้เองตามสไตล์ที่เลือก</div><div class="chips" style="margin-top:10px">${Object.entries(MP).map(([k,[l,v]])=>html`<button key=${k} class=${'chip'+(md===k?' on':'')} onClick=${()=>up(p=>({...p,w:{...DEF,...v,pc:(p.w||{}).pc||0,md:k},mission:null,skip:[]}))}>${l}</button>`)}</div></div>
  <div class="card"><h2 style="font-size:19px">🎨 การแสดงผล</h2><div class="chips" style="margin-top:10px">${[['auto','ตามเครื่อง'],['dark','มืด'],['light','สว่าง']].map(([k,l])=>html`<button key=${k} class=${'chip'+(((st.th||{}).mode||'auto')===k?' on':'')} onClick=${()=>up(p=>({...p,th:{...(p.th||{}),mode:k}}))}>${l}</button>`)}<button class=${'chip'+(snd?' on':'')} onClick=${()=>up(p=>({...p,fx:{...(p.fx||{}),sound:!snd}}))}>${snd?'🔊 เสียงเปิด':'🔇 เสียงปิด'}</button></div><${SeasonPick} st=${st} up=${up}/></div>
