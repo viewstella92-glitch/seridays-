@@ -5,13 +5,26 @@ function token(req) {
   return process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || '';
 }
 
-async function chat(req, system, user, max) {
-  const G = process.env.GEMINI_API_KEY;
-  const url = G ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://ai-gateway.vercel.sh/v1/chat/completions';
-  const r = await fetch(url, {
+async function gemini(system, user, max) {
+  const m = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (G || token(req)) },
-    body: JSON.stringify({ model: G ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : MODEL, max_tokens: max || 2500, temperature: 0.9, ...(G ? { reasoning_effort: 'low' } : {}),
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { temperature: 0.9, maxOutputTokens: Math.max(max || 2500, 6000) } })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('gemini ' + r.status));
+  const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+  return parts.filter(p => !p.thought).map(p => p.text || '').join('');
+}
+
+async function chat(req, system, user, max) {
+  if (process.env.GEMINI_API_KEY) return gemini(system, user, max);
+  const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token(req) },
+    body: JSON.stringify({ model: MODEL, max_tokens: max || 2500, temperature: 0.9,
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
   });
   const j = await r.json().catch(() => ({}));
@@ -32,7 +45,7 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'GET') {
       const t = await chat(req, 'Reply with one word.', 'ping', 10);
-      return res.status(200).json({ ok: true, model: MODEL, t });
+      return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway', t });
     }
     let b = req.body;
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
