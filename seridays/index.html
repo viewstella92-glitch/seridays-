@@ -858,23 +858,19 @@ function SwipeDeck({st,up,pool,fresh,onClose}){const[q,setQ]=useState(()=>{const
   ${pv?html`<${ExPreview} r=${pv} st=${st} up=${up} onClose=${()=>setPv(null)}/>`:null}</div>`}
 /* ===== weekly schedule ===== */
 const WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'],WDF=['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสฯ','วันศุกร์','วันเสาร์'];
-async function loadSched(ex){const K='seridays-sched2';try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
+async function loadSched(ex){const K='seridays-sched3';try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
  const now=Math.floor(Date.now()/1000),d0=new Date();d0.setHours(0,0,0,0);const a0=Math.floor(d0/1000),a1=a0+7*86400;let an=[];
  try{for(let p=1;p<=3;p++){const d=await ANI('query($a:Int,$b:Int,$p:Int){Page(page:$p,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){episode airingAt media{id isAdult format countryOfOrigin popularity title{romaji english} coverImage{large}}}}}',{a:a0,b:a1,p});
   an.push(...d.Page.airingSchedules.filter(x=>x.media&&!x.media.isAdult&&['TV','ONA','TV_SHORT'].includes(x.media.format)&&x.media.popularity>=8000).map(x=>({src:'anilist',id:x.media.id,title:x.media.title.english||x.media.title.romaji,img:x.media.coverImage.large,kind:'anime',oc:x.media.countryOfOrigin,ep:x.episode,at:x.airingAt*1000,pop:x.media.popularity})));if(!d.Page.pageInfo.hasNextPage)break}}catch(e){}
- const cand=uniq(['cn','kr','west','new'].flatMap(k=>(ex&&ex[k]||[])).filter(r=>r.id.startsWith('tv/')&&r.kind!=='anime'),'id').sort((a,b)=>b.pop-a.pop).slice(0,30);
- const T0=iso(d0),Tm7=iso(new Date(+d0-7*864e5)),Tp7=iso(new Date(+d0+7*864e5));
- const dr=(await Promise.all(cand.map(r=>TMDB('/'+r.id,{}).then(o=>{const L=[],l=o.last_episode_to_air,x=o.next_episode_to_air;
-   if(x&&x.air_date>=T0&&x.air_date<Tp7)L.push({...r,ep:x.episode_number,date:x.air_date});
-   if(l&&l.air_date>Tm7){const w=new Date(l.air_date+'T00:00:00').getDay();if(!L.some(z=>new Date(z.date+'T00:00:00').getDay()===w))L.push({...r,ep:null,wd:w})}
-   return L}).catch(()=>[])))).flat();
- const d={an,dr};try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(e){}return d}
+ const TRS=new Set([...((ex&&ex._td)||[]),...((ex&&ex._tw)||[])]);
+ const dr=(await Promise.all([...Array(7)].map((_,k)=>{const ds=iso(new Date(+d0+k*864e5));return TMDB('/discover/tv',{'air_date.gte':ds,'air_date.lte':ds,with_origin_country:'KR|CN|TW|US|GB',sort_by:'popularity.desc',without_genres:'16,'+NOTV,page:'1'}).then(r=>(r.results||[]).filter(x=>x.poster_path&&x.popularity>=3&&!(x.genre_ids||[]).includes(10762)&&(!['US','GB'].includes((x.origin_country||[])[0])||TRS.has('tv/'+x.id))).slice(0,15).map(x=>({...exMap(x,'tv'),ep:null,date:ds}))).catch(()=>[])}))).flat();
+ const d={an,dr};if(an.length||dr.length)try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(e){}return d}
 function Schedule({st,ex,onOpen}){const[d,setD]=useState(null),[day,setDay]=useState(0),[all,setAll]=useState(false);
  useEffect(()=>{if(!ex)return;let ok=true;loadSched(ex).then(v=>ok&&setD(v));return()=>{ok=false}},[!!ex]);
  const base=new Date();base.setHours(0,0,0,0);const days=[...Array(7)].map((_,i)=>new Date(+base+i*864e5)),cur=days[day],w=cur.getDay(),cs=iso(cur);
  const lib=st.shows.filter(s=>['Watching','Waiting'].includes(s.status)&&!(s.total>0&&s.watched>=s.total&&s.status!=='Waiting')&&(s.next===cs||(Array.isArray(s.days)&&s.days.includes(w)&&(!s.next||s.next<=cs))));
- const an=d?d.an.filter(x=>new Date(x.at).toDateString()===cur.toDateString()&&!hid(x)):[],dr=d?d.dr.filter(x=>(x.date?x.date===cs:x.wd===w)&&!hid(x)):[];
- const inL=r=>inLib(st,r),libIds=new Set(lib.map(s=>s.id)),A=an.filter(r=>{const h=inL(r);return!(h&&libIds.has(h.id))}).sort((a,b)=>(inL(b)?1:0)-(inL(a)?1:0)||b.pop-a.pop),D=dr.filter(r=>{const h=inL(r);return!(h&&libIds.has(h.id))}).sort((a,b)=>(inL(b)?1:0)-(inL(a)?1:0)||b.pop-a.pop);
+ const an=d?d.an.filter(x=>new Date(x.at).toDateString()===cur.toDateString()&&!hid(x)):[],dr=d?d.dr.filter(x=>x.date===cs&&!hid(x)):[];
+ const inL=r=>inLib(st,r),libIds=new Set(lib.map(s=>s.id)),A=an.filter(r=>{const h=inL(r);return!(h&&libIds.has(h.id))}).sort((a,b)=>(inL(b)?1:0)-(inL(a)?1:0)||b.pop-a.pop),tr=r=>{const t=TRK[r.id];return t?(t.d||200+(t.w||0)):999},D=dr.filter(r=>{const h=inL(r);return!(h&&libIds.has(h.id))}).sort((a,b)=>(inL(b)?1:0)-(inL(a)?1:0)||tr(a)-tr(b)||b.pop-a.pop);
  const hm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
  const row=(r,sub,k,click,lb)=>html`<button class="scr" key=${k} onClick=${click}><div class="scp" style=${{backgroundImage:'url("'+r.img+'")'}}></div><div class="sct"><b>${r.title}</b><small>${sub}</small></div>${lb?html`<span class="scb">✓ ในคลัง</span>`:html`<span class="mut">›</span>`}</button>`;
  const grp=(t,L,f)=>L.length?html`<div class="scg"><div class="scg-h">${t}<small>${L.length}</small></div>${(all?L:L.slice(0,6)).map(f)}</div>`:null;
@@ -884,7 +880,7 @@ function Schedule({st,ex,onOpen}){const[d,setD]=useState(null),[day,setDay]=useS
   <div style="padding:0 16px">${!d?html`<div class="mut" style="padding:10px 0">กำลังโหลดตารางฉาย…</div>`:html`
    ${grp('📌 เรื่องในคลังของคุณ',lib,s=>row({title:s.title,img:pic(s)},s.next===cs?'ตอนใหม่ EP '+((s.released||0)+1):'ออนทุก'+WDF[w],'l'+s.id,()=>OPEN(s.id),true))}
    ${grp('🎌 อนิเมะ',A,r=>row(r,[flag(r.oc),'EP '+r.ep,hm(r.at)+' น.'].join(' • '),'a'+r.id+'_'+r.ep,()=>{const h=inL(r);h?OPEN(h.id):onOpen(r)},!!inL(r)))}
-   ${grp('📺 ซีรีส์',D,r=>row(r,[flag(r.oc),r.ep?'EP '+r.ep:'ออนทุก'+WDF[w]].filter(Boolean).join(' • '),'d'+r.id+(r.ep||''),()=>{const h=inL(r);h?OPEN(h.id):onOpen(r)},!!inL(r)))}
+   ${grp('📺 ซีรีส์',D,r=>row(r,[flag(r.oc),r.ep?'EP '+r.ep:(day===0?'มีตอนใหม่วันนี้':'มีตอนใหม่'+WDF[w])].filter(Boolean).join(' • '),'d'+r.id+(r.ep||''),()=>{const h=inL(r);h?OPEN(h.id):onOpen(r)},!!inL(r)))}
    ${!lib.length&&!A.length&&!D.length?html`<div class="mut" style="padding:10px 0">ไม่มีเรื่องดังฉายวันนี้</div>`:null}
    ${more&&!all?html`<button class="lnk3" style="margin:4px 0 6px" onClick=${()=>setAll(true)}>ดูทั้งหมด ›</button>`:null}`}</div></div>`}
 const RSUB={soon:'ตอนแรกออกเร็วๆ นี้ • กด 🔔 รอดู เพื่อให้แจ้งเตือน',jp:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',cn:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',kr:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',west:'คนดูเยอะสัปดาห์นี้',mv:'หนังใหม่ที่คนพูดถึง'};
