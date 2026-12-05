@@ -42,7 +42,7 @@ module.exports = async (req, res) => {
     if (req.method === 'POST' && ref && !/seridays[\w-]*\.vercel\.app|localhost/.test(ref)) return res.status(403).json({ error: 'forbidden' });
     if (req.method === 'GET' && req.query && req.query.bench) {
       const out = [];
-      const cfgs = [['gemini-flash-latest', null], ['gemini-flash-latest', { thinkingLevel: 'minimal' }], ['gemini-flash-latest', { thinkingBudget: 0 }], ['gemini-flash-lite-latest', null], ['gemini-3.5-flash', { thinkingLevel: 'minimal' }], ['gemini-2.5-flash', { thinkingBudget: 0 }]];
+      const cfgs = [['gemini-flash-lite-latest', { thinkingBudget: 0 }], ['gemini-flash-lite-latest', { thinkingLevel: 'low' }], ['gemini-3.1-flash-lite', null], ['gemini-flash-latest', { thinkingLevel: 'low' }], ['gemini-3.8-flash', { thinkingLevel: 'low' }]];
       await Promise.all(cfgs.map(async ([mo, tc]) => { const t0 = Date.now(); try { const t = await gemini('You recommend TV shows. Output only JSON {"items":[{"t":"title","why":"thai reason"}]}', 'I loved Solo Leveling and Love Between Fairy and Devil. Give 10 recommendations.', 2500, mo, tc); out.push({ mo, tc, ms: Date.now() - t0, n: (t.match(/"t"/g) || []).length }); } catch (e) { out.push({ mo, tc, ms: Date.now() - t0, err: String(e.message).slice(0, 120) }); } }));
       return res.status(200).json(out);
     }
@@ -69,6 +69,7 @@ Output ONLY JSON: {"items":[{"t":"English title","o":"original title","k":"tv"|"
 ${lib.join('\n') || '(empty)'}
 
 ${Array.isArray(b.fresh) && b.fresh.length ? 'LIVE list of titles that are new / airing now / upcoming and trending right now (from TMDB today — your own knowledge may be outdated, so pick the "recent" share mainly from here, choosing ones that fit my taste; for these use the original/English title as written):\n' + cut(b.fresh, 80).join('\n') + '\n\n' : ''}Not interested (avoid these and similar): ${cut(b.nope, 150).join('; ') || '-'}
+Already WATCHED by me outside the app (never recommend these; use them as extra taste signal): ${cut(b.watched, 150).join('; ') || '-'}
 Already shown (don't repeat): ${cut(b.seen, 200).join('; ') || '-'}
 ${b.mood ? 'Right now I am in the mood for: ' + String(b.mood).slice(0, 120) + '\n' : ''}Give ${n} recommendations.`;
     const t = await chat(req, system, user, 2500);
