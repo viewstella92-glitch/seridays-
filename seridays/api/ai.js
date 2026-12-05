@@ -38,17 +38,13 @@ const cut = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map(x => String(x)
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    if (req.method === 'GET' && req.query && req.query.models && process.env.GEMINI_API_KEY) {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY } });
-      const j = await r.json().catch(() => ({}));
-      return res.status(200).json({ status: r.status, err: j.error && j.error.message, models: (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name) });
-    }
-    if (req.method === 'GET' && !(req.query && req.query.demo)) {
+    const ref = String(req.headers.origin || req.headers.referer || '');
+    if (req.method === 'POST' && ref && !/seridays[\w-]*\.vercel\.app|localhost/.test(ref)) return res.status(403).json({ error: 'forbidden' });
+    if (req.method === 'GET') {
       const t = await chat(req, 'Reply with one word.', 'ping', 10);
       return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway', t });
     }
     let b = req.body;
-    if (req.method === 'GET' && req.query && req.query.demo) b = { fresh: ['葬送のフリーレン 第2期 / Frieren S2 (2026)', '咒术回战 / Jujutsu Kaisen (2026)', '藏海传 / Legend of Zang Hai (2025)', '폭군의 셰프 / Bon Appetit Your Majesty (2025)'], lib: ['Solo Leveling | Completed | ★5', 'Love Between Fairy and Devil | Completed | ★5', 'Queen of Tears | Completed | ★4', 'One Piece | Watching | -', 'The Untamed | Dropped | ★2'], nope: ['Squid Game'], n: 8 };
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
     b = b || {};
     const lib = (Array.isArray(b.lib) ? b.lib : []).slice(0, 120).map(x => String(x).slice(0, 90));
