@@ -320,6 +320,19 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 :root[data-sea] body{background-image:radial-gradient(120% 40% at 50% -10%,rgba(var(--t-rgb),.16),transparent 60%);background-attachment:fixed}
 .hh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:2px 0 12px}.hh-l{min-width:0}.hh-l b{display:block;font-size:16px;line-height:1.3}.hh-f{display:inline-block;font-size:11.5px;font-weight:600;color:var(--t);margin-bottom:2px}.hh-s{flex:none;text-align:right;font-size:12px;color:var(--mut)}.hh-d{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}.hh-d i{width:8px;height:8px;border-radius:50%;background:var(--ln)}.hh-d i.on{background:linear-gradient(135deg,var(--t),var(--a2))}.hh-d i.td{outline:1.5px solid var(--t);outline-offset:1px}.cd{font-variant-numeric:tabular-nums;color:#fff;font-weight:600}
 .sx-bg{translate:calc(var(--tx,0)*1px) calc(var(--ty,0)*1px);transition:translate .25s ease-out}
+:root[data-sea="xmas"][data-theme="dark"],:root[data-sea="xmas"]:not([data-theme]){--bg:#06140e;--card:#0f2419;--ln:#1e3b2b}:root[data-sea="ny"][data-theme="dark"],:root[data-sea="ny"]:not([data-theme]){--bg:#070a1c;--card:#121838;--ln:#232a55}:root[data-sea="cny"][data-theme="dark"],:root[data-sea="cny"]:not([data-theme]){--bg:#180505;--card:#2a0b0b;--ln:#4a1a14}:root[data-sea="val"][data-theme="dark"],:root[data-sea="val"]:not([data-theme]){--bg:#160710;--card:#26101c;--ln:#43203a}:root[data-sea="songkran"][data-theme="dark"],:root[data-sea="songkran"]:not([data-theme]){--bg:#031522;--card:#0a2436;--ln:#16405a}:root[data-sea="halloween"][data-theme="dark"],:root[data-sea="halloween"]:not([data-theme]){--bg:#0d0716;--card:#1b1029;--ln:#33204a}:root[data-sea="loy"][data-theme="dark"],:root[data-sea="loy"]:not([data-theme]){--bg:#050a20;--card:#0f1838;--ln:#22305e}:root[data-sea="summer"][data-theme="dark"],:root[data-sea="summer"]:not([data-theme]){--bg:#150b05;--card:#24150d;--ln:#3d2516}:root[data-sea="rainy"][data-theme="dark"],:root[data-sea="rainy"]:not([data-theme]){--bg:#04130f;--card:#0b221d;--ln:#18403a}:root[data-sea="cool"][data-theme="dark"],:root[data-sea="cool"]:not([data-theme]){--bg:#070b18;--card:#111a2e;--ln:#22304e}@media (prefers-color-scheme: light){:root[data-sea="xmas"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="ny"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="cny"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="val"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="songkran"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="halloween"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="loy"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="summer"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="rainy"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}:root[data-sea="cool"]:not([data-theme]){--bg:#f4f4f8;--card:#ffffff;--ln:#e5e5ee}}:root[data-sea="xmas"] .top>h1::after{content:" 🎄"}:root[data-sea="ny"] .top>h1::after{content:" 🎆"}:root[data-sea="cny"] .top>h1::after{content:" 🧧"}:root[data-sea="val"] .top>h1::after{content:" 💝"}:root[data-sea="songkran"] .top>h1::after{content:" 💦"}:root[data-sea="halloween"] .top>h1::after{content:" 🎃"}:root[data-sea="loy"] .top>h1::after{content:" 🪷"}:root[data-sea="summer"] .top>h1::after{content:" ☀️"}:root[data-sea="rainy"] .top>h1::after{content:" 🌧"}:root[data-sea="cool"] .top>h1::after{content:" 🍃"}
+.top>h1::after{font-size:.7em;vertical-align:.12em;-webkit-text-fill-color:initial}
+:root[data-sea] body{background-image:radial-gradient(130% 45% at 50% -12%,rgba(var(--t-rgb),.28),transparent 62%),radial-gradient(80% 30% at 100% 0,rgba(var(--a2-rgb),.18),transparent 60%)!important}
+.sdeco{position:fixed;left:0;right:0;top:0;height:170px;pointer-events:none;z-index:-1;overflow:hidden}
+.sdeco svg{position:absolute;left:0;top:calc(env(safe-area-inset-top,0px) - 4px);width:100%;height:56px}
+.sdeco .bulb{animation:bl 1.6s ease-in-out infinite}@keyframes bl{0%,100%{opacity:1}50%{opacity:.25}}
+.sdeco .lan{position:absolute;top:calc(env(safe-area-inset-top,0px) + 26px);font-size:30px;transform-origin:50% -26px;animation:sw 3.2s ease-in-out infinite;filter:drop-shadow(0 4px 14px rgba(255,60,40,.55))}.sdeco .lan::before{content:'';position:absolute;left:50%;top:-28px;width:1px;height:30px;background:rgba(255,210,120,.6)}@keyframes sw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.sdeco .fw{position:absolute;width:6px;height:6px;border-radius:50%;animation:fw 3.4s ease-out infinite}@keyframes fw{0%{transform:scale(.1);opacity:1}60%{opacity:1}100%{transform:scale(1);opacity:0}}
+.sdeco .moon{position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff6d8,#f7d27a 45%,rgba(247,210,122,0) 70%);opacity:.55}
+.sdeco .sun{position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,170,60,.55),rgba(255,120,40,0) 65%);animation:pu 5s ease-in-out infinite}@keyframes pu{50%{transform:scale(1.08)}}
+.sdeco .cloud{position:absolute;left:-10%;right:-10%;top:-40px;height:120px;background:radial-gradient(60% 70% at 30% 30%,rgba(160,190,200,.22),transparent 70%),radial-gradient(50% 60% at 75% 25%,rgba(160,190,200,.18),transparent 70%)}
+.sdeco .web{position:absolute;left:0;top:calc(env(safe-area-inset-top,0px));width:120px;height:120px;opacity:.35}
+.sdeco .wave{animation:wv 6s linear infinite}@keyframes wv{to{transform:translateX(-50%)}}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -684,16 +697,24 @@ const fullMoons=y=>{const ref=Date.UTC(2000,0,21,4,40),P=29.530588853*864e5,o=[]
 const loyDate=y=>{const L=fullMoons(y).map(d=>d.slice(0,10)).filter(d=>d>=y+'-10-28'&&d<=y+'-11-28');return L[L.length-1]||null};
 const near=(t,d,a,b)=>d&&dd(t,d)>=a&&dd(t,d)<=b;
 const SEA={classic:{n:'คลาสสิก',e:'🎬',a1:'#ff3d71',a2:'#7c3aed'},
- xmas:{n:'คริสต์มาส',e:'🎄',a1:'#e8384f',a2:'#16a34a',fx:['❄','❅','❆'],an:'fall',g:'สุขสันต์เทศกาลคริสต์มาส'},
- ny:{n:'ปีใหม่',e:'✨',a1:'#f5b83d',a2:'#6d5dfc',fx:['✦','✧','✨'],an:'twinkle',g:'สวัสดีปีใหม่'},
- cny:{n:'ตรุษจีน',e:'🏮',a1:'#e3262f',a2:'#eab308',fx:['🏮','🌸','✦'],an:'rise',g:'ซินเจียยู่อี่ ซินนี้ฮวดไช้'},
- val:{n:'วาเลนไทน์',e:'💕',a1:'#ff4f8b',a2:'#c026d3',fx:['♥','♡','💗'],an:'rise',g:'สุขสันต์วันวาเลนไทน์'},
- songkran:{n:'สงกรานต์',e:'💦',a1:'#06b6d4',a2:'#3b82f6',fx:['💧','·','💦'],an:'fall2',g:'สุขสันต์วันสงกรานต์'},
- halloween:{n:'ฮาโลวีน',e:'🎃',a1:'#ff7a18',a2:'#7e22ce',fx:['🦇','✦','🎃'],an:'drift',g:'Happy Halloween'},
- loy:{n:'ลอยกระทง',e:'🪷',a1:'#f59e0b',a2:'#2563eb',fx:['✨','🏮','·'],an:'rise',g:'สุขสันต์วันลอยกระทง'},
+ xmas:{cf:['🎄','🎁','⭐','❄️'],n:'คริสต์มาส',e:'🎄',a1:'#e8384f',a2:'#16a34a',fx:['❄','❅','❆'],an:'fall',g:'สุขสันต์เทศกาลคริสต์มาส'},
+ ny:{cf:['🎆','✨','🥂','🎉'],n:'ปีใหม่',e:'✨',a1:'#f5b83d',a2:'#6d5dfc',fx:['✦','✧','✨'],an:'twinkle',g:'สวัสดีปีใหม่'},
+ cny:{cf:['🧧','🏮','🍊','✨'],n:'ตรุษจีน',e:'🏮',a1:'#e3262f',a2:'#eab308',fx:['🏮','🌸','✦'],an:'rise',g:'ซินเจียยู่อี่ ซินนี้ฮวดไช้'},
+ val:{cf:['💖','💝','🌹','✨'],n:'วาเลนไทน์',e:'💕',a1:'#ff4f8b',a2:'#c026d3',fx:['♥','♡','💗'],an:'rise',g:'สุขสันต์วันวาเลนไทน์'},
+ songkran:{cf:['💦','🌸','🔫','✨'],n:'สงกรานต์',e:'💦',a1:'#06b6d4',a2:'#3b82f6',fx:['💧','·','💦'],an:'fall2',g:'สุขสันต์วันสงกรานต์'},
+ halloween:{cf:['🎃','👻','🦇','🍬'],n:'ฮาโลวีน',e:'🎃',a1:'#ff7a18',a2:'#7e22ce',fx:['🦇','✦','🎃'],an:'drift',g:'Happy Halloween'},
+ loy:{cf:['🪷','🏮','✨','🌕'],n:'ลอยกระทง',e:'🪷',a1:'#f59e0b',a2:'#2563eb',fx:['✨','🏮','·'],an:'rise',g:'สุขสันต์วันลอยกระทง'},
  summer:{n:'หน้าร้อน',e:'☀️',a1:'#ff6b3d',a2:'#f59e0b'},
  rainy:{n:'หน้าฝน',e:'🌧',a1:'#14b8a6',a2:'#3b82f6',fx:['╱'],an:'rain'},
  cool:{n:'หน้าหนาว',e:'🍃',a1:'#60a5fa',a2:'#8b5cf6'}};
+function decoHTML(k){const W=400,bulbs=(cols,sym)=>{let p='M0 6',b='';for(let i=0;i<=20;i++){const x=i*W/20,y=6+(i%2?22:4);p+=` Q ${x-W/40} ${i%2?30:0} ${x} ${y}`}for(let i=0;i<20;i++){const x=(i+.5)*W/20,y=18;b+=sym?`<text x="${x}" y="${y+14}" font-size="13" text-anchor="middle" fill="${cols[i%cols.length]}" class="bulb" style="animation-delay:${(i%5)*.3}s">${sym}</text>`:`<line x1="${x}" y1="${y-6}" x2="${x}" y2="${y}" stroke="#2c3b2f" stroke-width="2"/><ellipse cx="${x}" cy="${y+6}" rx="4" ry="6.5" fill="${cols[i%cols.length]}" class="bulb" style="animation-delay:${(i%5)*.32}s;filter:drop-shadow(0 0 5px ${cols[i%cols.length]})"/>`}return`<svg viewBox="0 0 ${W} 56" preserveAspectRatio="none"><path d="${p}" stroke="${sym?'rgba(255,170,200,.5)':'#2c3b2f'}" stroke-width="1.5" fill="none"/>${b}</svg>`};
+ if(k==='xmas')return bulbs(['#ff4d4d','#ffd34d','#4dff88','#4db8ff','#ff8cf2']);
+ if(k==='val')return bulbs(['#ff4f8b','#ff9ac1','#ffffff'],'♥');
+ if(k==='cny'||k==='loy')return[8,30,72,92].map((l,i)=>`<span class="lan" style="left:${l}%;animation-delay:${i*.6}s;font-size:${i%2?24:32}px">🏮</span>`).join('')+(k==='loy'?'<div class="moon"></div>':'');
+ if(k==='ny'){const c=['#ffd34d','#ff6bd6','#6be4ff','#ff8a4d'];return[...Array(4)].map((_,i)=>{const sh=[...Array(12)].map((_,j)=>{const a=j/12*Math.PI*2;return`${Math.round(Math.cos(a)*38)}px ${Math.round(Math.sin(a)*38)}px 0 ${c[i]}`}).join(',');return`<i class="fw" style="left:${15+i*22}%;top:${30+(i%2)*40}px;box-shadow:${sh};animation-delay:${i*.85}s"></i>`}).join('')}
+ if(k==='halloween')return`<svg class="web" viewBox="0 0 100 100"><g stroke="#cfc6e6" stroke-width=".7" fill="none"><path d="M0 0L100 30M0 0L70 70M0 0L30 100"/><path d="M25 7Q18 18 7 25M50 15Q37 37 15 50M75 22Q57 57 22 75"/></g></svg><div class="moon" style="opacity:.4"></div>`;
+ if(k==='songkran')return`<svg viewBox="0 0 800 56" preserveAspectRatio="none" style="width:200%"><path class="wave" d="M0 20 Q50 0 100 20 T200 20 T300 20 T400 20 T500 20 T600 20 T700 20 T800 20 V0 H0Z" fill="rgba(6,182,212,.35)"/></svg>`;
+ if(k==='summer')return'<div class="sun"></div>';if(k==='rainy')return'<div class="cloud"></div>';return''}
 function seasonOf(t){const y=+t.slice(0,4),m=+t.slice(5,7),d=+t.slice(8,10);
  if(near(t,CNY[y],-7,7))return'cny';if(m===2&&d>=7&&d<=15)return'val';if(m===12&&d>=27||m===1&&d<=5)return'ny';if(m===12&&d<=26)return'xmas';
  if(m===4&&d>=9&&d<=17)return'songkran';if(m===10&&d>=20)return'halloween';if(near(t,loyDate(y),-3,1))return'loy';
@@ -701,9 +722,10 @@ function seasonOf(t){const y=+t.slice(0,4),m=+t.slice(5,7),d=+t.slice(8,10);
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
 function applySeason(th){const d=document.documentElement,mode=(th&&th.sea)||'auto',k=mode==='auto'?seasonOf(T):mode,S=SEA[k]||SEA.classic,fx=!(th&&th.sfx===false);
  d.dataset.sea=k;d.style.setProperty('--t',S.a1);d.style.setProperty('--rg',S.a1);d.style.setProperty('--a2',S.a2);d.style.setProperty('--t-rgb',hexRgb(S.a1));d.style.setProperty('--a2-rgb',hexRgb(S.a2));
+ let dc=document.getElementById('sdeco');if(dc)dc.remove();const dh=decoHTML(k);if(dh&&fx){dc=document.createElement('div');dc.id='sdeco';dc.className='sdeco';dc.innerHTML=dh;document.body.appendChild(dc)}
  let o=document.getElementById('sfx');if(o)o.remove();
  if(fx&&S.fx&&!matchMedia('(prefers-reduced-motion: reduce)').matches){o=document.createElement('div');o.id='sfx';o.className='sfx '+S.an;
-  for(let i=0;i<14;i++){const e=document.createElement('i');e.textContent=S.fx[i%S.fx.length];e.style.left=(i*7.1+Math.random()*5)%100+'%';e.style.animationDelay=(-Math.random()*14).toFixed(1)+'s';e.style.animationDuration=(9+Math.random()*9).toFixed(1)+'s';e.style.fontSize=(10+Math.random()*10).toFixed(0)+'px';o.appendChild(e)}document.body.appendChild(o)}
+  for(let i=0;i<22;i++){const e=document.createElement('i');e.textContent=S.fx[i%S.fx.length];e.style.left=(i*7.1+Math.random()*5)%100+'%';e.style.animationDelay=(-Math.random()*14).toFixed(1)+'s';e.style.animationDuration=(9+Math.random()*9).toFixed(1)+'s';e.style.fontSize=(12+Math.random()*14).toFixed(0)+'px';o.appendChild(e)}document.body.appendChild(o)}
  return k}
 function SeasonPick({st,up}){const th=st.th||{},mode=th.sea||'auto',now=seasonOf(T),fx=th.sfx!==false;
  const set=v=>up(p=>({...p,th:{...(p.th||{}),...v}}));
@@ -1084,7 +1106,7 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  <div class="sx" key=${s.id} style=${{transform:tf,transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}>
   <div class="sx-bg" style=${artBg(s,'w780')}></div>
   <div class="sx-st l" style=${{opacity:Math.min(1,Math.max(0,-dx/105))+(out<0?1:0)}}>ข้าม ⏭</div><div class="sx-st r" style=${{opacity:Math.min(1,Math.max(0,dx/105))+(out>0?1:0)}}>+1 ตอน ✓</div>
-  <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':'✦ ภารกิจคืนนี้'}</span>
+  <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':((SEA[document.documentElement.dataset.sea]||{}).g?SEA[document.documentElement.dataset.sea].e:'✦')+' ภารกิจคืนนี้'}</span>
    <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
    <h2 onClick=${()=>OPEN(s.id)} style="cursor:pointer">${s.title}</h2>
    <div class="sx-sub">ดูอีก <b>${cur.n-cur.t}</b> ตอน · ~${fmt((cur.n-cur.t)*(s.dur||45))} · เหลือ ${left(s)} ตอนจบเรื่อง</div>
@@ -1126,7 +1148,7 @@ function Home({st,up,go,auto,quick}){
  <${Rail} t="ดูต่อ" sub="แตะเพื่อดูรายละเอียด" items=${rk.filter(r=>(!cur||r.s.id!==cur.s.id)&&bl(r.s)>0&&r.s.status!=='Dropped').slice(0,14).map(r=>html`<${Tile} key=${r.s.id} s=${r.s} badge=${bl(r.s)+' ค้าง'} onClick=${e=>OPEN(r.s.id,e)}/>`)}/>
  <${Rail} t="ตอนใหม่ของเรื่องในคลัง" act=${["📅 ปฏิทิน",()=>setCalo(true)]} items=${(()=>{const A=shows.filter(x=>x.status!=='Dropped'&&x.kind!=='movie'),rel=A.filter(x=>x.rd===T&&x.ra),ids=new Set(rel.map(x=>x.id)),up=A.filter(x=>!ids.has(x.id)&&x.next&&x.released<x.total&&x.status!=='Completed').sort((a,b)=>(a.next+(a.time||'')).localeCompare(b.next+(b.time||'')));
   return[...rel.map(x=>html`<${Tile} key=${'r'+x.id} s=${x} badge=${'🔴 ออกแล้ว +'+x.ra} onClick=${e=>OPEN(x.id,e)}/>`),...up.slice(0,14).map(x=>{const n=dd(x.next,T);return html`<${Tile} key=${x.id} s=${x} badge=${n<=0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน'} onClick=${e=>OPEN(x.id,e)}/>`})]})()}/>
- ${calo?html`<${Cal} st=${st} onClose=${()=>setCalo(false)}/>`:null}${bu?html`<div class="cel"><div class="cc"><div style=${{fontSize:'56px'}}>🎉</div><h2 style=${{fontSize:'24px'}}>ภารกิจสำเร็จ!</h2>${cur?html`<div class="mut" style=${{marginTop:'8px'}}>ภารกิจถัดไป: <b>${cur.s.title}</b> • ${cur.n} ตอน</div>`:null}</div></div>`:null}${bu?html`<div class="conf">${[...Array(18)].map((_,i)=>html`<i style=${{left:(i*5.5+2)+'%','--d':(i%6)*.12+'s','--x':((i%7)-3)*34+'px'}}>${['🎬','⭐','🎉','🍿'][i%4]}</i>`)}</div>`:null}
+ ${calo?html`<${Cal} st=${st} onClose=${()=>setCalo(false)}/>`:null}${bu?html`<div class="cel"><div class="cc"><div style=${{fontSize:'56px'}}>🎉</div><h2 style=${{fontSize:'24px'}}>ภารกิจสำเร็จ!</h2>${cur?html`<div class="mut" style=${{marginTop:'8px'}}>ภารกิจถัดไป: <b>${cur.s.title}</b> • ${cur.n} ตอน</div>`:null}</div></div>`:null}${bu?html`<div class="conf">${[...Array(18)].map((_,i)=>html`<i style=${{left:(i*5.5+2)+'%','--d':(i%6)*.12+'s','--x':((i%7)-3)*34+'px'}}>${(((SEA[document.documentElement.dataset.sea]||{}).cf)||['🎬','⭐','🎉','🍿'])[i%4]}</i>`)}</div>`:null}
  </div>`}
 function Edit({s,onSave,onClose}){
  const[f,setF]=useState(s),[man,setMan]=useState(!s.src);const set=(k,v)=>setF(p=>({...p,[k]:v}));const au=!!f.src&&!man;
