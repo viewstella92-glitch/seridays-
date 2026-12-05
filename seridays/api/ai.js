@@ -1,4 +1,4 @@
-// AI recommendations via Vercel AI Gateway (auth: AI_GATEWAY_API_KEY or the deployment's OIDC token)
+// AI recommendations: Google Gemini if GEMINI_API_KEY is set, otherwise Vercel AI Gateway (AI_GATEWAY_API_KEY or the deployment's OIDC token)
 const MODEL = process.env.AI_MODEL || 'anthropic/claude-haiku-5.5';
 
 function token(req) {
@@ -6,10 +6,12 @@ function token(req) {
 }
 
 async function chat(req, system, user, max) {
-  const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+  const G = process.env.GEMINI_API_KEY;
+  const url = G ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://ai-gateway.vercel.sh/v1/chat/completions';
+  const r = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token(req) },
-    body: JSON.stringify({ model: MODEL, max_tokens: max || 2500, temperature: 0.9,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (G || token(req)) },
+    body: JSON.stringify({ model: G ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : MODEL, max_tokens: max || 2500, temperature: 0.9, ...(G ? { reasoning_effort: 'low' } : {}),
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
   });
   const j = await r.json().catch(() => ({}));
