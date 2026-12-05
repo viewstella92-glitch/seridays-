@@ -43,11 +43,12 @@ module.exports = async (req, res) => {
       const j = await r.json().catch(() => ({}));
       return res.status(200).json({ status: r.status, err: j.error && j.error.message, models: (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name) });
     }
-    if (req.method === 'GET') {
+    if (req.method === 'GET' && !(req.query && req.query.demo)) {
       const t = await chat(req, 'Reply with one word.', 'ping', 10);
       return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway', t });
     }
     let b = req.body;
+    if (req.method === 'GET' && req.query && req.query.demo) b = { lib: ['Solo Leveling | Completed | ★5', 'Love Between Fairy and Devil | Completed | ★5', 'Queen of Tears | Completed | ★4', 'One Piece | Watching | -', 'The Untamed | Dropped | ★2'], nope: ['Squid Game'], n: 8 };
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
     b = b || {};
     const lib = (Array.isArray(b.lib) ? b.lib : []).slice(0, 120).map(x => String(x).slice(0, 90));
