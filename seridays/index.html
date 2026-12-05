@@ -407,12 +407,19 @@ function pickBy(av,hist,shows){if(TB){const f=av.filter(r=>(r.s.dur||45)<=TB);if
  const q={5:W.q5,4:W.q4,3:W.q3},have=[5,4,3].filter(g=>q[g]>0&&av.some(r=>grp(r.s.rating)===g));if(!have.length)return null;
  const cnt={5:0,4:0,3:0};hist.filter(h=>h.mission).slice(0,10).forEach(h=>{const s=shows.find(x=>x.id===h.sid);if(s)cnt[grp(s.rating)]++});
  let best=have[0],bs=-1;have.forEach(g=>{const v=q[g]/(cnt[g]+1);if(v>bs){bs=v;best=g}});
- const cand=av.filter(r=>grp(r.s.rating)===best);return cand.find(r=>canClose(r.s))||cand[0]}let W=DEF,TB=0;
+ const cand=av.filter(r=>grp(r.s.rating)===best),cc=cand.find(r=>canClose(r.s));if(cc)return cc;
+ const sk=skm(),mi=hist.filter(h=>h.mission),pen=r=>{let p=0;const i=mi.findIndex(h=>h.sid===r.s.id);if(i===0)p+=5;else if(i===1)p+=2.5;const x=sk[r.s.id];if(x)p+=Math.max(0,x.n*3-dd(T,x.d)*.8);return p},
+  adj=cand.map(r=>({r,a:r.v-pen(r)})).sort((a,b)=>b.a-a.a),top=adj.slice(0,3),mx=top[0].a,wt=top.map(x=>Math.exp((x.a-mx)/2.5)),sum=wt.reduce((a,b)=>a+b,0);
+ let h=0;const key=T+'|'+mi.length+'|'+cand.map(r=>r.s.id).join(',');for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+ let u=((h%10007)/10007)*sum,ch=top[0];for(let i=0;i<top.length;i++){u-=wt[i];if(u<=0){ch=top[i];break}}
+ const note=ch.r!==cand[0]?'🔀 สลับเรื่องให้ไม่ซ้ำกับภารกิจล่าสุด':null;
+ return note?{...ch.r,why:[note,...(ch.r.why||[])]}:ch.r}let W=DEF,TB=0;
+const SKK='seridays-sk',skm=()=>{try{return JSON.parse(localStorage.getItem(SKK)||'{}')||{}}catch(e){return{}}},noteSkip=id=>{try{const m=skm(),x=m[id]||{n:0};m[id]={n:Math.min(6,x.n+1),d:T};localStorage.setItem(SKK,JSON.stringify(m))}catch(e){}};
 let AT=Number((()=>{try{return localStorage.getItem('seridays-at')}catch(e){return 0}})()||0);const setAT=v=>{AT=Number(v)||0;try{localStorage.setItem('seridays-at',String(AT))}catch(e){}},touch=()=>setAT(Date.now());
 const SYNC={sy:{},cloud:''};
 const pk=s=>JSON.stringify({shows:s.shows,hist:s.hist,w:s.w,mission:s.mission,skip:s.skip,sd:s.sd,ml:s.ml,at:AT});
 const fmt=m=>m>=60?(m/60).toFixed(1).replace('.0','')+' ชม.':m+' นาที';
-const autoN=s=>{if(TB){const d=s.dur||45;return Math.max(1,Math.min(bl(s),Math.floor(TB/d)||1))}const b=bl(s),dur=s.dur||45,cap=Math.max(1,Math.floor(150/dur));let n=b>=14?4:b>=8?3:2;if(left(s)<=4)n=left(s);return Math.max(1,Math.min(b,n,left(s)<=4?cap+1:cap))};
+const autoN=s=>{if(TB){const d=s.dur||45;return Math.max(1,Math.min(bl(s),Math.floor(TB/d)||1))}const b=bl(s),dur=s.dur||45,cap=Math.max(1,Math.floor(150/dur));let n=b>=14?4:b>=8?3:2;const gap=s.last?dd(T,s.last):99;if(gap<=2&&b>n)n++;else if(gap>=14)n=Math.min(n,2);if(left(s)<=4)n=left(s);return Math.max(1,Math.min(b,n,left(s)<=4?cap+1:cap))};
 function score(s){const why=[],stale=s.last?dd(T,s.last):7,w=W;let v=s.rating*4.4*w.r;v+=Math.min(bl(s),10)*.16*w.b;v+=left(s)<=3?w.n:0;v+=Math.min(stale,14)*.06*w.s;if(s.released<s.total&&s.per)v+=4*w.g/5;
  why.push(s.rating>=5?'เป็นเรื่อง 5 ดาวที่คุณชอบมากที่สุด':'คุณให้ '+s.rating+' ดาว');why.push('มี '+bl(s)+' ตอนที่ออกแล้วรอดูอยู่');
  if(s.released<s.total&&s.per)why.push('ยังออกอากาศอยู่ ตอนค้างจะโตต่อ');if(canClose(s))why.unshift('🏁 ปิดเรื่องได้ในภารกิจนี้ (เหลือ '+left(s)+' ตอน)');if(left(s)<=3)why.push('อีก '+left(s)+' ตอนก็ดูจบแล้ว');if(s.last&&stale>=7)why.push('ไม่ได้ดูมา '+stale+' วันแล้ว');return{v,why}}
@@ -1259,7 +1266,7 @@ function Home({st,up,go,auto,quick}){
  const nx=cur&&autoCur({shows:shows.map(x=>x.id===cur.s.id?{...x,watched:x.watched+cur.n-cur.t,last:T}:x),hist:[{sid:cur.s.id,n:cur.n-cur.t,mission:true,date:T},...st.hist],mission:null,skip:[]}),nxs=nx&&shows.find(x=>x.id===nx.id),next=nxs?{s:nxs,n:nx.n}:null;
  const setN=d=>up(p=>({...p,mission:{id:cur.s.id,t:cur.t,n:Math.max(cur.t+1,Math.min(cur.t+bl(cur.s),cur.n+d))}}));
  const done=()=>{sfx.done();say('ภารกิจสำเร็จ! เก่งมาก 🎉','cheer');setBu(Date.now());setTimeout(()=>setBu(0),1900);dn()};const dn=()=>up(p=>({...p,prev:{shows:p.shows,hist:p.hist},mission:null,skip:[],shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:x.watched+cur.n-cur.t,last:T,status:x.watched+cur.n-cur.t>=x.total?'Completed':x.status}),hist:[{id:Date.now(),sid:cur.s.id,title:cur.s.title,n:cur.n-cur.t,date:T,mission:true},...p.hist]}));
- const swap=()=>up(p=>({...p,mission:null,skip:[...p.skip,cur.s.id]}));const undo=()=>up(p=>p.prev?{...p,shows:p.prev.shows,hist:p.prev.hist,prev:null,mission:null,skip:[]}:p);
+ const swap=()=>{noteSkip(cur.s.id);up(p=>({...p,mission:null,skip:[...p.skip,cur.s.id]}))};const undo=()=>up(p=>p.prev?{...p,shows:p.prev.shows,hist:p.prev.hist,prev:null,mission:null,skip:[]}:p);
  const tick=k=>{try{navigator.vibrate&&navigator.vibrate(k>=cur.n?[30,40,60]:25)}catch(e){}if(k===cur.t+1){if(k>=cur.n){sfx.done();say('ภารกิจสำเร็จ! เก่งมาก 🎉','cheer')}else{sfx.tick();say('ตอน '+(cur.s.watched-cur.t+k)+' เสร็จแล้ว! อีก '+(cur.n-k)+' ตอนจบภารกิจ','happy')}}const t=cur.t;if(k===t+1){const fin=k>=cur.n;if(fin){setBu(Date.now());setTimeout(()=>setBu(0),1900)}
   up(p=>({...p,prev:{shows:p.shows,hist:p.hist},mission:fin?null:{id:cur.s.id,n:cur.n,t:k},skip:fin?[]:p.skip,shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:x.watched+1,last:T,status:x.watched+1>=x.total?'Completed':x.status}),hist:[{id:Date.now(),sid:cur.s.id,title:cur.s.title,n:1,date:T,mission:fin,tick:true},...p.hist]}))}
   else if(k===t&&t>0){up(p=>{const i=p.hist.findIndex(h=>h.sid===cur.s.id&&h.tick);if(i<0)return p;return{...p,mission:{id:cur.s.id,n:cur.n,t:t-1},shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:Math.max(0,x.watched-1),status:x.status==='Completed'?'Watching':x.status}),hist:p.hist.filter((_,j)=>j!==i)}})}};
