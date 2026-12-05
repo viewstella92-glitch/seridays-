@@ -313,6 +313,7 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 .hcar{margin-bottom:18px}.hcar-s{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:0;border-radius:24px}.hcar-s::-webkit-scrollbar{display:none}.hcar-s{align-items:flex-start}.hcar-s .exh{flex:0 0 100%;width:100%;height:auto;aspect-ratio:16/10;align-self:flex-start;scroll-snap-align:center;margin:0}.hcar-d{display:flex;justify-content:center;gap:6px;margin-top:8px}.hcar-d i{width:6px;height:6px;border-radius:3px;background:var(--ln);transition:width .2s;cursor:pointer}.hcar-d i.on{width:18px;background:var(--t)}
 .hl{margin-top:8px;max-height:360px;overflow:auto}.hlr{display:flex;align-items:center;gap:10px;padding:6px 0}.hlr .btn{flex:none}
 .sx-ctl{display:flex;align-items:center;gap:8px;margin-top:10px}.stp{color:#fff;flex:none;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px 6px 4px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.stp span{font-size:12.5px;opacity:.85}.stp b{color:#fff;min-width:48px;text-align:center;font-size:14px}.stp button{width:34px;height:34px;border-radius:10px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;line-height:1;cursor:pointer}.stp button:disabled{opacity:.35}.gl2{flex:1;white-space:nowrap;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:14px;padding:10px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.eps .ep{cursor:default;pointer-events:none}.undo-t{display:flex;justify-content:center;align-items:center;gap:12px;margin:2px 0 14px;font-size:13px;color:var(--mut)}.undo-t button{border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.pill.fresh{background:rgba(255,61,113,.85);color:#fff;border-color:transparent;animation:pfr 2s ease-in-out infinite}@keyframes pfr{50%{box-shadow:0 0 0 6px rgba(255,61,113,.18)}}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -1037,7 +1038,7 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  <div class="sx" key=${s.id} style=${{transform:tf,transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}>
   <div class="sx-bg" style=${artBg(s,'w780')}></div>
   <div class="sx-st l" style=${{opacity:Math.min(1,Math.max(0,-dx/105))+(out<0?1:0)}}>ข้าม ⏭</div><div class="sx-st r" style=${{opacity:Math.min(1,Math.max(0,dx/105))+(out>0?1:0)}}>+1 ตอน ✓</div>
-  <div class="sx-in"><span class="pill">✦ ภารกิจคืนนี้</span>
+  <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':'✦ ภารกิจคืนนี้'}</span>
    <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
    <h2 onClick=${()=>OPEN(s.id)} style="cursor:pointer">${s.title}</h2>
    <div class="sx-sub">ดูอีก <b>${cur.n-cur.t}</b> ตอน · ~${fmt((cur.n-cur.t)*(s.dur||45))} · เหลือ ${left(s)} ตอนจบเรื่อง</div>
@@ -1052,8 +1053,10 @@ function Rail({t,sub,items,act}){if(!items.length)return null;return html`<div c
 function Tile({s,badge,onClick,big}){const p=Math.min(100,s.watched/Math.max(1,s.total)*100);return html`<button class=${'tile'+(big?' big':'')} key=${s.id} onClick=${onClick}><div class="tile-p" style=${{backgroundImage:grad(s)}}>${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:html`<span class="tile-i">${ini(s.title)}</span>`}${badge?html`<span class="tile-b">${badge}</span>`:null}<div class="tile-bar"><i style=${{width:p+'%'}}></i></div></div><b>${s.title}</b></button>`}
 function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
- let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id);
- if(ms&&elig(ms))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms)};
+ let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
+ const fr=rk.filter(r=>isFr(r.s)&&!skip.includes(r.s.id)).sort((a,b)=>b.s.rating-a.s.rating||b.s.ra-a.s.ra)[0];
+ if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),fresh:isFr(ms)};
+ else if(fr)cur={...fr,n:bl(fr.s),t:0,fresh:true,why:['🔴 ตอนใหม่เพิ่งออกวันนี้ ดูก่อนโดนสปอยล์',...(fr.why||[])]};
  else{const av=rk.filter(r=>!skip.includes(r.s.id)),top=Math.max(0,...rk.map(r=>r.s.rating)),rc=st.hist.filter(h=>h.mission).slice(0,W.iv-1),
   ix=pickBy(av,st.hist,shows),c=ix||av[0]||rk[0];
   if(c)cur={...c,n:autoN(c.s),t:0,why:['🎚 ตามสัดส่วนภารกิจ ('+(c.s.rating>=5?'5 ดาว':c.s.rating>=4?'4 ดาว':'3 ดาวหรือต่ำกว่า')+')',...c.why]}}
