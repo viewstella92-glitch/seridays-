@@ -956,8 +956,9 @@ async function loadMovies(tab){const LK='seridays-mv2-'+tab+'-'+T;try{const c=JS
  const q={region:'TH',with_release_type:'2|3',sort_by:'popularity.desc',include_adult:'false',...MVQ()[tab]};
  const L=await Promise.all([1,2].map(pg=>TMDB('/discover/movie',{...q,page:String(pg)}).then(r=>r.results||[]).catch(()=>[])));
  const seen=new Set(),base=[].concat(...L).filter(x=>x.poster_path&&!seen.has(x.id)&&seen.add(x.id)).slice(0,22).map(x=>({...exMap(x,'movie'),mvt:tab}));
- await Promise.all(base.map(r=>TMDB('/'+r.id,{append_to_response:'release_dates'}).then(d=>{const th=((d.release_dates&&d.release_dates.results)||[]).find(z=>z.iso_3166_1==='TH'),ds=(th?th.release_dates:[]).filter(z=>z.type===3||z.type===2).map(z=>[z.type===3?0:1,String(z.release_date||'').slice(0,10)]).filter(z=>z[1]).sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1]));if(ds.length)r.fad=ds[0][1]}).catch(()=>{})));
- const out=base.filter(r=>tab==='soon'?r.fad>T:r.fad<=T).slice(0,18).map(r=>({...r,bdg:tab==='now'?(dd(T,r.fad)<=0?'เข้าฉายวันนี้':'ฉายมา '+dd(T,r.fad)+' วัน'):tab==='out'?'ออกโรงแล้ว':''}));
+ const WN=MVQ()[tab],g0=WN['release_date.gte'],l0=WN['release_date.lte'];
+ await Promise.all(base.map(r=>TMDB('/'+r.id,{append_to_response:'release_dates'}).then(d=>{const th=((d.release_dates&&d.release_dates.results)||[]).find(z=>z.iso_3166_1==='TH'),ds=(th?th.release_dates:[]).filter(z=>z.type===3||z.type===2).map(z=>String(z.release_date||'').slice(0,10)).filter(Boolean).sort(),inw=ds.find(z=>z>=g0&&z<=l0);if(th)r.fad=inw||''}).catch(()=>{})));
+ const out=base.filter(r=>r.fad&&r.fad>=g0&&r.fad<=l0).slice(0,18).map(r=>({...r,bdg:tab==='now'?(dd(T,r.fad)<=0?'เข้าฉายวันนี้':'ฉายมา '+dd(T,r.fad)+' วัน'):tab==='out'?'ออกโรงแล้ว':''}));
  try{localStorage.setItem(LK,JSON.stringify({t:Date.now(),d:out}))}catch(e){}return out}
 function MovieRail({st,onOpen}){const[tab,setTab]=useState('now'),[D,setD]=useState({}),[err,setErr]=useState(''),[rv,setRv]=useState(0);
  useEffect(()=>{if(D[tab])return;let ok=true;setErr('');loadMovies(tab).then(d=>ok&&setD(p=>({...p,[tab]:d}))).catch(()=>ok&&setErr(tab));return()=>{ok=false}},[tab,rv]);
