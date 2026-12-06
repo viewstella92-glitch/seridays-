@@ -446,6 +446,7 @@ const autoSz=s=>{const b=bl(s),L=left(s),dur=s.dur||45;if(b<=0)return{n:1,lab:''
  if(b<L&&b<=n+2)return{n:b,lab:'📡 ดูทันตอนล่าสุด'};
  return{n:Math.max(1,Math.min(b,n)),lab:nm}};
 const autoN=s=>autoSz(s).n;
+const labFor=(s,n)=>{const z=autoSz(s);if(z.n===n&&z.lab)return z.lab;if(n>=left(s)&&left(s)>0)return '🏁 '+(s.released<s.total||s.ns?'จบซีซั่นนี้':'ดูจบเรื่อง');if(n>=bl(s)&&bl(s)<left(s))return '📡 ดูทันตอนล่าสุด';const sh=(s.dur||45)<=30;return n<=(sh?3:2)?'⚡ ภารกิจสั้น':n<=(sh?4:3)?'🎬 ภารกิจปกติ':'🍿 มาราธอน'};
 function score(s){const why=[],stale=s.last?dd(T,s.last):7,w=W;let v=s.rating*4.4*w.r;v+=Math.min(bl(s),10)*.16*w.b;v+=left(s)<=3?w.n:0;v+=Math.min(stale,14)*.06*w.s;if(s.released<s.total&&s.per)v+=4*w.g/5;
  why.push(s.rating>=5?'เป็นเรื่อง 5 ดาวที่คุณชอบมากที่สุด':'คุณให้ '+s.rating+' ดาว');why.push('มี '+bl(s)+' ตอนที่ออกแล้วรอดูอยู่');
  if(s.released<s.total&&s.per)why.push('ยังออกอากาศอยู่ ตอนค้างจะโตต่อ');if(canClose(s))why.unshift('🏁 ปิดเรื่องได้ในภารกิจนี้ (เหลือ '+left(s)+' ตอน)');if(left(s)<=3)why.push('อีก '+left(s)+' ตอนก็ดูจบแล้ว');if(s.last&&stale>=7)why.push('ไม่ได้ดูมา '+stale+' วันแล้ว');return{v,why}}
@@ -1303,7 +1304,7 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  <div class="sx" key=${s.id} style=${{transform:tf,transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}>
   <div class="sx-bg" style=${artBg(s,'w780')}></div>
   <div class="sx-st l" style=${{opacity:Math.min(1,Math.max(0,-dx/105))+(out<0?1:0)}}>ข้าม ⏭</div><div class="sx-st r" style=${{opacity:Math.min(1,Math.max(0,dx/105))+(out>0?1:0)}}>+1 ตอน ✓</div>
-  <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':((SEA[document.documentElement.dataset.sea]||{}).g?SEA[document.documentElement.dataset.sea].e:'✦')+' ภารกิจคืนนี้'}</span>
+  <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':labFor(s,cur.n)}</span>
    <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
    <h2 onClick=${()=>OPEN(s.id)} style="cursor:pointer">${s.title}</h2>
    <div class="sx-sub">ดูอีก <b>${cur.n-cur.t}</b> ตอน · ~${fmt((cur.n-cur.t)*(s.dur||45))} · เหลือ ${left(s)} ตอนจบเรื่อง</div>
@@ -1320,11 +1321,11 @@ function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
  let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
  const fr=rk.filter(r=>isFr(r.s)&&!skip.includes(r.s.id)).sort((a,b)=>b.s.rating-a.s.rating||b.s.ra-a.s.ra)[0];
- if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[(z=>z.n===mission.n&&!mission.t?z.lab:'')(autoSz(ms)),AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)].filter(Boolean),fresh:isFr(ms)};
+ if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)].filter(Boolean),fresh:isFr(ms)};
  else if(fr)cur={...fr,n:bl(fr.s),t:0,fresh:true,why:['🔴 ตอนใหม่เพิ่งออกวันนี้ ดูก่อนโดนสปอยล์']};
  else{const av=rk.filter(r=>!skip.includes(r.s.id)),top=Math.max(0,...rk.map(r=>r.s.rating)),rc=st.hist.filter(h=>h.mission).slice(0,W.iv-1),
   ix=av.length&&av.every(r=>r.s.status==='Planned')?av[0]:pickBy(av,st.hist,shows),c=ix||av[0]||rk[0];
-  if(c){const z=autoSz(c.s);cur={...c,n:z.n,t:0,why:[z.lab,...(c.why||[whyOf(c.s,st.hist)])].filter(Boolean)}}}
+  if(c)cur={...c,n:autoN(c.s),t:0,why:c.why||[whyOf(c.s,st.hist)]}}
  const[tv,tnS]=useState(0);
  useEffect(()=>{const need=shows.filter(x=>x.kind!=='movie'&&['Watching','Planned','Waiting'].includes(x.status)&&!TONE[x.title]&&!toneAsked[x.title]).slice(0,8);if(!need.length)return;need.forEach(x=>{toneAsked[x.title]=1});
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
