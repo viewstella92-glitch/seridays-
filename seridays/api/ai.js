@@ -46,11 +46,34 @@ module.exports = async (req, res) => {
     let b = req.body;
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
     b = b || {};
+    if (b.mode === 'tone') {
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 8).map(x => ({
+        id: String(x.id).slice(0, 40), title: String(x.title || '').slice(0, 90), original: String(x.orig || '').slice(0, 90),
+        genre: String(x.genre || '').slice(0, 70), country: String(x.country || '').slice(0, 4), kind: String(x.kind || '').slice(0, 10) }));
+      if (!items.length) return res.status(200).json({ items: [] });
+      const sys = `You classify the emotional TONE of TV series / anime for a Thai viewer's "mood tonight" picker. For each show, from your own knowledge of the show (use genre only as a hint if you do not know it), give four integer scores 0-3: light = easy, cozy, low-stakes, relaxing to watch; intense = tense, dark, high-stakes, action / thriller / mystery pacing; cry = emotionally heavy, sad or deeply touching, likely to make you cry; fun = comedic, laugh-out-loud. A show can score high on several. Output ONLY JSON: {"items":[{"id":"<id>","tone":{"light":0,"intense":0,"cry":0,"fun":0}}]}`;
+      const t = await chat(req, sys, JSON.stringify({ shows: items }), 900, true);
+      const m = t.match(/\{[\s\S]*\}/);
+      let o = {}; try { o = JSON.parse(m ? m[0] : t) || {}; } catch (e) { o = {}; }
+      const c = v => Math.max(0, Math.min(3, Math.round(Number(v) || 0)));
+      const out = (Array.isArray(o.items) ? o.items : []).filter(x => x && items.some(i => i.id === String(x.id)) && x.tone)
+        .map(x => ({ id: String(x.id), tone: { light: c(x.tone.light), intense: c(x.tone.intense), cry: c(x.tone.cry), fun: c(x.tone.fun) } }));
+      return res.status(200).json({ items: out });
+    }
+    if (b.mode === 'week') {
+      const top = cut(b.top, 3);
+      const sys = `You write a tiny weekly recap line for a Thai viewer's personal series tracker. Write 1-2 short, warm, natural casual Thai sentences (max 120 characters in total) about the last 7 days, using only the numbers given: episodes watched this week (eps), episodes the week before (prev), minutes watched (mins) and the most-watched shows (top). Mention one specific show if present and compare with last week in a friendly way. No emojis except at most one, never mention AI. Output ONLY JSON: {"text":"..."}`;
+      const t = await chat(req, sys, JSON.stringify({ eps: Number(b.eps) || 0, prev: Number(b.prev) || 0, mins: Number(b.mins) || 0, top }), 300, true);
+      const m = t.match(/\{[\s\S]*\}/);
+      let o = {}; try { o = JSON.parse(m ? m[0] : t) || {}; } catch (e) { o = {}; }
+      return res.status(200).json(o.text ? { text: String(o.text).slice(0, 160) } : {});
+    }
     if (b.mode === 'pick') {
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, 5).map(x => ({
         id: String(x.id).slice(0, 40), title: String(x.title || '').slice(0, 80), genre: String(x.genre || '').slice(0, 60),
         country: String(x.country || '').slice(0, 4), rating: Number(x.rating) || 0, backlog: Number(x.backlog) || 0,
-        left: Number(x.left) || 0, days_since_watched: x.days_since_watched == null ? null : Number(x.days_since_watched), score: Number(x.score) || 0 }));
+        left: Number(x.left) || 0, days_since_watched: x.days_since_watched == null ? null : Number(x.days_since_watched), score: Number(x.score) || 0,
+        tone: x.tone && typeof x.tone === 'object' ? x.tone : null }));
       if (items.length < 2) return res.status(200).json({});
       const sys = `You help a Thai viewer decide which ONE show to watch tonight, choosing from a short list that a scoring system already ranked as nearly tied. Consider: variety versus the recent picks (avoid a similar tone, genre or country right after), the stated mood, the time available (minutes_available, null = unlimited), weekday vs weekend and the hour of day, how long since each show was watched, and the viewer's star rating (higher = loves it more). Output ONLY JSON: {"id":"<one of the candidate ids>","why":"<one short natural casual Thai sentence, max 70 characters, saying why this one fits tonight>"}. Never mention AI or scores.`;
       const usr = JSON.stringify({ candidates: items, recent_missions: cut(b.recent, 3), mood: String(b.mood || '').slice(0, 20) || null,
