@@ -410,18 +410,22 @@ const DEF={r:5,b:5,n:5,s:5,iv:4,th:6,q5:5,q4:3,q3:2,g:5,pc:0,pb:'two'};
 const grp=r=>r>=5?5:r>=4?4:3;
 const canClose=s=>left(s)>0&&bl(s)>=left(s)&&autoN(s)>=left(s);
 function pickBy(av,hist,shows){if(TB){const f=av.filter(r=>(r.s.dur||45)<=TB);if(f.length)av=f}
- const recent=hist.filter(h=>h.mission).slice(0,3),cl=av.filter(r=>canClose(r.s));
+ const recent=hist.filter(h=>h.mission).slice(0,3),cl=av.filter(r=>canClose(r.s)&&r.s.id!==(recent[0]&&recent[0].sid));
  const did=recent.some(h=>{const x=shows.find(y=>y.id===h.sid);return x&&x.total>0&&x.watched>=x.total});
  if(cl.length&&!did&&recent.length>=2)return cl.slice().sort((a,b)=>b.s.rating-a.s.rating||left(a.s)-left(b.s)||b.v-a.v)[0];
  const q={5:W.q5,4:W.q4,3:W.q3},have=[5,4,3].filter(g=>q[g]>0&&av.some(r=>grp(r.s.rating)===g));if(!have.length)return null;
  const cnt={5:0,4:0,3:0};hist.filter(h=>h.mission).slice(0,10).forEach(h=>{const s=shows.find(x=>x.id===h.sid);if(s)cnt[grp(s.rating)]++});
- let best=have[0],bs=-1;have.forEach(g=>{const v=q[g]/(cnt[g]+1);if(v>bs){bs=v;best=g}});
- const cand=av.filter(r=>grp(r.s.rating)===best),cc=cand.find(r=>canClose(r.s));if(cc)return cc;
- const sk=skm(),mi=hist.filter(h=>h.mission),pen=r=>{let p=0;const i=mi.findIndex(h=>h.sid===r.s.id);if(i===0)p+=5;else if(i===1)p+=2.5;const x=sk[r.s.id];if(x)p+=Math.max(0,x.n*3-dd(T,x.d)*.8);return p},
-  adj=cand.map(r=>({r,a:r.v-pen(r)})).sort((a,b)=>b.a-a.a),top=adj.slice(0,3),mx=top[0].a,wt=top.map(x=>Math.exp((x.a-mx)/2.5)),sum=wt.reduce((a,b)=>a+b,0);
+ const mi=hist.filter(h=>h.mission),lastId=mi[0]&&mi[0].sid,grpOrder=have.slice().sort((a,b)=>q[b]/(cnt[b]+1)-q[a]/(cnt[a]+1));
+ let best=grpOrder[0],cand=null,all0=null;
+ for(const g of grpOrder){const all=av.filter(r=>grp(r.s.rating)===g),ok=all.filter(r=>r.s.id!==lastId);if(ok.length){best=g;cand=ok;all0=all[0];break}}
+ if(!cand){cand=av.filter(r=>grp(r.s.rating)===best);all0=cand[0]}
+ const cc=cand.find(r=>canClose(r.s));if(cc)return cc;
+ const sk=skm(),cm={};mi.slice(0,10).forEach(h=>{cm[h.sid]=(cm[h.sid]||0)+1});
+ const pen=r=>{let p=0;const i=mi.findIndex(h=>h.sid===r.s.id);if(i===0)p+=5;else if(i===1)p+=12;else if(i===2)p+=6;p+=(cm[r.s.id]||0)*3;const x=sk[r.s.id];if(x)p+=Math.max(0,x.n*3-dd(T,x.d)*.8);return p},
+  adj=cand.map(r=>({r,a:r.v-pen(r)})).sort((a,b)=>b.a-a.a),top=adj.slice(0,4),mx=top[0].a,wt=top.map(x=>Math.exp((x.a-mx)/4)),sum=wt.reduce((a,b)=>a+b,0);
  let h=0;const key=T+'|'+mi.length+'|'+cand.map(r=>r.s.id).join(',');for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
  let u=((h%10007)/10007)*sum,ch=top[0];for(let i=0;i<top.length;i++){u-=wt[i];if(u<=0){ch=top[i];break}}
- const note=ch.r!==cand[0]?'🔀 สลับเรื่องให้ไม่ซ้ำกับภารกิจล่าสุด':null;
+ const note=ch.r!==all0?'🔀 สลับเรื่องให้ไม่ซ้ำกับภารกิจล่าสุด':null;
  return note?{...ch.r,why:[note,...(ch.r.why||[])]}:ch.r}let W=DEF,TB=0;
 let SKM={};const skm=()=>SKM,bumpSk=(m,id)=>{m=m||{};const x=m[id]||{n:0};return{...m,[id]:{n:Math.min(6,x.n+1),d:T}}};
 let AT=Number((()=>{try{return localStorage.getItem('seridays-at')}catch(e){return 0}})()||0);const setAT=v=>{AT=Number(v)||0;try{localStorage.setItem('seridays-at',String(AT))}catch(e){}},touch=()=>setAT(Date.now());
