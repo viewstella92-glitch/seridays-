@@ -72,10 +72,10 @@ module.exports = async (req, res) => {
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, 5).map(x => ({
         id: String(x.id).slice(0, 40), title: String(x.title || '').slice(0, 80), genre: String(x.genre || '').slice(0, 60),
         country: String(x.country || '').slice(0, 4), rating: Number(x.rating) || 0, backlog: Number(x.backlog) || 0,
-        left: Number(x.left) || 0, days_since_watched: x.days_since_watched == null ? null : Number(x.days_since_watched), score: Number(x.score) || 0,
+        minutes_per_ep: Number(x.minutes_per_ep) || null, days_since_watched: x.days_since_watched == null ? null : Number(x.days_since_watched),
         tone: x.tone && typeof x.tone === 'object' ? x.tone : null }));
       if (items.length < 2) return res.status(200).json({});
-      const sys = `You help a Thai viewer decide which ONE show to watch tonight, choosing from a short list that a scoring system already ranked as nearly tied. Consider: variety versus the recent picks (avoid a similar tone, genre or country right after), the stated mood, the time available (minutes_available, null = unlimited), weekday vs weekend and the hour of day, how long since each show was watched, and the viewer's star rating (higher = loves it more). Output ONLY JSON: {"id":"<one of the candidate ids>","why":"<one short natural casual Thai sentence, max 70 characters, saying why this one fits tonight>"}. Never mention AI or scores.`;
+      const sys = `You help a Thai viewer decide which ONE show to watch tonight, choosing from 2-3 shows of the SAME star rating (the viewer's own 'how much I want to watch it'), listed longest-waiting first. Pick the one that fits tonight best. Consider: variety versus the recent picks (avoid a similar tone, genre or country right after), the stated mood, the time available (minutes_available, null = unlimited), weekday vs weekend and the hour of day, how long each show has been waiting (prefer the longest-waiting one unless another clearly fits tonight better). Output ONLY JSON: {"id":"<one of the candidate ids>","why":"<one short natural casual Thai sentence, max 70 characters, saying why this one fits tonight>"}. Never mention AI, scores or stars.`;
       const usr = JSON.stringify({ candidates: items, recent_missions: cut(b.recent, 3), mood: String(b.mood || '').slice(0, 20) || null,
         minutes_available: Number(b.tb) || null, day: b.wk ? 'weekend' : 'weekday', local_hour: Number(b.hr) });
       const t = await chat(req, sys, usr, 400, true);

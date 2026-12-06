@@ -415,32 +415,21 @@ const MMD=[['light','🌤 เบาๆ'],['intense','🔥 เข้มข้น'
 const MW={light:{comedy:8,romance:6,slice:8,fantasy:2,thriller:-8,crime:-8,horror:-10,war:-8},intense:{thriller:9,crime:8,mystery:8,action:8,horror:6,war:5,fantasy:3,slice:-6,comedy:-4},cry:{drama:9,romance:6,hist:3,slice:3,comedy:-5,action:-3},fun:{comedy:12,romance:3,slice:3,horror:-6,war:-6,thriller:-5}};
 const moodAdj=s=>{if(!MD||!MW[MD])return 0;const tn=TONE[s.title];if(tn&&typeof tn[MD]==='number'){let a=(tn[MD]-1.5)*8;if(MD==='light'&&tn.intense>=3)a-=4;return Math.max(-14,Math.min(14,a))}const w=MW[MD];let a=0;gset(s).forEach(k=>{a+=w[k]||0});return Math.max(-14,Math.min(14,a))};
 const isWk=d=>{const w=new Date(d+'T00:00:00').getDay();return w===0||w===6};
+const idleD=(s,hist)=>{const h=hist.find(x=>x.mission&&x.sid===s.id),a=h&&h.date?dd(T,h.date):99,b=s.last?dd(T,s.last):99;return Math.max(0,Math.min(a,b,99))};
+const whyOf=(s,hist)=>{const d=idleD(s,hist);return '★'+(s.rating||0)+(d>=99?' • ยังไม่เคยขึ้นภารกิจ':d>=1?' • ไม่ได้ดูมา '+d+' วัน':'')};
 function pickBy(av,hist,shows,noai){if(!noai)AMB=null;if(TB){const f=av.filter(r=>(r.s.dur||45)<=TB);if(f.length)av=f}
- const recent=hist.filter(h=>h.mission).slice(0,3),cl=av.filter(r=>canClose(r.s)&&r.s.id!==(recent[0]&&recent[0].sid));
- const did=recent.some(h=>{const x=shows.find(y=>y.id===h.sid);return x&&x.total>0&&x.watched>=x.total});
- if(cl.length&&!did&&recent.length>=2)return cl.slice().sort((a,b)=>b.s.rating-a.s.rating||left(a.s)-left(b.s)||b.v-a.v)[0];
- const q={5:W.q5,4:W.q4,3:W.q3},have=[5,4,3].filter(g=>q[g]>0&&av.some(r=>grp(r.s.rating)===g));if(!have.length)return null;
- const cnt={5:0,4:0,3:0};hist.filter(h=>h.mission).slice(0,10).forEach(h=>{const s=shows.find(x=>x.id===h.sid);if(s)cnt[grp(s.rating)]++});
- const mi=hist.filter(h=>h.mission),lastId=mi[0]&&mi[0].sid,grpOrder=have.slice().sort((a,b)=>q[b]/(cnt[b]+1)-q[a]/(cnt[a]+1));
- const lastM={};mi.forEach(h=>{if(!lastM[h.sid])lastM[h.sid]=h.date});
- const age=s=>{const a=lastM[s.id]?dd(T,lastM[s.id]):99,b=s.last?dd(T,s.last):99;return Math.max(0,Math.min(a,b,60))};
- if(!noai&&!MD&&mi.length%4===3){const od=av.filter(r=>r.s.id!==lastId&&age(r.s)>=10).sort((a,b)=>(age(b.s)+b.s.rating*2)-(age(a.s)+a.s.rating*2));if(od.length){const o=od[0];return{...o,why:['⏳ ไม่ได้ดูมา '+age(o.s)+' วันแล้ว ถึงเวลากลับมาดู',...(o.why||[])]}}}
- let best=grpOrder[0],cand=null,all0=null;
- for(const g of grpOrder){const all=av.filter(r=>grp(r.s.rating)===g),ok=all.filter(r=>r.s.id!==lastId);if(ok.length){best=g;cand=ok;all0=all[0];break}}
- if(!cand){cand=av.filter(r=>grp(r.s.rating)===best);all0=cand[0]}
- const cc=cand.find(r=>canClose(r.s));if(cc)return cc;
- const sk=skm(),cm={};mi.slice(0,10).forEach(h=>{cm[h.sid]=(cm[h.sid]||0)+1});
- const sameD=hist.filter(h=>h.date&&dd(T,h.date)>=0&&dd(T,h.date)<=60&&isWk(h.date)===isWk(T)),gc={};let gt=0;sameD.forEach(h=>{const x=shows.find(y=>y.id===h.sid);if(x)gset(x).forEach(k=>{gc[k]=(gc[k]||0)+(h.n||1);gt+=(h.n||1)})});
- const lm=mi.slice(0,2).map(h=>shows.find(x=>x.id===h.sid)).filter(Boolean);
- const extra=s=>{let a=moodAdj(s);const g=gset(s);let vr=0;lm.forEach(m=>{if(m.id===s.id)return;if(s.country&&s.country===m.country)vr-=3;const mg=gset(m);vr-=Math.min(2,g.filter(k=>mg.includes(k)).length)});a+=Math.max(-8,vr);a+=Math.min(18,Math.max(0,age(s)-5));if(sameD.length>=8&&gt>0&&g.length)a+=Math.min(4,12*g.reduce((t,k)=>t+(gc[k]||0),0)/(gt*g.length));return a};
- const pen=r=>{let p=0;const i=mi.findIndex(h=>h.sid===r.s.id);if(i===0)p+=5;else if(i===1)p+=12;else if(i===2)p+=6;p+=(cm[r.s.id]||0)*3;const x=sk[r.s.id];if(x)p+=Math.max(0,x.n*3-dd(T,x.d)*.8);return p},
-  adj=cand.map(r=>({r,a:r.v-pen(r)+extra(r.s)})).sort((a,b)=>b.a-a.a),top=adj.slice(0,6),mx=top[0].a,wt=top.map(x=>Math.exp((x.a-mx)/4)),sum=wt.reduce((a,b)=>a+b,0);
- let h=0;const key=T+'|'+mi.length+'|'+cand.map(r=>r.s.id).join(',')+'|'+MD+'|'+TB;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
- let u=((h%10007)/10007)*sum,ch=top[0];for(let i=0;i<top.length;i++){u-=wt[i];if(u<=0){ch=top[i];break}}
- if(!noai&&top.length>=2&&top[0].a-top[1].a<7){AMB={key,c:top.slice(0,4).map(x=>x.r.s.id),items:top.slice(0,4).map(x=>({id:String(x.r.s.id),title:x.r.s.title,genre:x.r.s.genre||'',country:x.r.s.country||'',rating:x.r.s.rating,backlog:bl(x.r.s),left:left(x.r.s),days_since_watched:x.r.s.last?Math.max(0,dd(T,x.r.s.last)):null,tone:TONE[x.r.s.title]||null,score:Math.round(x.a)})),recent:mi.slice(0,3).map(h=>{const x=shows.find(y=>y.id===h.sid);return x?x.title+(x.genre?' ('+x.genre+')':''):''}).filter(Boolean)};
+ if(!av.length)return null;const mi=hist.filter(h=>h.mission),lastId=mi[0]&&mi[0].sid;
+ if(MD){const f=av.filter(r=>moodAdj(r.s)>0);if(f.length)av=f}
+ const nl=av.filter(r=>r.s.id!==lastId),pool=nl.length?nl:av;
+ const q={5:W.q5||0,4:W.q4||0,3:W.q3||0},have=[5,4,3].filter(g=>q[g]>0&&pool.some(r=>grp(r.s.rating)===g)),gs=have.length?have:[5,4,3].filter(g=>pool.some(r=>grp(r.s.rating)===g));
+ let h=0;const key0=T+'|'+mi.length+'|'+pool.map(r=>r.s.id).join(',')+'|'+MD+'|'+TB;for(let i=0;i<key0.length;i++)h=(h*31+key0.charCodeAt(i))>>>0;
+ const tw=gs.reduce((t,g)=>t+(q[g]||1),0);let u=((h%10007)/10007)*tw,g0=gs[0];for(const g of gs){u-=(q[g]||1);if(u<=0){g0=g;break}}
+ const top=pool.filter(r=>grp(r.s.rating)===g0).map(r=>({r,d:idleD(r.s,hist)})).sort((x,y)=>y.d-x.d||y.r.s.rating-x.r.s.rating).slice(0,3);
+ let ch=top[0];const key=key0+'|'+g0;
+ if(!noai&&top.length>=2){AMB={key,c:top.map(x=>x.r.s.id),items:top.map(x=>({id:String(x.r.s.id),title:x.r.s.title,genre:x.r.s.genre||'',country:x.r.s.country||'',rating:x.r.s.rating,backlog:bl(x.r.s),minutes_per_ep:x.r.s.dur||null,days_since_watched:x.d>=99?null:x.d,tone:TONE[x.r.s.title]||null})),recent:mi.slice(0,3).map(h=>{const x=shows.find(y=>y.id===h.sid);return x?x.title+(x.genre?' ('+x.genre+')':''):''}).filter(Boolean)};
   if(AIPK.key===key){const o=top.find(x=>x.r.s.id===AIPK.id);if(o)ch=o}}
- const note=ch.r!==all0?'🔀 สลับเรื่องให้ไม่ซ้ำกับภารกิจล่าสุด':null,w0=(AMB&&AIPK.key===key&&AIPK.id===ch.r.s.id&&AIPK.why)||note;
- return w0?{...ch.r,why:[w0,...(ch.r.why||[])]}:ch.r}let W=DEF,TB=0,MD='',AMB=null,toneAsked={},TONE=(()=>{try{return JSON.parse(localStorage.getItem('seridays-tone')||'null')||{}}catch(e){return{}}})(),AIPK=(()=>{try{return JSON.parse(localStorage.getItem('seridays-aipk')||'null')||{}}catch(e){return{}}})();
+ const ai=AMB&&AIPK.key===key&&AIPK.id===ch.r.s.id&&AIPK.why;
+ return{...ch.r,why:[ai||whyOf(ch.r.s,hist)]}}let W=DEF,TB=0,MD='',AMB=null,toneAsked={},TONE=(()=>{try{return JSON.parse(localStorage.getItem('seridays-tone')||'null')||{}}catch(e){return{}}})(),AIPK=(()=>{try{return JSON.parse(localStorage.getItem('seridays-aipk')||'null')||{}}catch(e){return{}}})();
 let SKM={};const skm=()=>SKM,bumpSk=(m,id)=>{m=m||{};const x=m[id]||{n:0};return{...m,[id]:{n:Math.min(6,x.n+1),d:T}}};
 let AT=Number((()=>{try{return localStorage.getItem('seridays-at')}catch(e){return 0}})()||0);const setAT=v=>{AT=Number(v)||0;try{localStorage.setItem('seridays-at',String(AT))}catch(e){}},touch=()=>setAT(Date.now());
 const SYNC={sy:{},cloud:''};
@@ -1315,11 +1304,11 @@ function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
  let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
  const fr=rk.filter(r=>isFr(r.s)&&!skip.includes(r.s.id)).sort((a,b)=>b.s.rating-a.s.rating||b.s.ra-a.s.ra)[0];
- if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:(AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?[AIPK.why]:[]).concat(score(ms).why),fresh:isFr(ms)};
- else if(fr)cur={...fr,n:bl(fr.s),t:0,fresh:true,why:['🔴 ตอนใหม่เพิ่งออกวันนี้ ดูก่อนโดนสปอยล์',...(fr.why||[])]};
+ if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)],fresh:isFr(ms)};
+ else if(fr)cur={...fr,n:bl(fr.s),t:0,fresh:true,why:['🔴 ตอนใหม่เพิ่งออกวันนี้ ดูก่อนโดนสปอยล์']};
  else{const av=rk.filter(r=>!skip.includes(r.s.id)),top=Math.max(0,...rk.map(r=>r.s.rating)),rc=st.hist.filter(h=>h.mission).slice(0,W.iv-1),
   ix=av.length&&av.every(r=>r.s.status==='Planned')?av[0]:pickBy(av,st.hist,shows),c=ix||av[0]||rk[0];
-  if(c)cur={...c,n:autoN(c.s),t:0,why:['🎚 ตามสัดส่วนภารกิจ ('+(c.s.rating>=5?'5 ดาว':c.s.rating>=4?'4 ดาว':'3 ดาวหรือต่ำกว่า')+')',...c.why]}}
+  if(c)cur={...c,n:autoN(c.s),t:0,why:c.why||[whyOf(c.s,st.hist)]}}
  const[tv,tnS]=useState(0);
  useEffect(()=>{const need=shows.filter(x=>x.kind!=='movie'&&['Watching','Planned','Waiting'].includes(x.status)&&!TONE[x.title]&&!toneAsked[x.title]).slice(0,8);if(!need.length)return;need.forEach(x=>{toneAsked[x.title]=1});
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
