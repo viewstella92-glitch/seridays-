@@ -46,6 +46,21 @@ module.exports = async (req, res) => {
     let b = req.body;
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
     b = b || {};
+    if (b.mode === 'pick') {
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 5).map(x => ({
+        id: String(x.id).slice(0, 40), title: String(x.title || '').slice(0, 80), genre: String(x.genre || '').slice(0, 60),
+        country: String(x.country || '').slice(0, 4), rating: Number(x.rating) || 0, backlog: Number(x.backlog) || 0,
+        left: Number(x.left) || 0, days_since_watched: x.days_since_watched == null ? null : Number(x.days_since_watched), score: Number(x.score) || 0 }));
+      if (items.length < 2) return res.status(200).json({});
+      const sys = `You help a Thai viewer decide which ONE show to watch tonight, choosing from a short list that a scoring system already ranked as nearly tied. Consider: variety versus the recent picks (avoid a similar tone, genre or country right after), the stated mood, the time available (minutes_available, null = unlimited), weekday vs weekend and the hour of day, how long since each show was watched, and the viewer's star rating (higher = loves it more). Output ONLY JSON: {"id":"<one of the candidate ids>","why":"<one short natural casual Thai sentence, max 70 characters, saying why this one fits tonight>"}. Never mention AI or scores.`;
+      const usr = JSON.stringify({ candidates: items, recent_missions: cut(b.recent, 3), mood: String(b.mood || '').slice(0, 20) || null,
+        minutes_available: Number(b.tb) || null, day: b.wk ? 'weekend' : 'weekday', local_hour: Number(b.hr) });
+      const t = await chat(req, sys, usr, 400, true);
+      const m = t.match(/\{[\s\S]*\}/);
+      let o = {}; try { o = JSON.parse(m ? m[0] : t) || {}; } catch (e) { o = {}; }
+      const id = items.find(x => x.id === String(o.id));
+      return res.status(200).json(id ? { id: id.id, why: String(o.why || '').slice(0, 100) } : {});
+    }
     const lib = (Array.isArray(b.lib) ? b.lib : []).slice(0, 120).map(x => String(x).slice(0, 90));
     const n = Math.min(Math.max(Number(b.n) || 10, 3), 15);
     const today = new Date().toISOString().slice(0, 10);
