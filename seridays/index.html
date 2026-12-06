@@ -422,6 +422,9 @@ function pickBy(av,hist,shows,noai){if(!noai)AMB=null;if(TB){const f=av.filter(r
  const q={5:W.q5,4:W.q4,3:W.q3},have=[5,4,3].filter(g=>q[g]>0&&av.some(r=>grp(r.s.rating)===g));if(!have.length)return null;
  const cnt={5:0,4:0,3:0};hist.filter(h=>h.mission).slice(0,10).forEach(h=>{const s=shows.find(x=>x.id===h.sid);if(s)cnt[grp(s.rating)]++});
  const mi=hist.filter(h=>h.mission),lastId=mi[0]&&mi[0].sid,grpOrder=have.slice().sort((a,b)=>q[b]/(cnt[b]+1)-q[a]/(cnt[a]+1));
+ const lastM={};mi.forEach(h=>{if(!lastM[h.sid])lastM[h.sid]=h.date});
+ const age=s=>{const a=lastM[s.id]?dd(T,lastM[s.id]):99,b=s.last?dd(T,s.last):99;return Math.max(0,Math.min(a,b,60))};
+ if(!noai&&!MD&&mi.length%4===3){const od=av.filter(r=>r.s.id!==lastId&&age(r.s)>=10).sort((a,b)=>(age(b.s)+b.s.rating*2)-(age(a.s)+a.s.rating*2));if(od.length){const o=od[0];return{...o,why:['⏳ ไม่ได้ดูมา '+age(o.s)+' วันแล้ว ถึงเวลากลับมาดู',...(o.why||[])]}}}
  let best=grpOrder[0],cand=null,all0=null;
  for(const g of grpOrder){const all=av.filter(r=>grp(r.s.rating)===g),ok=all.filter(r=>r.s.id!==lastId);if(ok.length){best=g;cand=ok;all0=all[0];break}}
  if(!cand){cand=av.filter(r=>grp(r.s.rating)===best);all0=cand[0]}
@@ -429,12 +432,12 @@ function pickBy(av,hist,shows,noai){if(!noai)AMB=null;if(TB){const f=av.filter(r
  const sk=skm(),cm={};mi.slice(0,10).forEach(h=>{cm[h.sid]=(cm[h.sid]||0)+1});
  const sameD=hist.filter(h=>h.date&&dd(T,h.date)>=0&&dd(T,h.date)<=60&&isWk(h.date)===isWk(T)),gc={};let gt=0;sameD.forEach(h=>{const x=shows.find(y=>y.id===h.sid);if(x)gset(x).forEach(k=>{gc[k]=(gc[k]||0)+(h.n||1);gt+=(h.n||1)})});
  const lm=mi.slice(0,2).map(h=>shows.find(x=>x.id===h.sid)).filter(Boolean);
- const extra=s=>{let a=moodAdj(s);const g=gset(s);let vr=0;lm.forEach(m=>{if(m.id===s.id)return;if(s.country&&s.country===m.country)vr-=3;const mg=gset(m);vr-=Math.min(2,g.filter(k=>mg.includes(k)).length)});a+=Math.max(-8,vr);if(sameD.length>=8&&gt>0&&g.length)a+=Math.min(4,12*g.reduce((t,k)=>t+(gc[k]||0),0)/(gt*g.length));return a};
+ const extra=s=>{let a=moodAdj(s);const g=gset(s);let vr=0;lm.forEach(m=>{if(m.id===s.id)return;if(s.country&&s.country===m.country)vr-=3;const mg=gset(m);vr-=Math.min(2,g.filter(k=>mg.includes(k)).length)});a+=Math.max(-8,vr);a+=Math.min(18,Math.max(0,age(s)-5));if(sameD.length>=8&&gt>0&&g.length)a+=Math.min(4,12*g.reduce((t,k)=>t+(gc[k]||0),0)/(gt*g.length));return a};
  const pen=r=>{let p=0;const i=mi.findIndex(h=>h.sid===r.s.id);if(i===0)p+=5;else if(i===1)p+=12;else if(i===2)p+=6;p+=(cm[r.s.id]||0)*3;const x=sk[r.s.id];if(x)p+=Math.max(0,x.n*3-dd(T,x.d)*.8);return p},
-  adj=cand.map(r=>({r,a:r.v-pen(r)+extra(r.s)})).sort((a,b)=>b.a-a.a),top=adj.slice(0,4),mx=top[0].a,wt=top.map(x=>Math.exp((x.a-mx)/4)),sum=wt.reduce((a,b)=>a+b,0);
+  adj=cand.map(r=>({r,a:r.v-pen(r)+extra(r.s)})).sort((a,b)=>b.a-a.a),top=adj.slice(0,6),mx=top[0].a,wt=top.map(x=>Math.exp((x.a-mx)/4)),sum=wt.reduce((a,b)=>a+b,0);
  let h=0;const key=T+'|'+mi.length+'|'+cand.map(r=>r.s.id).join(',')+'|'+MD+'|'+TB;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
  let u=((h%10007)/10007)*sum,ch=top[0];for(let i=0;i<top.length;i++){u-=wt[i];if(u<=0){ch=top[i];break}}
- if(!noai&&top.length>=2&&top[0].a-top[1].a<7){AMB={key,c:top.map(x=>x.r.s.id),items:top.map(x=>({id:String(x.r.s.id),title:x.r.s.title,genre:x.r.s.genre||'',country:x.r.s.country||'',rating:x.r.s.rating,backlog:bl(x.r.s),left:left(x.r.s),days_since_watched:x.r.s.last?Math.max(0,dd(T,x.r.s.last)):null,tone:TONE[x.r.s.title]||null,score:Math.round(x.a)})),recent:mi.slice(0,3).map(h=>{const x=shows.find(y=>y.id===h.sid);return x?x.title+(x.genre?' ('+x.genre+')':''):''}).filter(Boolean)};
+ if(!noai&&top.length>=2&&top[0].a-top[1].a<7){AMB={key,c:top.slice(0,4).map(x=>x.r.s.id),items:top.slice(0,4).map(x=>({id:String(x.r.s.id),title:x.r.s.title,genre:x.r.s.genre||'',country:x.r.s.country||'',rating:x.r.s.rating,backlog:bl(x.r.s),left:left(x.r.s),days_since_watched:x.r.s.last?Math.max(0,dd(T,x.r.s.last)):null,tone:TONE[x.r.s.title]||null,score:Math.round(x.a)})),recent:mi.slice(0,3).map(h=>{const x=shows.find(y=>y.id===h.sid);return x?x.title+(x.genre?' ('+x.genre+')':''):''}).filter(Boolean)};
   if(AIPK.key===key){const o=top.find(x=>x.r.s.id===AIPK.id);if(o)ch=o}}
  const note=ch.r!==all0?'🔀 สลับเรื่องให้ไม่ซ้ำกับภารกิจล่าสุด':null,w0=(AMB&&AIPK.key===key&&AIPK.id===ch.r.s.id&&AIPK.why)||note;
  return w0?{...ch.r,why:[w0,...(ch.r.why||[])]}:ch.r}let W=DEF,TB=0,MD='',AMB=null,toneAsked={},TONE=(()=>{try{return JSON.parse(localStorage.getItem('seridays-tone')||'null')||{}}catch(e){return{}}})(),AIPK=(()=>{try{return JSON.parse(localStorage.getItem('seridays-aipk')||'null')||{}}catch(e){return{}}})();
