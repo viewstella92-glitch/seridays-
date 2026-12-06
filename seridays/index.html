@@ -435,7 +435,17 @@ let AT=Number((()=>{try{return localStorage.getItem('seridays-at')}catch(e){retu
 const SYNC={sy:{},cloud:''};
 const pk=s=>JSON.stringify({shows:s.shows,hist:s.hist,w:s.w,mission:s.mission,skip:s.skip,sd:s.sd,ml:s.ml,at:AT});
 const fmt=m=>m>=60?(m/60).toFixed(1).replace('.0','')+' ชม.':m+' นาที';
-const autoN=s=>{if(TB){const d=s.dur||45;return Math.max(1,Math.min(bl(s),Math.floor(TB/d)||1))}const b=bl(s),dur=s.dur||45,cap=Math.max(1,Math.floor(150/dur));let n=b>=14?4:b>=8?3:2;const gap=s.last?dd(T,s.last):99;if(gap<=2&&b>n)n++;else if(gap>=14)n=Math.min(n,2);if(left(s)<=4)n=left(s);return Math.max(1,Math.min(b,n,left(s)<=4?cap+1:cap))};
+const autoSz=s=>{const b=bl(s),L=left(s),dur=s.dur||45;if(b<=0)return{n:1,lab:''};
+ if(TB){const n=Math.max(1,Math.min(b,Math.floor(TB/dur)||1));return{n,lab:'⏱ พอดี '+TB+' นาที'}}
+ let h=0;const k=T+'|'+s.id+'|'+s.watched;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;
+ const dw=new Date(T+'T00:00:00').getDay(),wt=dw===0||dw===6?[15,40,45]:dw===5?[25,50,25]:[45,50,5],gap=s.last?dd(T,s.last):99;
+ let u=h%100,z=0;for(;z<2;z++){u-=wt[z];if(u<0)break}if(gap>=14&&z===2)z=1;
+ const R=dur<=30?[[2,3],[3,4],[5,8]]:[[1,2],[2,3],[4,6]],[lo,hi]=R[z];let n=lo+((h>>>8)%(hi-lo+1));
+ const nm=['⚡ ภารกิจสั้น','🎬 ภารกิจปกติ','🍿 มาราธอน'+(dw===0||dw===6?'วันหยุด':'')][z];
+ if(L>0&&L<=b&&L<=n+2)return{n:L,lab:'🏁 '+(s.released<s.total||s.ns?'จบซีซั่นนี้':'ดูจบเรื่อง')};
+ if(b<L&&b<=n+2)return{n:b,lab:'📡 ดูทันตอนล่าสุด'};
+ return{n:Math.max(1,Math.min(b,n)),lab:nm}};
+const autoN=s=>autoSz(s).n;
 function score(s){const why=[],stale=s.last?dd(T,s.last):7,w=W;let v=s.rating*4.4*w.r;v+=Math.min(bl(s),10)*.16*w.b;v+=left(s)<=3?w.n:0;v+=Math.min(stale,14)*.06*w.s;if(s.released<s.total&&s.per)v+=4*w.g/5;
  why.push(s.rating>=5?'เป็นเรื่อง 5 ดาวที่คุณชอบมากที่สุด':'คุณให้ '+s.rating+' ดาว');why.push('มี '+bl(s)+' ตอนที่ออกแล้วรอดูอยู่');
  if(s.released<s.total&&s.per)why.push('ยังออกอากาศอยู่ ตอนค้างจะโตต่อ');if(canClose(s))why.unshift('🏁 ปิดเรื่องได้ในภารกิจนี้ (เหลือ '+left(s)+' ตอน)');if(left(s)<=3)why.push('อีก '+left(s)+' ตอนก็ดูจบแล้ว');if(s.last&&stale>=7)why.push('ไม่ได้ดูมา '+stale+' วันแล้ว');return{v,why}}
@@ -1310,11 +1320,11 @@ function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
  let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
  const fr=rk.filter(r=>isFr(r.s)&&!skip.includes(r.s.id)).sort((a,b)=>b.s.rating-a.s.rating||b.s.ra-a.s.ra)[0];
- if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)],fresh:isFr(ms)};
+ if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[(z=>z.n===mission.n&&!mission.t?z.lab:'')(autoSz(ms)),AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)].filter(Boolean),fresh:isFr(ms)};
  else if(fr)cur={...fr,n:bl(fr.s),t:0,fresh:true,why:['🔴 ตอนใหม่เพิ่งออกวันนี้ ดูก่อนโดนสปอยล์']};
  else{const av=rk.filter(r=>!skip.includes(r.s.id)),top=Math.max(0,...rk.map(r=>r.s.rating)),rc=st.hist.filter(h=>h.mission).slice(0,W.iv-1),
   ix=av.length&&av.every(r=>r.s.status==='Planned')?av[0]:pickBy(av,st.hist,shows),c=ix||av[0]||rk[0];
-  if(c)cur={...c,n:autoN(c.s),t:0,why:c.why||[whyOf(c.s,st.hist)]}}
+  if(c){const z=autoSz(c.s);cur={...c,n:z.n,t:0,why:[z.lab,...(c.why||[whyOf(c.s,st.hist)])].filter(Boolean)}}}
  const[tv,tnS]=useState(0);
  useEffect(()=>{const need=shows.filter(x=>x.kind!=='movie'&&['Watching','Planned','Waiting'].includes(x.status)&&!TONE[x.title]&&!toneAsked[x.title]).slice(0,8);if(!need.length)return;need.forEach(x=>{toneAsked[x.title]=1});
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
