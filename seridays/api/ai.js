@@ -75,7 +75,7 @@ Give 3 beats in story order. If you cannot find information about this exact epi
           const m = g.text.match(/\{[\s\S]*\}/); let o = {}; try { o = JSON.parse(m ? m[0] : g.text) || {}; } catch (e) { o = {}; }
           const beats = (Array.isArray(o.beats) ? o.beats : []).slice(0, 3).map(x => ({ t: String(x.t || '').slice(0, 24), b: String(x.b || '').slice(0, 200) })).filter(x => x.b);
           out = { kicker: String(o.kicker || '').slice(0, 20), headline: String(o.headline || '').slice(0, 70), beats, found: !!o.found, src: g.src };
-        } catch (e) { out = {}; }
+        } catch (e) { console.error('hl2', e && e.message); out = { err: String((e && e.message) || e).slice(0, 200) }; }
         res.setHeader('Cache-Control', out.headline ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store');
         return res.status(200).json(out);
       }
