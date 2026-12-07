@@ -1,6 +1,6 @@
 // SeriDays: small TMDB proxy so the API key stays on the server (Vercel env var TMDB_KEY).
-const OK = /^\/(search\/(multi|tv|movie)|tv\/\d+(\/season\/\d+)?|movie\/\d+|trending\/(all|tv|movie)\/(day|week)|discover\/(tv|movie)|watch\/providers\/(tv|movie))$/;
-const PASS = ['query', 'language', 'page', 'include_adult', 'append_to_response', 'include_video_language', 'sort_by', 'with_origin_country', 'with_genres', 'without_genres', 'with_original_language', 'first_air_date.gte', 'first_air_date.lte', 'air_date.gte', 'air_date.lte', 'vote_average.gte', 'primary_release_date.gte', 'vote_count.gte', 'watch_region', 'region', 'with_release_type', 'release_date.gte', 'release_date.lte', 'with_watch_providers', 'with_watch_monetization_types'];
+const OK = /^\/(search\/(multi|tv|movie)|tv\/\d+(\/season\/\d+(\/episode\/\d+\/images)?)?|movie\/\d+|trending\/(all|tv|movie)\/(day|week)|discover\/(tv|movie)|watch\/providers\/(tv|movie))$/;
+const PASS = ['query', 'language', 'page', 'include_adult', 'append_to_response', 'include_video_language', 'sort_by', 'with_origin_country', 'with_genres', 'without_genres', 'with_original_language', 'first_air_date.gte', 'first_air_date.lte', 'air_date.gte', 'air_date.lte', 'vote_average.gte', 'primary_release_date.gte', 'vote_count.gte', 'watch_region', 'region', 'with_release_type', 'release_date.gte', 'release_date.lte', 'with_watch_providers', 'with_watch_monetization_types', 'include_image_language'];
 
 module.exports = async (req, res) => {
   const key = process.env.TMDB_KEY;

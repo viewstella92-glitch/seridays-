@@ -19,6 +19,21 @@ async function gemini(system, user, max, mo, tc) {
   return parts.filter(p => !p.thought).map(p => p.text || '').join('');
 }
 
+async function grounded(system, user) {
+  const m = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
+      tools: [{ google_search: {} }], generationConfig: { temperature: 0.6, maxOutputTokens: 6000, thinkingConfig: { thinkingLevel: 'low' } } })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('gemini ' + r.status));
+  const c = (j.candidates || [])[0] || {}, parts = (c.content || {}).parts || [];
+  const src = (((c.groundingMetadata || {}).groundingChunks) || []).map(x => x.web).filter(Boolean).map(w => ({ t: String(w.title || '').slice(0, 60), u: String(w.uri || '') })).slice(0, 4);
+  return { text: parts.filter(p => !p.thought).map(p => p.text || '').join(''), src };
+}
+
 async function chat(req, system, user, max, fast) {
   if (process.env.GEMINI_API_KEY) return gemini(system, user, max, fast ? 'gemini-flash-lite-latest' : null, { thinkingLevel: 'low' });
   const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
@@ -41,6 +56,29 @@ module.exports = async (req, res) => {
     const ref = String(req.headers.origin || req.headers.referer || '');
     if (req.method === 'POST' && ref && !/seridays[\w-]*\.vercel\.app|localhost/.test(ref)) return res.status(403).json({ error: 'forbidden' });
     if (req.method === 'GET') {
+      const u = new URL(req.url, 'http://x'), q = u.searchParams;
+      if (q.get('hl') === '2') {
+        if (ref && !/seridays[\w-]*\.vercel\.app|localhost|app\.test/.test(ref)) return res.status(403).json({ error: 'forbidden' });
+        const title = String(q.get('title') || '').slice(0, 120), orig = String(q.get('orig') || '').slice(0, 120), sn = Number(q.get('s')) || 1, en = Number(q.get('e')) || 1,
+          date = String(q.get('d') || '').slice(0, 10), ov = String(q.get('ov') || '').slice(0, 1200), ctry = String(q.get('c') || '').slice(0, 4);
+        if (!title) return res.status(400).json({});
+        const sys = `You are a Thai entertainment news writer covering what happened in a specific episode of an Asian drama or anime, for fans who want to know the highlights (spoilers are fine and expected).
+Use Google Search to find recaps, episode reviews, news or fan discussion of EXACTLY this episode (season ${sn}, episode ${en}${date ? ', aired ' + date : ''}). Prefer recap/review sites, fan wikis and news. Ignore other episodes.
+Write in Thai, sharp and concrete like a short news story: name the characters (use the names fans use, Thai transliteration if common, otherwise original/English), say exactly what happened, the twist, and where it leaves off. No vague phrases like "เรื่องราวเข้มข้นขึ้น". No hype without facts.
+Output ONLY JSON:
+{"kicker":"<2-3 word Thai tag e.g. พลิกเกม / ฉากเด็ด / หักมุม / ใจสลาย / ด่วน>","headline":"<punchy Thai headline max 45 chars stating the key event>","beats":[{"t":"<short Thai label e.g. เปิดตอน / จุดพลิก / ฉากเด็ด / ค้างไว้ที่>","b":"<1-2 concrete Thai sentences, max 140 chars>"}],"found":true}
+Give 3 beats in story order. If you cannot find information about this exact episode, use only the provided synopsis, give fewer beats and set "found":false. Never invent events. Never mention AI or searching.`;
+        const usr = JSON.stringify({ show: title, original_title: orig || null, country: ctry || null, season: sn, episode: en, air_date: date || null, synopsis_from_tmdb: ov || null });
+        let out = {};
+        try {
+          const g = process.env.GEMINI_API_KEY ? await grounded(sys, usr) : { text: await chat(req, sys, usr, 1200, false), src: [] };
+          const m = g.text.match(/\{[\s\S]*\}/); let o = {}; try { o = JSON.parse(m ? m[0] : g.text) || {}; } catch (e) { o = {}; }
+          const beats = (Array.isArray(o.beats) ? o.beats : []).slice(0, 3).map(x => ({ t: String(x.t || '').slice(0, 24), b: String(x.b || '').slice(0, 200) })).filter(x => x.b);
+          out = { kicker: String(o.kicker || '').slice(0, 20), headline: String(o.headline || '').slice(0, 70), beats, found: !!o.found, src: g.src };
+        } catch (e) { out = {}; }
+        res.setHeader('Cache-Control', out.headline ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store');
+        return res.status(200).json(out);
+      }
       return res.status(200).json({ ok: true, via: process.env.GEMINI_API_KEY ? 'gemini' : 'gateway' });
     }
     let b = req.body;
