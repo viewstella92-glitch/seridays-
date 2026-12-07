@@ -68,6 +68,16 @@ module.exports = async (req, res) => {
       let o = {}; try { o = JSON.parse(m ? m[0] : t) || {}; } catch (e) { o = {}; }
       return res.status(200).json(o.text ? { text: String(o.text).slice(0, 160) } : {});
     }
+    if (b.mode === 'hl') {
+      const title = String(b.title || '').slice(0, 120), ep = String(b.ep || '').slice(0, 120), ov = String(b.ov || '').slice(0, 1200);
+      if (!ov) return res.status(200).json({});
+      const sys = `You write short Thai news-style story captions for a Thai viewer about ONE TV episode highlight. Input: show title, episode title, synopsis (English or Thai). Output ONLY JSON: {"kicker":"<2-3 word Thai tag, e.g. ด่วน! / พลิกเกม / ฉากเด็ด / เซอร์ไพรส์>","headline":"<one punchy Thai headline, max 40 characters, news style>","body":"<1-2 natural casual Thai sentences, max 120 characters, faithful to the synopsis, no details beyond it>"}. Never invent facts. Never mention AI.`;
+      const usr = JSON.stringify({ show: title, episode: ep, synopsis: ov });
+      const t = await chat(req, sys, usr, 300, true);
+      const m = t.match(/\{[\s\S]*\}/);
+      let o = {}; try { o = JSON.parse(m ? m[0] : t) || {}; } catch (e) { o = {}; }
+      return res.status(200).json({ kicker: String(o.kicker || '').slice(0, 20), headline: String(o.headline || '').slice(0, 60), body: String(o.body || '').slice(0, 160) });
+    }
     if (b.mode === 'pick') {
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, 5).map(x => ({
         id: String(x.id).slice(0, 40), title: String(x.title || '').slice(0, 80), genre: String(x.genre || '').slice(0, 60),

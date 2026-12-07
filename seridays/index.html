@@ -1340,11 +1340,26 @@ function Highlights({st,up}){const[D,setD]=useState({}),[v,setV]=useState(null),
  if(!items.length)return null;
  return html`<div class="rail"><div class="rail-h"><h3>✨ กำลังเด่นตอนนี้</h3><small>ซีรีส์จีน เกาหลี และอนิเมะ • อัปเดตทุก 6 ชม.</small></div><div class="rail-s">${items.map(h=>html`<button key=${h.id} class="tile big" onClick=${()=>setV(h.id)}><div class="tile-p" style=${{backgroundImage:'url("'+h.still+'")'}}>${libOf(h.id)?html`<span class="tile-b">✓ อยู่ในคลัง</span>`:null}</div><b>${h.title}</b><small class="mut">ตอนที่ ${h.num}</small></button>`)}</div>
  ${v&&D[v]?html`<${HlViewer} items=${items} start=${v} lib=${libOf} adding=${adding} onAdd=${add} onClose=${()=>setV(null)}/>`:null}</div>`}
-function HlViewer({items,start,onClose,lib,onAdd,adding}){const[i,setI]=useState(Math.max(0,items.findIndex(x=>x.id===start))),n=items.length,go=d=>{const j=i+d;if(j<0)return;if(j>=n){onClose();return}setI(j)},h=items[i],L=lib(h.id);
- return html`<div class="wr" onClick=${e=>{const r=e.currentTarget.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)}}><div class="wr-bars">${items.map((_,k)=>html`<i key=${k} class=${k<i?'d':k===i?'a':''}></i>`)}</div><button class="spg-x" style="top:calc(28px + env(safe-area-inset-top,0px))" onClick=${e=>{e.stopPropagation();onClose()}}>✕</button>
- <div class="wr-in" key=${i}><div style=${{borderRadius:'22px',overflow:'hidden',boxShadow:'0 18px 40px -18px rgba(0,0,0,.5)',aspectRatio:'16/10',backgroundImage:'url("'+h.still+'")',backgroundSize:'cover',backgroundPosition:'center'}}></div>
-  <div style="margin-top:16px"><small class="mut">${h.title} • ตอนที่ ${h.num}</small><h2 style="font-size:24px;margin:4px 0 8px">${h.t}</h2>${h.ov?html`<p style="font-size:15px;line-height:1.6;margin:0">${h.ov.length>200?h.ov.slice(0,200)+'…':h.ov}</p>`:null}</div>
-  <button class="btn o" style="margin-top:16px" onClick=${e=>{e.stopPropagation();if(L){onClose();OPEN(L.id,e)}else onAdd(h)}}>${L?'เปิดเรื่อง →':(adding===h.id?'กำลังเพิ่ม…':'＋ เพิ่มลงคลัง')}</button></div></div>`}
+function HlViewer({items,start,onClose,lib,onAdd,adding}){const[i,setI]=useState(Math.max(0,items.findIndex(x=>x.id===start))),[full,setFull]=useState(false),[cap,setCap]=useState({}),n=items.length,h=items[i],L=lib(h.id),ck='seridays-hlc2-'+h.id+'-'+h.num;
+ const go=d=>{const j=i+d;if(j<0)return;if(j>=n){onClose();return}setFull(false);setI(j)};
+ useEffect(()=>{if(cap[ck]!==undefined)return;let ok=true;try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c){setCap(p=>({...p,[ck]:c}));return}}catch(e){}
+  if(!h.ov){setCap(p=>({...p,[ck]:{}}));return}
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);
+  fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({mode:'hl',title:h.title,ep:h.t,ov:h.ov})}).then(r=>r.json()).then(j=>{clearTimeout(tm);const o=j&&j.headline?j:{};if(ok){setCap(p=>({...p,[ck]:o}));if(o.headline)try{localStorage.setItem(ck,JSON.stringify(o))}catch(e){}}}).catch(()=>{clearTimeout(tm);ok&&setCap(p=>({...p,[ck]:{}}))});
+  return()=>{ok=false}},[ck]);
+ const c=cap[ck]||{},kick=c.kicker||'🔥 ด่วน',head=c.headline||h.t,body=c.body||(h.ov?h.ov.slice(0,120)+(h.ov.length>120?'…':''):'');
+ return html`<div class="wr" style="background:#0b0d10" onClick=${e=>{if(e.target.closest&&e.target.closest('button'))return;const r=e.currentTarget.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)}}>
+ <div key=${'bg'+i} style=${{position:'absolute',inset:0,backgroundImage:'url("'+h.still+'")',backgroundSize:'cover',backgroundPosition:'center',filter:'saturate(1.15)',animation:'wri .6s ease both'}}></div>
+ <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.88) 100%)"></div>
+ <div class="wr-bars">${items.map((_,k)=>html`<i key=${k} class=${k<i?'d':k===i?'a':''}></i>`)}</div>
+ <button class="spg-x" style="top:calc(28px + env(safe-area-inset-top,0px));z-index:3" onClick=${e=>{e.stopPropagation();onClose()}}>✕</button>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:0 24px calc(28px + env(safe-area-inset-bottom,0px));z-index:2" key=${'tx'+i}>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="background:#ff3b5c;color:#fff;font:800 12px/1 'Noto Sans Thai',sans-serif;padding:6px 10px;border-radius:6px;letter-spacing:.3px;text-transform:uppercase">${kick}</span><small style="color:rgba(255,255,255,.85);font:600 13px 'Noto Sans Thai',sans-serif">${h.title} • ตอนที่ ${h.num}</small></div>
+  <h2 style=${{margin:0,color:'#fff',font:"900 clamp(30px,8vw,40px)/1.08 'Fraunces','Noto Sans Thai',serif",textShadow:'0 4px 24px rgba(0,0,0,.45)',letterSpacing:'-.5px'}}>${head}</h2>
+  ${body?html`<p style=${{margin:'12px 0 0',color:'rgba(255,255,255,.92)',font:"500 15px/1.6 'Noto Sans Thai',sans-serif"}}>${full?(h.ov||body):body}</p>`:null}
+  ${h.ov&&h.ov.length>120?html`<button onClick=${e=>{e.stopPropagation();setFull(!full)}} style="margin-top:8px;background:none;border:0;color:#ffd9c4;font:700 13px 'Noto Sans Thai',sans-serif;padding:4px 0;cursor:pointer">${full?'ย่อ ▴':'อ่านเต็ม ▾'}</button>`:null}
+  <button class="btn" style="margin-top:16px;width:100%" onClick=${e=>{e.stopPropagation();if(L){onClose();OPEN(L.id,e)}else onAdd(h)}}>${L?'ดูรายละเอียดเรื่องนี้ →':(adding===h.id?'กำลังเพิ่ม…':'＋ เพิ่มลงคลังแล้วดูต่อ')}</button>
+ </div></div>`}
 function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
  let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
