@@ -416,11 +416,22 @@ const MW={light:{comedy:8,romance:6,slice:8,fantasy:2,thriller:-8,crime:-8,horro
 const moodAdj=s=>{if(!MD||!MW[MD])return 0;const tn=TONE[s.title];if(tn&&typeof tn[MD]==='number'){let a=(tn[MD]-1.5)*8;if(MD==='light'&&tn.intense>=3)a-=4;return Math.max(-14,Math.min(14,a))}const w=MW[MD];let a=0;gset(s).forEach(k=>{a+=w[k]||0});return Math.max(-14,Math.min(14,a))};
 const isWk=d=>{const w=new Date(d+'T00:00:00').getDay();return w===0||w===6};
 const idleD=(s,hist)=>{const h=hist.find(x=>x.mission&&x.sid===s.id),a=h&&h.date?dd(T,h.date):99,b=s.last?dd(T,s.last):99;return Math.max(0,Math.min(a,b,99))};
+const voiceOf=(s,hist)=>{const dw=new Date(T+'T00:00:00').getDay(),last=(hist||[])[0],gap=last&&last.date?dd(T,last.date):99,idle=idleD(s,hist),tn=TONE[s.title]||{};
+ if(gap>=14)return 'ยินดีต้อนรับกลับ ค้างไว้รอคุณอยู่';
+ if(dw===5)return 'คืนวันศุกร์ เริ่มสุดสัปดาห์กันเลย';
+ if(dw===0||dw===6)return 'วันหยุดแบบนี้ ดูให้จุใจ';
+ if(MD==='light'||(tn.light>=2&&MD!=='intense'))return 'คืนนี้เบา ๆ เข้ากับเรื่องนี้';
+ if(MD==='cry')return 'คืนนี้อยากร้องไห้ เรื่องนี้พาไปได้';
+ if(MD==='fun')return 'คืนนี้อยากหัวเราะ เรื่องนี้ตอบโจทย์';
+ if(idle>=30)return 'ถึงคิวเรื่องที่รอนานแล้ว';
+ if(idle<=2&&s.last)return 'ต่อจากเมื่อวานได้เลย';
+ return 'ถึงคิวเรื่องนี้แล้ว'};
 const whyOf=(s,hist)=>{const d=idleD(s,hist);return '★'+(s.rating||0)+(d>=99?' • ยังไม่เคยขึ้นภารกิจ':d>=1?' • ไม่ได้ดูมา '+d+' วัน':'')};
 function pickBy(av,hist,shows,noai){if(!noai)AMB=null;if(TB){const f=av.filter(r=>(r.s.dur||45)<=TB);if(f.length)av=f}
  if(!av.length)return null;const mi=hist.filter(h=>h.mission),lastId=mi[0]&&mi[0].sid;
  if(MD){const f=av.filter(r=>moodAdj(r.s)>0);if(f.length)av=f}
  const nl=av.filter(r=>r.s.id!==lastId),pool=nl.length?nl:av;
+ if(mi.length%10===9&&!MD){const od=pool.filter(r=>idleD(r.s,hist)>=60).sort((x,y)=>idleD(y.s,hist)-idleD(x.s,hist));if(od.length){const o=od[0],d=idleD(o.s,hist);return{...o,why:['🎲 ลองของเก่า • ไม่ได้ดูมา '+d+' วัน']}}}
  const q={5:W.q5||0,4:W.q4||0,3:W.q3||0},have=[5,4,3].filter(g=>q[g]>0&&pool.some(r=>grp(r.s.rating)===g)),gs=have.length?have:[5,4,3].filter(g=>pool.some(r=>grp(r.s.rating)===g));
  let h=0;const key0=T+'|'+mi.length+'|'+pool.map(r=>r.s.id).join(',')+'|'+MD+'|'+TB;for(let i=0;i<key0.length;i++)h=(h*31+key0.charCodeAt(i))>>>0;
  const tw=gs.reduce((t,g)=>t+(q[g]||1),0);let u=((h%10007)/10007)*tw,g0=gs[0];for(const g of gs){u-=(q[g]||1);if(u<=0){g0=g;break}}
@@ -630,9 +641,10 @@ const normShow=x=>({...mk(x.id||Date.now(),'?',0,0,1,3,1,[],1,''),...x,title:Str
 const PRISTINE=(()=>{try{return localStorage.getItem(KEY)===null&&!Number(localStorage.getItem('seridays-at')||0)}catch(e){return false}})();
 const mxLoad=()=>{try{const x=JSON.parse(localStorage.getItem('seridays-mx'));if(x&&typeof x==='object')return{u:x.u||{},del:x.del||{},hd:x.hd||{},mu:x.mu||0}}catch(e){}return{u:{},del:{},hd:{},mu:0}};
 const docsOf=(st,mx)=>{const D={};st.shows.forEach(x=>{D[sidOf(x.id)]={d:x}});const ch={};st.hist.forEach(h=>{const k='h_'+chunkOf(h.date);(ch[k]=ch[k]||[]).push(h)});Object.keys(ch).forEach(k=>{D[k]={items:ch[k].slice().sort((a,b)=>a.id-b.id)}});
- D.meta={v:2,w:st.w||null,mission:st.mission||null,skip:st.skip||[],sd:st.sd||[],ml:st.ml||{},del:mx.del,hd:mx.hd};return D};
-const payloadOf=(k,r)=>k==='meta'?{v:2,w:r.w||null,mission:r.mission||null,skip:r.skip||[],sd:r.sd||[],ml:r.ml||{},del:r.del||{},hd:r.hd||{}}:k.startsWith('s_')?{d:normShow(r.d||{})}:{items:(r.items||[]).slice().sort((a,b)=>a.id-b.id)};
+ D.meta={v:2,w:st.w||null,mission:st.mission||null,skip:st.skip||[],sd:st.sd||[],ml:st.ml||{},tn:TONE,del:mx.del,hd:mx.hd};return D};
+const payloadOf=(k,r)=>k==='meta'?{v:2,w:r.w||null,mission:r.mission||null,skip:r.skip||[],sd:r.sd||[],ml:r.ml||{},tn:r.tn||{},del:r.del||{},hd:r.hd||{}}:k.startsWith('s_')?{d:normShow(r.d||{})}:{items:(r.items||[]).slice().sort((a,b)=>a.id-b.id)};
 function mergeRemote(st,mx,R){const nmx={u:{...mx.u},del:{...mx.del},hd:{...mx.hd},mu:mx.mu||0};let ch=false;const meta=R.meta;
+ if(meta&&meta.tn&&typeof meta.tn==='object'){let tc=false;Object.entries(meta.tn).forEach(([k,v])=>{if(v&&typeof v==='object'&&!TONE[k]){TONE[k]=v;tc=true}});if(tc){try{localStorage.setItem('seridays-tone',JSON.stringify(TONE))}catch(e){}}}
  if(meta){for(const[k,t]of Object.entries(meta.del||{}))if(!(nmx.del[k]>=t)){nmx.del[k]=t;ch=true}for(const[k,t]of Object.entries(meta.hd||{}))if(!(nmx.hd[k]>=t)){nmx.hd[k]=t;ch=true}}
  const sh=new Map(st.shows.map(x=>[String(x.id),x]));
  Object.keys(R).filter(k=>k.startsWith('s_')).forEach(k=>{const r=R[k],d=normShow(r.d||{}),id=String(d.id),ru=r.u||0,lu=nmx.u[id]||0,dt=nmx.del[id]||0;if(dt>ru)return;const loc=sh.get(id);if(!loc){sh.set(id,d);nmx.u[id]=ru;ch=true}else if(ru>lu&&cj(loc)!==cj(d)){sh.set(id,d);nmx.u[id]=ru;ch=true}else if(ru>lu)nmx.u[id]=ru});
@@ -1315,15 +1327,15 @@ function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
  let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
  const fr=rk.filter(r=>isFr(r.s)&&!skip.includes(r.s.id)).sort((a,b)=>b.s.rating-a.s.rating||b.s.ra-a.s.ra)[0];
- if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)].filter(Boolean),fresh:isFr(ms)};
+ if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[voiceOf(ms,st.hist),AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)].filter(Boolean),fresh:isFr(ms)};
  else if(fr)cur={...fr,n:bl(fr.s),t:0,fresh:true,why:['🔴 ตอนใหม่เพิ่งออกวันนี้ ดูก่อนโดนสปอยล์']};
  else{const av=rk.filter(r=>!skip.includes(r.s.id)),top=Math.max(0,...rk.map(r=>r.s.rating)),rc=st.hist.filter(h=>h.mission).slice(0,W.iv-1),
   ix=av.length&&av.every(r=>r.s.status==='Planned')?av[0]:pickBy(av,st.hist,shows),c=ix||av[0]||rk[0];
-  if(c)cur={...c,n:autoN(c.s),t:0,why:c.why||[whyOf(c.s,st.hist)]}}
+  if(c)cur={...c,n:autoN(c.s),t:0,why:[voiceOf(c.s,st.hist),...(c.why||[whyOf(c.s,st.hist)])]}}
  const[tv,tnS]=useState(0);
  useEffect(()=>{const need=shows.filter(x=>x.kind!=='movie'&&['Watching','Planned','Waiting'].includes(x.status)&&!TONE[x.title]&&!toneAsked[x.title]).slice(0,8);if(!need.length)return;need.forEach(x=>{toneAsked[x.title]=1});
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
-  fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({mode:'tone',items:need.map(x=>({id:String(x.id),title:x.title,orig:x.orig||'',genre:x.genre||'',country:x.country||'',kind:x.kind||'series'}))})}).then(r=>r.json()).then(j=>{clearTimeout(tm);let ch=false;(j&&j.items||[]).forEach(o=>{const x=need.find(y=>String(y.id)===String(o.id));if(x&&o.tone){TONE[x.title]=o.tone;ch=true}});if(ch){try{localStorage.setItem('seridays-tone',JSON.stringify(TONE))}catch(e){}tnS(v=>v+1)}}).catch(()=>clearTimeout(tm))},[shows.length,tv]);
+  fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({mode:'tone',items:need.map(x=>({id:String(x.id),title:x.title,orig:x.orig||'',genre:x.genre||'',country:x.country||'',kind:x.kind||'series'}))})}).then(r=>r.json()).then(j=>{clearTimeout(tm);let ch=false;(j&&j.items||[]).forEach(o=>{const x=need.find(y=>String(y.id)===String(o.id));if(x&&o.tone){TONE[x.title]=o.tone;ch=true}});if(ch){try{localStorage.setItem('seridays-tone',JSON.stringify(TONE))}catch(e){}tnS(v=>v+1);up(p=>({...p,tn:Date.now()}))}}).catch(()=>clearTimeout(tm))},[shows.length,tv]);
  const askedR=useRef({}),[,tkS]=useState(0);
  useEffect(()=>{const a=AMB;if(!a||AIPK.key===a.key||askedR.current[a.key]||!cur||cur.fresh||(mission&&mission.t>0))return;askedR.current[a.key]=1;
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
