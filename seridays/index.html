@@ -1327,8 +1327,10 @@ const HLC={};
 async function hlOf(s){if(!s.src||s.src.p!=='tmdb'||!(s.released>0))return null;const K='seridays-hl1-'+s.id+'-'+s.released;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<12*3600e3)return c.d}catch(e){}
  const[t,n]=String(s.src.id).split('/');if(t!=='tv')return null;let sn=s.src.se,off=0;
  if(!(sn>0)){const o=await getExtra(s.src),S=(o&&o.seas)||[];if(!S.length)return null;sn=S[S.length-1].n;let cum=0;for(const x of S){if(s.released<=cum+x.c){sn=x.n;off=cum;break}cum+=x.c}}
- const r=await TMDB('/tv/'+n+'/season/'+sn),e=(r.episodes||[]).find(z=>z.episode_number===s.released-off);if(!e||!e.overview)return null;
- const d={num:e.episode_number,t:e.name&&!/^Episode \d+$/i.test(e.name)?e.name:'ตอนที่ '+e.episode_number,ov:e.overview,still:e.still_path?IMG+'w780'+e.still_path:(s.img||''),date:e.air_date||''};
+ const num=s.released-off;let r=await TMDB('/tv/'+n+'/season/'+sn),e=(r.episodes||[]).find(z=>z.episode_number===num);
+ if(e&&!e.overview){const r2=await TMDB('/tv/'+n+'/season/'+sn,{language:'en-US'}),e2=(r2.episodes||[]).find(z=>z.episode_number===num);if(e2)e={...e,name:e.name||e2.name,overview:e2.overview,still_path:e.still_path||e2.still_path}}
+ if(!e)return null;
+ const d={num:e.episode_number,t:e.name&&!/^Episode \d+$/i.test(e.name)?e.name:'ตอนที่ '+e.episode_number,ov:e.overview||'',still:e.still_path?IMG+'w780'+e.still_path:(s.img||''),date:e.air_date||''};
  try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(e2){}return d}
 function hlCircle(shows){return shows.filter(x=>x.kind!=='movie'&&['Watching','Planned','Waiting'].includes(x.status)&&(x.status==='Watching'||(x.rating||0)>=4)).sort((a,b)=>(b.status==='Watching')-(a.status==='Watching')||(b.rating||0)-(a.rating||0)).slice(0,6)}
 function Highlights({st,onOpen}){const C=useMemo(()=>hlCircle(st.shows),[st.shows.length,st.shows.map(x=>x.status+x.released+x.rating).join()]),[D,setD]=useState({}),[v,setV]=useState(null);
@@ -1339,7 +1341,7 @@ function Highlights({st,onOpen}){const C=useMemo(()=>hlCircle(st.shows),[st.show
 function HlViewer({items,start,onClose,onOpen,D}){const[i,setI]=useState(Math.max(0,items.findIndex(x=>x.id===start))),n=items.length,go=d=>{const j=i+d;if(j<0)return;if(j>=n){onClose();return}setI(j)},it=items[i],h=D[it.id];
  return html`<div class="wr" onClick=${e=>{const r=e.currentTarget.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)}}><div class="wr-bars">${items.map((_,k)=>html`<i key=${k} class=${k<i?'d':k===i?'a':''}></i>`)}</div><button class="spg-x" style="top:calc(28px + env(safe-area-inset-top,0px))" onClick=${e=>{e.stopPropagation();onClose()}}>✕</button>
  <div class="wr-in" key=${i}><div style=${{borderRadius:'22px',overflow:'hidden',boxShadow:'0 18px 40px -18px rgba(0,0,0,.5)',position:'relative',aspectRatio:'16/10',backgroundImage:'url("'+h.still+'")',backgroundSize:'cover',backgroundPosition:'center'}}></div>
-  <div style="margin-top:16px"><small class="mut">${it.title} • ตอนที่ ${h.num}</small><h2 style="font-size:24px;margin:4px 0 8px">${h.t}</h2><p style="font-size:15px;line-height:1.6;margin:0">${h.ov.length>200?h.ov.slice(0,200)+'…':h.ov}</p></div>
+  <div style="margin-top:16px"><small class="mut">${it.title} • ตอนที่ ${h.num}</small><h2 style="font-size:24px;margin:4px 0 8px">${h.t}</h2>${h.ov?html`<p style="font-size:15px;line-height:1.6;margin:0">${h.ov.length>200?h.ov.slice(0,200)+'…':h.ov}</p>`:null}</div>
   <button class="btn o" style="margin-top:16px" onClick=${e=>{e.stopPropagation();onClose();onOpen&&onOpen(it.id,e)}}>เปิดเรื่อง →</button></div></div>`}
 function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
