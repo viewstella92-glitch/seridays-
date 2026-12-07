@@ -1323,11 +1323,11 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  ${ua&&st.prev?html`<div class="undo-t"><span>บันทึกแล้ว</span><button onClick=${undo}>↶ ยกเลิก</button></div>`:swn<3?html`<div class="sx-hint"><span>← ปัดซ้าย = เปลี่ยนเรื่อง</span><span>ปัดขวา = ดูจบ 1 ตอน →</span></div>`:html`<div style="height:14px"></div>`}`}
 function Rail({t,sub,items,act}){if(!items.length)return null;return html`<div class="rail"><div class="rail-h"><h3>${t}</h3>${act?html`<button class="lnk3" onClick=${act[1]}>${act[0]}</button>`:sub?html`<small>${sub}</small>`:null}</div><div class="rail-s">${items}</div></div>`}
 function Tile({s,badge,onClick,big}){const p=Math.min(100,s.watched/Math.max(1,s.total)*100);return html`<button class=${'tile'+(big?' big':'')} key=${s.id} onClick=${onClick}><div class="tile-p" style=${{backgroundImage:grad(s)}}>${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:html`<span class="tile-i">${ini(s.title)}</span>`}${badge?html`<span class="tile-b">${badge}</span>`:null}<div class="tile-bar"><i style=${{width:p+'%'}}></i></div></div><b>${s.title}</b></button>`}
-async function hlTrend(id){const K='seridays-hl2-'+id+'-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
+async function hlTrend(id){const K='seridays-hl3-'+id+'-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
  const o=await TMDB('/tv/'+id),L=o.last_episode_to_air;if(!L)return null;
  let e=null,r=await TMDB('/tv/'+id+'/season/'+L.season_number);e=(r.episodes||[]).find(z=>z.episode_number===L.episode_number);
  if(!e||!e.overview){const r2=await TMDB('/tv/'+id+'/season/'+L.season_number,{language:'en-US'}),e2=(r2.episodes||[]).find(z=>z.episode_number===L.episode_number);if(e2)e={...(e||{}),name:(e&&e.name)||e2.name,overview:e2.overview,still_path:(e&&e.still_path)||e2.still_path}}
- const d={id:String(id),title:o.name||o.original_name||'?',poster:o.poster_path?IMG+'w342'+o.poster_path:'',num:L.episode_number,t:e&&e.name&&!/^Episode \d+$/i.test(e.name)?e.name:'ตอนที่ '+L.episode_number,ov:(e&&e.overview)||'',still:e&&e.still_path?IMG+'w780'+e.still_path:(o.backdrop_path?IMG+'w780'+o.backdrop_path:''),date:(e&&e.air_date)||L.air_date||''};
+ const d={id:String(id),title:o.name||o.original_name||'?',poster:o.poster_path?IMG+'w342'+o.poster_path:'',num:L.episode_number,t:e&&e.name&&!/^Episode \d+$/i.test(e.name)?e.name:'ตอนที่ '+L.episode_number,ov:(e&&e.overview)||'',still:e&&e.still_path?IMG+'w780'+e.still_path:(o.backdrop_path?IMG+'w780'+o.backdrop_path:''),date:(e&&e.air_date)||L.air_date||'',gen:(o.genres||[]).map(g=>g.name).join(' • '),yr:(o.first_air_date||'').slice(0,4),ss:o.status||'',sov:o.overview||'',nx:o.next_episode_to_air?o.next_episode_to_air.air_date:''};
  try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(x){}return d}
 async function hlList(){const K='seridays-hl2l-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
  const r=await TMDB('/discover/tv',{with_origin_country:'CN|KR|JP','air_date.gte':dAgo(30),'air_date.lte':T,sort_by:'popularity.desc',include_adult:'false'});
@@ -1340,8 +1340,8 @@ function Highlights({st,up}){const[D,setD]=useState({}),[v,setV]=useState(null),
  if(!items.length)return null;
  return html`<div class="rail"><div class="rail-h"><h3>✨ กำลังเด่นตอนนี้</h3><small>ซีรีส์จีน เกาหลี และอนิเมะ • อัปเดตทุก 6 ชม.</small></div><div class="rail-s">${items.map(h=>html`<button key=${h.id} class="tile big" onClick=${()=>setV(h.id)}><div class="tile-p" style=${{backgroundImage:'url("'+h.still+'")'}}>${libOf(h.id)?html`<span class="tile-b">✓ อยู่ในคลัง</span>`:null}</div><b>${h.title}</b><small class="mut">ตอนที่ ${h.num}</small></button>`)}</div>
  ${v&&D[v]?html`<${HlViewer} items=${items} start=${v} lib=${libOf} adding=${adding} onAdd=${add} onClose=${()=>setV(null)}/>`:null}</div>`}
-function HlViewer({items,start,onClose,lib,onAdd,adding}){const[i,setI]=useState(Math.max(0,items.findIndex(x=>x.id===start))),[full,setFull]=useState(false),[cap,setCap]=useState({}),n=items.length,h=items[i],L=lib(h.id),ck='seridays-hlc2-'+h.id+'-'+h.num;
- const go=d=>{const j=i+d;if(j<0)return;if(j>=n){onClose();return}setFull(false);setI(j)};
+function HlViewer({items,start,onClose,lib,onAdd,adding}){const[i,setI]=useState(Math.max(0,items.findIndex(x=>x.id===start))),[full,setFull]=useState(false),[det,setDet]=useState(false),[cap,setCap]=useState({}),n=items.length,h=items[i],L=lib(h.id),ck='seridays-hlc2-'+h.id+'-'+h.num;
+ const go=d=>{const j=i+d;if(j<0)return;if(j>=n){onClose();return}setFull(false);setDet(false);setI(j)};
  useEffect(()=>{if(cap[ck]!==undefined)return;let ok=true;try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c){setCap(p=>({...p,[ck]:c}));return}}catch(e){}
   if(!h.ov){setCap(p=>({...p,[ck]:{}}));return}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);
@@ -1359,7 +1359,15 @@ function HlViewer({items,start,onClose,lib,onAdd,adding}){const[i,setI]=useState
   ${body?html`<p style=${{margin:'12px 0 0',color:'rgba(255,255,255,.92)',font:"500 15px/1.6 'Noto Sans Thai',sans-serif"}}>${full?(h.ov||body):body}</p>`:null}
   ${h.ov&&h.ov.length>120?html`<button onClick=${e=>{e.stopPropagation();setFull(!full)}} style="margin-top:8px;background:none;border:0;color:#ffd9c4;font:700 13px 'Noto Sans Thai',sans-serif;padding:4px 0;cursor:pointer">${full?'ย่อ ▴':'อ่านเต็ม ▾'}</button>`:null}
   <button class="btn" style="margin-top:16px;width:100%" onClick=${e=>{e.stopPropagation();if(L){onClose();OPEN(L.id,e)}else onAdd(h)}}>${L?'ดูรายละเอียดเรื่องนี้ →':(adding===h.id?'กำลังเพิ่ม…':'＋ เพิ่มลงคลังแล้วดูต่อ')}</button>
- </div></div>`}
+  <button onClick=${e=>{e.stopPropagation();setDet(true)}} style="margin-top:10px;width:100%;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:11px;font:700 14px 'Noto Sans Thai',sans-serif;cursor:pointer">ℹ️ รายละเอียดเรื่องทั้งหมด</button>
+ </div>
+ ${det?html`<div class="md" style="z-index:50" onClick=${e=>{e.stopPropagation();setDet(false)}}><div class="card" onClick=${e=>e.stopPropagation()} style="max-height:88vh;overflow:auto">
+  <div style="display:flex;gap:14px;align-items:flex-start">${h.poster?html`<img src=${h.poster} alt="" style="width:96px;border-radius:14px;flex:none"/>`:null}<div style="min-width:0"><h2 style="font-size:20px;margin:0 0 6px">${h.title}</h2><div class="mut" style="font-size:13px">${[h.yr,h.gen,h.ss].filter(Boolean).join(' • ')}</div>${h.nx?html`<div class="mut" style="font-size:13px;margin-top:6px">📅 ตอนถัดไป ${thd(h.nx)}</div>`:null}</div></div>
+  <div class="spg-sec"><b>เรื่องย่อ</b><p style="font-size:14px;line-height:1.65;margin:6px 0 0">${h.sov||'ยังไม่มีเรื่องย่อภาษาไทย'}</p></div>
+  <div class="spg-sec"><b>ตอนล่าสุด</b><p style="font-size:14px;margin:6px 0 0">ตอนที่ ${h.num} • ${h.t}${h.date?' • ออก '+thd(h.date):''}</p></div>
+  <button class="btn" style="margin-top:16px;width:100%" onClick=${e=>{e.stopPropagation();if(L){setDet(false);onClose();OPEN(L.id,e)}else onAdd(h)}}>${L?'เปิดหน้าเรื่องในคลัง →':(adding===h.id?'กำลังเพิ่ม…':'＋ เพิ่มลงคลัง')}</button>
+ </div></div>`:null}
+ </div>`}
 function Home({st,up,go,auto,quick}){
  const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
  let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
