@@ -19,19 +19,44 @@ async function gemini(system, user, max, mo, tc) {
   return parts.filter(p => !p.thought).map(p => p.text || '').join('');
 }
 
-async function grounded(system, user) {
-  const m = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+async function grounded(system, user, mo) {
+  const m = mo || process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
-      tools: [{ google_search: {} }], generationConfig: { temperature: 0.6, maxOutputTokens: 6000, thinkingConfig: { thinkingLevel: 'low' } } })
+      tools: [{ google_search: {} }], generationConfig: { temperature: 0.6, maxOutputTokens: 6000, ...(/2\.5/.test(m) ? {} : { thinkingConfig: { thinkingLevel: 'low' } }) } })
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.error && j.error.message) || ('gemini ' + r.status));
   const c = (j.candidates || [])[0] || {}, parts = (c.content || {}).parts || [];
   const src = (((c.groundingMetadata || {}).groundingChunks) || []).map(x => x.web).filter(Boolean).map(w => ({ t: String(w.title || '').slice(0, 60), u: String(w.uri || '') })).slice(0, 4);
   return { text: parts.filter(p => !p.thought).map(p => p.text || '').join(''), src };
+}
+
+async function sonar(req, system, user) {
+  const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token(req) },
+    body: JSON.stringify({ model: 'perplexity/sonar', max_tokens: 1500, temperature: 0.4, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
+  });
+  const j = await r.json().catch(() => ({}));
+  const er = Array.isArray(j) ? (j[0] || {}).error : j.error;
+  if (!r.ok) throw new Error((er && (er.message || er.type)) || ('gateway ' + r.status));
+  const cit = (j.citations || (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.citations) || []).slice(0, 4).map(u => ({ t: String(u).replace(/^https?:\/\/(www\.)?/, '').split('/')[0], u: String(u) }));
+  return { text: (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '', src: cit };
+}
+
+async function research(req, system, user) {
+  const errs = [];
+  if (process.env.GEMINI_API_KEY) {
+    for (const m of [null, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
+      try { const g = await grounded(system, user, m); if (g.text) return { ...g, via: m || 'gemini' }; } catch (e) { errs.push((m || 'gemini') + ': ' + String(e.message || e).slice(0, 60)); }
+    }
+  }
+  try { const g = await sonar(req, system, user); if (g.text) return { ...g, via: 'sonar' }; } catch (e) { errs.push('sonar: ' + String(e.message || e).slice(0, 60)); }
+  try { const t = await chat(req, system, user, 1200, false); if (t) return { text: t, src: [], via: 'plain' }; } catch (e) { errs.push('plain: ' + String(e.message || e).slice(0, 60)); }
+  throw new Error(errs.join(' | '));
 }
 
 async function chat(req, system, user, max, fast) {
@@ -71,10 +96,10 @@ Give 3 beats in story order. If you cannot find information about this exact epi
         const usr = JSON.stringify({ show: title, original_title: orig || null, country: ctry || null, season: sn, episode: en, air_date: date || null, synopsis_from_tmdb: ov || null });
         let out = {};
         try {
-          const g = process.env.GEMINI_API_KEY ? await grounded(sys, usr) : { text: await chat(req, sys, usr, 1200, false), src: [] };
+          const g = await research(req, sys, usr);
           const m = g.text.match(/\{[\s\S]*\}/); let o = {}; try { o = JSON.parse(m ? m[0] : g.text) || {}; } catch (e) { o = {}; }
           const beats = (Array.isArray(o.beats) ? o.beats : []).slice(0, 3).map(x => ({ t: String(x.t || '').slice(0, 24), b: String(x.b || '').slice(0, 200) })).filter(x => x.b);
-          out = { kicker: String(o.kicker || '').slice(0, 20), headline: String(o.headline || '').slice(0, 70), beats, found: !!o.found, src: g.src };
+          out = { kicker: String(o.kicker || '').slice(0, 20), headline: String(o.headline || '').slice(0, 70), beats, found: !!o.found && g.via !== 'plain', src: g.src, via: g.via };
         } catch (e) { console.error('hl2', e && e.message); out = { err: String((e && e.message) || e).slice(0, 200) }; }
         res.setHeader('Cache-Control', out.headline ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store');
         return res.status(200).json(out);
