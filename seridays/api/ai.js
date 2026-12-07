@@ -50,12 +50,12 @@ async function sonar(req, system, user) {
 async function research(req, system, user) {
   const errs = [];
   if (process.env.GEMINI_API_KEY) {
-    for (const m of [null, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
+    for (const m of [null, 'gemini-flash-lite-latest']) {
       try { const g = await grounded(system, user, m); if (g.text) return { ...g, via: m || 'gemini' }; } catch (e) { errs.push((m || 'gemini') + ': ' + String(e.message || e).slice(0, 60)); }
     }
   }
   try { const g = await sonar(req, system, user); if (g.text) return { ...g, via: 'sonar' }; } catch (e) { errs.push('sonar: ' + String(e.message || e).slice(0, 60)); }
-  try { const t = await chat(req, system, user, 1200, false); if (t) return { text: t, src: [], via: 'plain' }; } catch (e) { errs.push('plain: ' + String(e.message || e).slice(0, 60)); }
+  try { const t = await chat(req, system, user, 1200, true); if (t) return { text: t, src: [], via: 'plain' }; } catch (e) { errs.push('plain: ' + String(e.message || e).slice(0, 60)); }
   throw new Error(errs.join(' | '));
 }
 
@@ -100,7 +100,7 @@ Give 3 beats in story order. If you cannot find information about this exact epi
           const m = g.text.match(/\{[\s\S]*\}/); let o = {}; try { o = JSON.parse(m ? m[0] : g.text) || {}; } catch (e) { o = {}; }
           const beats = (Array.isArray(o.beats) ? o.beats : []).slice(0, 3).map(x => ({ t: String(x.t || '').slice(0, 24), b: String(x.b || '').slice(0, 200) })).filter(x => x.b);
           out = { kicker: String(o.kicker || '').slice(0, 20), headline: String(o.headline || '').slice(0, 70), beats, found: !!o.found && g.via !== 'plain', src: g.src, via: g.via };
-        } catch (e) { console.error('hl2', e && e.message); out = { err: String((e && e.message) || e).slice(0, 200) }; }
+        } catch (e) { console.error('hl2', e && e.message); out = { err: String((e && e.message) || e).slice(0, 900) }; }
         res.setHeader('Cache-Control', out.headline ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store');
         return res.status(200).json(out);
       }
