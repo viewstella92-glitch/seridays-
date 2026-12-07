@@ -47,7 +47,40 @@ async function sonar(req, system, user) {
   return { text: (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '', src: cit };
 }
 
-async function research(req, system, user) {
+const wclean = t => String(t || '').replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\{\{[^{}]*\}\}/g, '').replace(/\[\[(?:[^|\]]*\|)?([^\]]+)\]\]/g, '$1').replace(/'''?/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+async function wjson(u) { const r = await fetch(u, { headers: { 'User-Agent': 'SeriDays/1.0 (personal tracker)' } }); if (!r.ok) throw new Error('wiki ' + r.status); return r.json(); }
+async function wikiEp(names, sn, en, date) {
+  const W = 'https://en.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&';
+  const seen = new Set(), pages = [];
+  for (const n of names.filter(Boolean).slice(0, 2)) {
+    const j = await wjson(W + 'action=query&list=search&srlimit=6&srsearch=' + encodeURIComponent(n + ' episodes'));
+    ((j.query || {}).search || []).forEach(x => { if (!seen.has(x.title)) { seen.add(x.title); pages.push(x.title); } });
+    if (pages.length >= 4) break;
+  }
+  const key = names.filter(Boolean).map(n => n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').slice(0, 2).join(' '));
+  const rank = t => { const l = t.toLowerCase(); let v = 0; if (/^list of .* episodes/.test(l)) v += 3; if (new RegExp('season ' + sn + '\\b|\\(season ' + sn + '\\)').test(l)) v += 2; if (key.some(k => k && l.replace(/[^a-z0-9]+/g, ' ').includes(k))) v += 3; return v; };
+  const cand = pages.filter(t => rank(t) >= 3).sort((a, b) => rank(b) - rank(a)).slice(0, 3);
+  const target = date ? Date.parse(date) : 0;
+  for (const t of cand) {
+    const j = await wjson(W + 'action=parse&prop=wikitext&page=' + encodeURIComponent(t));
+    const wt = ((j.parse || {}).wikitext) || '';
+    const re = /\{\{\s*Episode list(?:\/sublist)?\s*\|/gi; let m, hits = [];
+    while ((m = re.exec(wt))) {
+      let i = m.index + 2, d = 1; while (i < wt.length && d > 0) { if (wt.startsWith('{{', i)) { d++; i += 2; } else if (wt.startsWith('}}', i)) { d--; i += 2; } else i++; }
+      const body = wt.slice(m.index, i), f = {};
+      body.split(/\n\s*\|/).forEach(seg => { const k = seg.indexOf('='); if (k > 0) f[seg.slice(0, k).replace(/[|\s{]/g, '').trim()] = seg.slice(k + 1).trim(); });
+      const n2 = parseInt(wclean(f.EpisodeNumber2)), n1 = parseInt(wclean(f.EpisodeNumber));
+      const dm = String(f.OriginalAirDate || '').match(/(\d{4})\|(\d{1,2})\|(\d{1,2})/), ad = dm ? Date.UTC(+dm[1], +dm[2] - 1, +dm[3]) : 0;
+      const sum = wclean(f.ShortSummary || f.Summary || '');
+      if (sum.length > 60 && (n2 === en || n1 === en || (target && ad && Math.abs(ad - target) < 3 * 864e5))) hits.push({ sum, title: wclean(f.Title || f.EnglishTitle || ''), ad, exact: target && ad ? Math.abs(ad - target) < 3 * 864e5 : false, n2 });
+    }
+    const best = hits.find(h => h.exact) || (target ? null : hits.find(h => h.n2 === en) || hits[0]);
+    if (best) return { sum: best.sum.slice(0, 2500), title: best.title, url: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g, '_')) };
+  }
+  return null;
+}
+
+async function research(req, system, user, wk) {
   const errs = [];
   if (process.env.GEMINI_API_KEY) {
     for (const m of [null, 'gemini-flash-lite-latest']) {
@@ -55,6 +88,15 @@ async function research(req, system, user) {
     }
   }
   try { const g = await sonar(req, system, user); if (g.text) return { ...g, via: 'sonar' }; } catch (e) { errs.push('sonar: ' + String(e.message || e).slice(0, 60)); }
+  if (wk) {
+    try {
+      const w = await wikiEp(wk.names, wk.sn, wk.en, wk.date);
+      if (w) {
+        const u2 = JSON.stringify({ ...JSON.parse(user), detailed_episode_summary: w.sum, episode_title: w.title || null });
+        for (const fast of [true, false]) { try { const t = await chat(req, system.replace('Use Google Search to find', 'You are given a detailed summary of'), u2, 1400, fast); if (t) return { text: t, src: [{ t: 'Wikipedia', u: w.url }], via: 'wiki' }; } catch (e) { errs.push('wikichat: ' + String(e.message || e).slice(0, 50)); } }
+      } else errs.push('wiki: not found');
+    } catch (e) { errs.push('wiki: ' + String(e.message || e).slice(0, 50)); }
+  }
   try { const t = await chat(req, system, user, 1200, true); if (t) return { text: t, src: [], via: 'plain' }; } catch (e) { errs.push('plain: ' + String(e.message || e).slice(0, 60)); }
   throw new Error(errs.join(' | '));
 }
@@ -96,7 +138,7 @@ Give 3 beats in story order. If you cannot find information about this exact epi
         const usr = JSON.stringify({ show: title, original_title: orig || null, country: ctry || null, season: sn, episode: en, air_date: date || null, synopsis_from_tmdb: ov || null });
         let out = {};
         try {
-          const g = await research(req, sys, usr);
+          const g = await research(req, sys, usr, { names: [String(q.get('en') || ''), title, orig], sn, en, date });
           const m = g.text.match(/\{[\s\S]*\}/); let o = {}; try { o = JSON.parse(m ? m[0] : g.text) || {}; } catch (e) { o = {}; }
           const beats = (Array.isArray(o.beats) ? o.beats : []).slice(0, 3).map(x => ({ t: String(x.t || '').slice(0, 24), b: String(x.b || '').slice(0, 200) })).filter(x => x.b);
           out = { kicker: String(o.kicker || '').slice(0, 20), headline: String(o.headline || '').slice(0, 70), beats, found: !!o.found && g.via !== 'plain', src: g.src, via: g.via };

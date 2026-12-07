@@ -1323,15 +1323,16 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  ${ua&&st.prev?html`<div class="undo-t"><span>บันทึกแล้ว</span><button onClick=${undo}>↶ ยกเลิก</button></div>`:swn<3?html`<div class="sx-hint"><span>← ปัดซ้าย = เปลี่ยนเรื่อง</span><span>ปัดขวา = ดูจบ 1 ตอน →</span></div>`:html`<div style="height:14px"></div>`}`}
 function Rail({t,sub,items,act}){if(!items.length)return null;return html`<div class="rail"><div class="rail-h"><h3>${t}</h3>${act?html`<button class="lnk3" onClick=${act[1]}>${act[0]}</button>`:sub?html`<small>${sub}</small>`:null}</div><div class="rail-s">${items}</div></div>`}
 function Tile({s,badge,onClick,big}){const p=Math.min(100,s.watched/Math.max(1,s.total)*100);return html`<button class=${'tile'+(big?' big':'')} key=${s.id} onClick=${onClick}><div class="tile-p" style=${{backgroundImage:grad(s)}}>${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:html`<span class="tile-i">${ini(s.title)}</span>`}${badge?html`<span class="tile-b">${badge}</span>`:null}<div class="tile-bar"><i style=${{width:p+'%'}}></i></div></div><b>${s.title}</b></button>`}
-async function hlTrend(id){const K='seridays-hl5-'+id+'-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
+async function hlTrend(id){const K='seridays-hl6-'+id+'-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
  const o=await TMDB('/tv/'+id,{append_to_response:'videos,images',include_video_language:'th,en,null',include_image_language:'en,null'}),L=o.last_episode_to_air;if(!L)return null;
+ let ENN='';try{const oe=await TMDB('/tv/'+id,{language:'en-US'});ENN=oe.name||''}catch(x){}
  let EI=[];try{const im=await TMDB('/tv/'+id+'/season/'+L.season_number+'/episode/'+L.episode_number+'/images',{include_image_language:'en,null'});EI=(im.stills||[]).map(x=>x.file_path)}catch(x){}
  let e=null,r=await TMDB('/tv/'+id+'/season/'+L.season_number);e=(r.episodes||[]).find(z=>z.episode_number===L.episode_number);
  if(!e||!e.overview){const r2=await TMDB('/tv/'+id+'/season/'+L.season_number,{language:'en-US'}),e2=(r2.episodes||[]).find(z=>z.episode_number===L.episode_number);if(e2)e={...(e||{}),name:(e&&e.name)||e2.name,overview:e2.overview,still_path:(e&&e.still_path)||e2.still_path}}
  const V=((o.videos||{}).results||[]).filter(v=>v.site==='YouTube'),tv=V.find(v=>v.type==='Trailer')||V.find(v=>v.type==='Teaser')||V[0],N=o.next_episode_to_air;
  const nm=x=>x&&x.name&&!/^Episode \d+$/i.test(x.name)?x.name:'';
  const BK=((o.images||{}).backdrops||[]).slice(0,6).map(x=>IMG+'w1280'+x.file_path),SI=[...new Set([...(e&&e.still_path?[e.still_path]:[]),...EI])].slice(0,4).map(f=>IMG+'original'+f);
- const d={id:String(id),sn:L.season_number,orig:o.original_name||'',imgs:[...SI,...BK].slice(0,6),title:o.name||o.original_name||'?',poster:o.poster_path?IMG+'w342'+o.poster_path:'',bd:o.backdrop_path?IMG+'w780'+o.backdrop_path:'',num:L.episode_number,t:nm(e)||'ตอนที่ '+L.episode_number,ov:(e&&e.overview)||'',still:e&&e.still_path?IMG+'w780'+e.still_path:(o.backdrop_path?IMG+'w780'+o.backdrop_path:''),date:(e&&e.air_date)||L.air_date||'',gen:(o.genres||[]).map(g=>g.name).join(' • '),cty:(o.origin_country||[])[0]||'',yr:(o.first_air_date||'').slice(0,4),ss:o.status||'',sov:o.overview||'',nx:N?N.air_date:'',nxn:N?{num:N.episode_number,t:nm(N),ov:N.overview||''}:null,tr:tv?tv.key:''};
+ const d={id:String(id),en:ENN,sn:L.season_number,orig:o.original_name||'',imgs:[...SI,...BK].slice(0,6),title:o.name||o.original_name||'?',poster:o.poster_path?IMG+'w342'+o.poster_path:'',bd:o.backdrop_path?IMG+'w780'+o.backdrop_path:'',num:L.episode_number,t:nm(e)||'ตอนที่ '+L.episode_number,ov:(e&&e.overview)||'',still:e&&e.still_path?IMG+'w780'+e.still_path:(o.backdrop_path?IMG+'w780'+o.backdrop_path:''),date:(e&&e.air_date)||L.air_date||'',gen:(o.genres||[]).map(g=>g.name).join(' • '),cty:(o.origin_country||[])[0]||'',yr:(o.first_air_date||'').slice(0,4),ss:o.status||'',sov:o.overview||'',nx:N?N.air_date:'',nxn:N?{num:N.episode_number,t:nm(N),ov:N.overview||''}:null,tr:tv?tv.key:''};
  try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(x){}return d}
 async function hlList(){const K='seridays-hl4l-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
  const r=await TMDB('/discover/tv',{without_genres:NOTV,with_origin_country:'CN|KR|JP','air_date.gte':dAgo(30),'air_date.lte':T,sort_by:'popularity.desc',include_adult:'false'});
@@ -1343,9 +1344,9 @@ async function hlList(){const K='seridays-hl4l-'+T;try{const c=JSON.parse(localS
 const HLS=()=>{try{return JSON.parse(localStorage.getItem('seridays-hlseen')||'{}')||{}}catch(e){return{}}};
 const gtok=g=>String(g||'').toLowerCase().split(/[,•&\/]| and /).map(x=>x.trim()).filter(Boolean);
 const HLP={};
-function hlCap(h){const k='seridays-hl5c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return Promise.resolve(c)}catch(e){}
+function hlCap(h){const k='seridays-hl6c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return Promise.resolve(c)}catch(e){}
  if(HLP[k])return HLP[k];
- const q=new URLSearchParams({hl:'2',title:h.title,orig:h.orig||'',s:String(h.sn||1),e:String(h.num),d:h.date||'',c:h.cty||'',ov:(h.ov||'').slice(0,900)});
+ const q=new URLSearchParams({hl:'2',title:h.title,en:h.en||'',orig:h.orig||'',s:String(h.sn||1),e:String(h.num),d:h.date||'',c:h.cty||'',ov:(h.ov||'').slice(0,900)});
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
  HLP[k]=fetch('/api/ai?'+q,{signal:ac.signal}).then(r=>r.json()).then(o=>{clearTimeout(tm);if(o&&o.headline){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}delete HLP[k];return{}}).catch(()=>{clearTimeout(tm);delete HLP[k];return{}});
  return HLP[k]}
