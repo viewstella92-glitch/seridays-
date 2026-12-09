@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
   if (key.length > 40) headers.Authorization = 'Bearer ' + key; else q.set('api_key', key);
   try {
     const r = await fetch('https://api.themoviedb.org/3' + p + '?' + q, { headers });
-    res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', !r.ok ? 'no-store' : u.searchParams.get('view')==='airing' ? 's-maxage=300' : 's-maxage=21600, stale-while-revalidate=86400');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.status(r.status).send(await r.text());
   } catch (e) {
