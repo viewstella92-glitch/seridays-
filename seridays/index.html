@@ -1347,6 +1347,8 @@ async function hlList(){const K='seridays-hl4l-'+T;try{const c=JSON.parse(localS
  const out=L.slice(0,10).map(x=>{const pv=R.prev&&R.prev.r;return{...x,dl:pv?(pv[x.id]?pv[x.id]-x.rank:'new'):0}});
  try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:out}))}catch(x){}return out}
 const HLS=()=>{try{return JSON.parse(localStorage.getItem('seridays-hlseen')||'{}')||{}}catch(e){return{}}};
+const hlEpisodeKey=h=>h.id+':'+(h.sn||1)+':'+h.num;
+const hlWasSeen=(seen,h)=>seen[hlEpisodeKey(h)]===true||((h.sn||1)===1&&seen[h.id]===h.num);
 const gtok=g=>String(g||'').toLowerCase().split(/[,•&\/]| and /).map(x=>x.trim()).filter(Boolean);
 const HLP={};
 function hlCap(h){const k='seridays-hl6c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return Promise.resolve(c)}catch(e){}
@@ -1355,7 +1357,7 @@ function hlCap(h){const k='seridays-hl6c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=J
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
  HLP[k]=fetch('/api/ai?'+q,{signal:ac.signal}).then(r=>r.json()).then(o=>{clearTimeout(tm);if(o&&o.headline){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}delete HLP[k];return{}}).catch(()=>{clearTimeout(tm);delete HLP[k];return{}});
  return HLP[k]}
-function Highlights({st,up}){const[D,setD]=useState({}),[M,setM]=useState({}),[v,setV]=useState(null),[adding,setAdding]=useState(''),[seen,setSeen]=useState(HLS);
+function Highlights({st,up}){const[D,setD]=useState({}),[M,setM]=useState({}),[feed,setFeed]=useState(null),[adding,setAdding]=useState(''),[seen,setSeen]=useState(HLS);
  const lib=useMemo(()=>st.shows.filter(x=>x.src&&x.src.p==='tmdb'&&/^tv\//.test(String(x.src.id))&&x.status!=='Dropped').sort((a,b)=>(['Watching','Waiting'].includes(b.status))-(['Watching','Waiting'].includes(a.status))||(b.rating||0)-(a.rating||0)).slice(0,10),[st.shows.length,st.shows.map(x=>x.status).join()]);
  const taste=useMemo(()=>{const c={},g={};st.shows.filter(x=>(x.rating||0)>=4&&!x.unrated).forEach(x=>{if(x.country)c[x.country]=(c[x.country]||0)+1;gtok(x.genre).forEach(k=>{g[k]=(g[k]||0)+1})});return{c,g}},[st.shows.length]);
  useEffect(()=>{let ok=true;(async()=>{const libIds=lib.map(x=>String(x.src.id).split('/')[1]);
@@ -1364,22 +1366,27 @@ function Highlights({st,up}){const[D,setD]=useState({}),[M,setM]=useState({}),[v
   for(const x of L){if(!ok)return;try{const d=await hlTrend(x.id);if(d&&ok){setD(p=>({...p,[d.id]:d}));setM(p=>({...p,[d.id]:{...(p[d.id]||{}),rank:x.rank,dl:x.dl}}))}}catch(e){}}})();return()=>{ok=false}},[lib.map(x=>x.src.id).join()]);
  const libOf=id=>st.shows.find(x=>x.src&&x.src.p==='tmdb'&&String(x.src.id)==='tv/'+id);
  const tScore=h=>(h.cty&&taste.c[h.cty]?1:0)+Math.min(2,gtok(h.gen).filter(k=>taste.g[k]).length);
- const isSeen=h=>seen[h.id]===h.num;
- const items=Object.values(D).map(h=>({...h,mine:!!(M[h.id]||{}).mine||!!libOf(h.id),rank:(M[h.id]||{}).rank||99,dl:(M[h.id]||{}).dl||0,ts:tScore(h)}))
-  .sort((a,b)=>isSeen(a)-isSeen(b)||b.mine-a.mine||(b.ts>=2)-(a.ts>=2)||a.rank-b.rank);
- useEffect(()=>{const L=items.filter(h=>!isSeen(h)).slice(0,6);let ok=true;(async()=>{for(const h of L){if(!ok)return;await hlCap(h)}})();return()=>{ok=false}},[items.map(h=>h.id+h.num).join()]);
- const markSeen=h=>{if(seen[h.id]===h.num)return;const n={...HLS(),[h.id]:h.num};try{localStorage.setItem('seridays-hlseen',JSON.stringify(n))}catch(e){}setSeen(n)};
+ const items=Object.values(D).filter(h=>h.date&&dd(T,h.date)>=0).map(h=>({...h,mine:!!(M[h.id]||{}).mine||!!libOf(h.id),rank:(M[h.id]||{}).rank||99,ts:tScore(h)}))
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.mine-a.mine||b.ts-a.ts||a.rank-b.rank);
+ const fresh=items.filter(h=>dd(T,h.date)<=14&&!hlWasSeen(seen,h));
+ const history=items.filter(h=>hlWasSeen(seen,h));
+ const prefetch=fresh.slice(0,2);
+ useEffect(()=>{let ok=true;(async()=>{for(const h of prefetch){if(!ok)return;await hlCap(h)}})();return()=>{ok=false}},[prefetch.map(hlEpisodeKey).join('|')]);
+ const markSeen=h=>{const latest={...HLS(),...seen};if(hlWasSeen(latest,h))return;const n={...latest,[hlEpisodeKey(h)]:true};try{localStorage.setItem('seridays-hlseen',JSON.stringify(n))}catch(e){}setSeen(n)};
  const add=async h=>{if(adding)return;setAdding(h.id);try{const src={p:'tmdb',id:'tv/'+h.id},d=await metaGet(src);up(p=>({...p,shows:[...p.shows,{...applyMeta({...mk(Date.now(),'',0,0,1,3,p.shows.length+1,[],1,''),status:'Planned',kind:/Animation|แอนิเมชัน/i.test(h.gen||'')?'anime':'series'},d,src,true),poster:'',img:d.img,unrated:true}]}));say('เพิ่ม '+d.title+' ลงคลังแล้ว (แผนจะดู)','happy')}catch(e){say('เพิ่มไม่สำเร็จ ลองใหม่อีกครั้ง','neutral')}setAdding('')};
- const tag=h=>h.mine?'เรื่องของคุณ':h.dl==='new'?'✨ ใหม่เข้าชาร์ต':h.dl>=3?'🔥 ขึ้น '+h.dl+' อันดับ':h.ts>=2?'ตรงสไตล์คุณ':'ตอนที่ '+h.num;
- if(!items.length)return null;
- const fresh=items.filter(h=>!isSeen(h)).length,pv=items.slice(0,3);
- return html`<div style="padding:0 16px;margin:18px 0 6px"><button onClick=${()=>setV(true)} style="width:100%;border:0;padding:0;cursor:pointer;border-radius:22px;overflow:hidden;position:relative;height:150px;display:block;background:#111;box-shadow:0 14px 30px -18px rgba(0,0,0,.6)">
+ if(!items.length&&!feed)return null;
+ const pv=fresh.slice(0,3);
+ return html`<div style="padding:0 16px;margin:18px 0 6px">
+ ${fresh.length?html`<button onClick=${()=>setFeed({items:fresh,replay:false})} style="width:100%;border:0;padding:0;cursor:pointer;border-radius:22px;overflow:hidden;position:relative;height:150px;display:block;background:#111;box-shadow:0 14px 30px -18px rgba(0,0,0,.6)">
   <div style="position:absolute;inset:0;display:flex">${pv.map((h,k)=>html`<div key=${h.id} style=${{flex:1,backgroundImage:'url("'+((h.imgs&&h.imgs[0])||h.still||h.poster)+'")',backgroundSize:'cover',backgroundPosition:'center',borderLeft:k?'2px solid #111':'none'}}></div>`)}</div>
   <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.85) 100%)"></div>
-  <div style="position:absolute;left:16px;right:16px;bottom:14px;text-align:left;color:#fff"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">${fresh?html`<span style="background:#ff3b5c;font:800 11px/1 'Noto Sans Thai',sans-serif;padding:5px 8px;border-radius:6px">ใหม่ ${fresh}</span>`:null}<small style="font:600 12px 'Noto Sans Thai',sans-serif;opacity:.85">${items.length} เรื่อง • จีน เกาหลี อนิเมะ</small></div>
-  <b style="display:block;font:900 22px/1.15 'Fraunces','Noto Sans Thai',serif">✨ ไฮไลต์ช่วงนี้</b><small style="font:600 12px 'Noto Sans Thai',sans-serif;opacity:.8">แตะเพื่อดู • ปัดซ้ายไปเรื่องถัดไป</small></div>
- </button></div>
- ${v?html`<${HlFeed} items=${items} first=${Math.max(0,items.findIndex(h=>!isSeen(h)))} lib=${libOf} adding=${adding} onAdd=${add} onSeen=${markSeen} onClose=${()=>setV(null)}/>`:null}`}
+  <div style="position:absolute;left:16px;right:16px;bottom:14px;text-align:left;color:#fff">
+   <span style="background:#ff3b5c;font:800 11px/1 'Noto Sans Thai',sans-serif;padding:5px 8px;border-radius:6px">ยังไม่ได้ดู ${fresh.length} ตอน</span>
+   <b style="display:block;margin-top:8px;font:900 22px/1.15 'Fraunces','Noto Sans Thai',serif">✨ ไฮไลต์ช่วงนี้</b>
+   <small style="font:600 12px 'Noto Sans Thai',sans-serif;opacity:.8">ตอนออกล่าสุดก่อน • ปัดซ้ายไปเรื่องถัดไป</small>
+  </div></button>`:html`<div class="card" style="padding:14px 16px"><b>✨ ไฮไลต์ช่วงนี้</b><div class="mut" style="margin-top:4px">ยังไม่มีไฮไลต์ใหม่</div></div>`}
+ ${history.length?html`<button class="btn o s" style="margin-top:8px" onClick=${()=>setFeed({items:history,replay:true})}>ดูไฮไลต์ที่ดูแล้ว</button>`:null}</div>
+ ${feed?html`<${HlFeed} items=${feed.items} first=${0} lib=${libOf} adding=${adding} onAdd=${add} onSeen=${feed.replay?()=>{}:markSeen} onClose=${()=>setFeed(null)}/>`:null}`}
 function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=useState(I0),[i,setI]=useState(first),[det,setDet]=useState(false),[hold,setHold]=useState(false),[cap,setCap]=useState({}),pt=useRef(null);
  const h=items[i],ck=h.id+'-'+h.num,c=cap[ck],L=lib(h.id),paused=hold||det;
  useEffect(()=>{onSeen(h);[h,items[i+1]].filter(Boolean).forEach(x=>{const k=x.id+'-'+x.num;if(cap[k]===undefined)hlCap(x).then(o=>setCap(p=>p[k]!==undefined?p:{...p,[k]:o||{}}))})},[i]);
