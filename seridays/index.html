@@ -1328,8 +1328,13 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  ${ua&&st.prev?html`<div class="undo-t"><span>บันทึกแล้ว</span><button onClick=${undo}>↶ ยกเลิก</button></div>`:swn<3?html`<div class="sx-hint"><span>← ปัดซ้าย = เปลี่ยนเรื่อง</span><span>ปัดขวา = ดูจบ 1 ตอน →</span></div>`:html`<div style="height:14px"></div>`}`}
 function Rail({t,sub,items,act}){if(!items.length)return null;return html`<div class="rail"><div class="rail-h"><h3>${t}</h3>${act?html`<button class="lnk3" onClick=${act[1]}>${act[0]}</button>`:sub?html`<small>${sub}</small>`:null}</div><div class="rail-s">${items}</div></div>`}
 function Tile({s,badge,onClick,big}){const p=Math.min(100,s.watched/Math.max(1,s.total)*100);return html`<button class=${'tile'+(big?' big':'')} key=${s.id} onClick=${onClick}><div class="tile-p" style=${{backgroundImage:grad(s)}}>${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:html`<span class="tile-i">${ini(s.title)}</span>`}${badge?html`<span class="tile-b">${badge}</span>`:null}<div class="tile-bar"><i style=${{width:p+'%'}}></i></div></div><b>${s.title}</b></button>`}
-async function hlTrend(id){const K='seridays-hl6-'+id+'-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
- const o=await TMDB('/tv/'+id,{append_to_response:'videos,images',include_video_language:'th,en,null',include_image_language:'en,null'}),L=o.last_episode_to_air;if(!L)return null;
+const hlRecentClips=(id,o)=>{const now=Date.now();
+ return ((o.videos||{}).results||[]).filter(v=>v.site==='YouTube'&&v.official===true&&['Trailer','Teaser'].includes(v.type)&&/^[A-Za-z0-9_-]{11}$/.test(v.key||'')&&Date.parse(v.published_at)<=now&&now-Date.parse(v.published_at)<=14*864e5)
+ .sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at))
+ .filter((v,i,all)=>all.findIndex(x=>x.key===v.key)===i).slice(0,2)
+ .map(v=>({id:String(id),clip:v.key,clipType:v.type,clipName:v.name||'',date:iso(new Date(v.published_at)),title:o.name||o.original_name||'ซีรีส์',poster:o.poster_path?IMG+'w342'+o.poster_path:'',still:'https://i.ytimg.com/vi/'+v.key+'/hqdefault.jpg',imgs:[],tr:v.key,gen:(o.genres||[]).map(g=>g.name).join(' • '),cty:(o.origin_country||[])[0]||''}))};
+async function hlTrend(id){const K='seridays-hl6-'+id+'-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Array.isArray(c.d?.clips)&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
+ const o=await TMDB('/tv/'+id,{append_to_response:'videos,images',include_video_language:'th,en,null',include_image_language:'en,null'}),L=o.last_episode_to_air,clips=hlRecentClips(id,o);if(!L){const d={id:String(id),clips};try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(e){}return d;}
  let ENN='';try{const oe=await TMDB('/tv/'+id,{language:'en-US'});ENN=oe.name||''}catch(x){}
  let EI=[];try{const im=await TMDB('/tv/'+id+'/season/'+L.season_number+'/episode/'+L.episode_number+'/images',{include_image_language:'en,null'});EI=(im.stills||[]).map(x=>x.file_path)}catch(x){}
  let e=null,r=await TMDB('/tv/'+id+'/season/'+L.season_number);e=(r.episodes||[]).find(z=>z.episode_number===L.episode_number);
@@ -1337,7 +1342,7 @@ async function hlTrend(id){const K='seridays-hl6-'+id+'-'+T;try{const c=JSON.par
  const V=((o.videos||{}).results||[]).filter(v=>v.site==='YouTube'),tv=V.find(v=>v.type==='Trailer')||V.find(v=>v.type==='Teaser')||V[0],N=o.next_episode_to_air;
  const nm=x=>x&&x.name&&!/^Episode \d+$/i.test(x.name)?x.name:'';
  const BK=((o.images||{}).backdrops||[]).slice(0,6).map(x=>IMG+'w1280'+x.file_path),SI=[...new Set([...(e&&e.still_path?[e.still_path]:[]),...EI])].slice(0,4).map(f=>IMG+'original'+f);
- const d={id:String(id),en:ENN,sn:L.season_number,orig:o.original_name||'',imgs:[...SI,...BK].slice(0,6),title:o.name||o.original_name||'?',poster:o.poster_path?IMG+'w342'+o.poster_path:'',bd:o.backdrop_path?IMG+'w780'+o.backdrop_path:'',num:L.episode_number,t:nm(e)||'ตอนที่ '+L.episode_number,ov:(e&&e.overview)||'',still:e&&e.still_path?IMG+'w780'+e.still_path:(o.backdrop_path?IMG+'w780'+o.backdrop_path:''),date:(e&&e.air_date)||L.air_date||'',gen:(o.genres||[]).map(g=>g.name).join(' • '),cty:(o.origin_country||[])[0]||'',yr:(o.first_air_date||'').slice(0,4),ss:o.status||'',sov:o.overview||'',nx:N?N.air_date:'',nxn:N?{num:N.episode_number,t:nm(N),ov:N.overview||''}:null,tr:tv?tv.key:''};
+ const d={id:String(id),clips,en:ENN,sn:L.season_number,orig:o.original_name||'',imgs:[...SI,...BK].slice(0,6),title:o.name||o.original_name||'?',poster:o.poster_path?IMG+'w342'+o.poster_path:'',bd:o.backdrop_path?IMG+'w780'+o.backdrop_path:'',num:L.episode_number,t:nm(e)||'ตอนที่ '+L.episode_number,ov:(e&&e.overview)||'',still:e&&e.still_path?IMG+'w780'+e.still_path:(o.backdrop_path?IMG+'w780'+o.backdrop_path:''),date:(e&&e.air_date)||L.air_date||'',gen:(o.genres||[]).map(g=>g.name).join(' • '),cty:(o.origin_country||[])[0]||'',yr:(o.first_air_date||'').slice(0,4),ss:o.status||'',sov:o.overview||'',nx:N?N.air_date:'',nxn:N?{num:N.episode_number,t:nm(N),ov:N.overview||''}:null,tr:tv?tv.key:''};
  try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(x){}return d}
 async function hlList(){const K='seridays-hl4l-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
  const r=await TMDB('/discover/tv',{without_genres:NOTV,with_origin_country:'CN|KR|JP','air_date.gte':dAgo(30),'air_date.lte':T,sort_by:'popularity.desc',include_adult:'false'});
@@ -1346,12 +1351,15 @@ async function hlList(){const K='seridays-hl4l-'+T;try{const c=JSON.parse(localS
  if(R.d!==T){R={d:T,r:{},prev:R.d?{d:R.d,r:R.r||{}}:R.prev||null}}L.forEach(x=>{R.r[x.id]=x.rank});try{localStorage.setItem('seridays-hlrk',JSON.stringify(R))}catch(e){}
  const out=L.slice(0,10).map(x=>{const pv=R.prev&&R.prev.r;return{...x,dl:pv?(pv[x.id]?pv[x.id]-x.rank:'new'):0}});
  try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:out}))}catch(x){}return out}
+async function hlUpcoming(){const K='seridays-hl-upcoming-'+T;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<6*3600e3)return c.d}catch(e){}
+ const r=await TMDB('/discover/tv',{without_genres:NOTV,with_origin_country:'CN|KR|JP','first_air_date.gte':T,'first_air_date.lte':dIn(30),sort_by:'popularity.desc',include_adult:'false'});
+ const d=(r.results||[]).filter(x=>x.id).slice(0,4).map(x=>String(x.id));try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d}))}catch(e){}return d;}
 const HLS=()=>{try{return JSON.parse(localStorage.getItem('seridays-hlseen')||'{}')||{}}catch(e){return{}}};
-const hlEpisodeKey=h=>h.id+':'+(h.sn||1)+':'+h.num;
-const hlWasSeen=(seen,h)=>seen[hlEpisodeKey(h)]===true||((h.sn||1)===1&&seen[h.id]===h.num);
+const hlEpisodeKey=h=>h.clip?'video:'+h.clip:h.id+':'+(h.sn||1)+':'+h.num;
+const hlWasSeen=(seen,h)=>seen[hlEpisodeKey(h)]===true||(!h.clip&&(h.sn||1)===1&&seen[h.id]===h.num);
 const gtok=g=>String(g||'').toLowerCase().split(/[,•&\/]| and /).map(x=>x.trim()).filter(Boolean);
 const HLP={};
-function hlCap(h){const k='seridays-hl6c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return Promise.resolve(c)}catch(e){}
+function hlCap(h){if(h.clip)return Promise.resolve({kicker:h.clipType==='Teaser'?'ทีเซอร์ทางการ':'ตัวอย่างทางการ',headline:h.title,beats:h.clipName?[{b:h.clipName}]:[]});const k='seridays-hl6c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return Promise.resolve(c)}catch(e){}
  if(HLP[k])return HLP[k];
  const q=new URLSearchParams({hl:'2',title:h.title,en:h.en||'',orig:h.orig||'',s:String(h.sn||1),e:String(h.num),d:h.date||'',c:h.cty||'',ov:(h.ov||'').slice(0,900)});
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
@@ -1360,17 +1368,23 @@ function hlCap(h){const k='seridays-hl6c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=J
 function Highlights({st,up}){const[D,setD]=useState({}),[M,setM]=useState({}),[feed,setFeed]=useState(null),[adding,setAdding]=useState(''),[seen,setSeen]=useState(HLS);
  const lib=useMemo(()=>st.shows.filter(x=>x.src&&x.src.p==='tmdb'&&/^tv\//.test(String(x.src.id))&&x.status!=='Dropped').sort((a,b)=>(['Watching','Waiting'].includes(b.status))-(['Watching','Waiting'].includes(a.status))||(b.rating||0)-(a.rating||0)).slice(0,10),[st.shows.length,st.shows.map(x=>x.status).join()]);
  const taste=useMemo(()=>{const c={},g={};st.shows.filter(x=>(x.rating||0)>=4&&!x.unrated).forEach(x=>{if(x.country)c[x.country]=(c[x.country]||0)+1;gtok(x.genre).forEach(k=>{g[k]=(g[k]||0)+1})});return{c,g}},[st.shows.length]);
- useEffect(()=>{let ok=true;(async()=>{const libIds=lib.map(x=>String(x.src.id).split('/')[1]);
-  for(const id of libIds){if(!ok)return;try{const d=await hlTrend(id);if(d&&ok&&d.date&&dd(T,d.date)<=14&&dd(T,d.date)>=0){setD(p=>({...p,[d.id]:d}));setM(p=>({...p,[d.id]:{...(p[d.id]||{}),mine:true}}))}}catch(e){}}
-  let L=[];try{L=await hlList()}catch(e){}
-  for(const x of L){if(!ok)return;try{const d=await hlTrend(x.id);if(d&&ok){setD(p=>({...p,[d.id]:d}));setM(p=>({...p,[d.id]:{...(p[d.id]||{}),rank:x.rank,dl:x.dl}}))}}catch(e){}}})();return()=>{ok=false}},[lib.map(x=>x.src.id).join()]);
+ useEffect(()=>{let ok=true;const libIds=lib.map(x=>String(x.src.id).split('/')[1]),pending=new Map();
+  const collect=async(id,meta,episode=true)=>{if(!ok)return;try{if(!pending.has(id))pending.set(id,hlTrend(id));const d=await pending.get(id);if(!ok||!d)return;
+   const cards=[...(d.clips||[]),...(episode&&d.date?[d]:[])];if(cards.length)setD(p=>({...p,...Object.fromEntries(cards.map(h=>[hlEpisodeKey(h),h]))}));
+   setM(p=>({...p,[id]:{...(p[id]||{}),...meta}}));
+  }catch(e){}};
+  (async()=>{for(const id of libIds)await collect(id,{mine:true});})();
+  hlList().then(async L=>{for(const x of L)await collect(x.id,{rank:x.rank});}).catch(()=>{});
+  hlUpcoming().then(async U=>{for(const id of U)await collect(id,{},false);}).catch(()=>{});
+  return()=>{ok=false};
+ },[lib.map(x=>x.src.id).join()]);
  const libOf=id=>st.shows.find(x=>x.src&&x.src.p==='tmdb'&&String(x.src.id)==='tv/'+id);
  const tScore=h=>(h.cty&&taste.c[h.cty]?1:0)+Math.min(2,gtok(h.gen).filter(k=>taste.g[k]).length);
  const items=Object.values(D).filter(h=>h.date&&dd(T,h.date)>=0).map(h=>({...h,mine:!!(M[h.id]||{}).mine||!!libOf(h.id),rank:(M[h.id]||{}).rank||99,ts:tScore(h)}))
   .sort((a,b)=>b.date.localeCompare(a.date)||b.mine-a.mine||b.ts-a.ts||a.rank-b.rank);
  const fresh=items.filter(h=>dd(T,h.date)<=14&&!hlWasSeen(seen,h));
  const history=items.filter(h=>hlWasSeen(seen,h));
- const prefetch=fresh.slice(0,2);
+ const prefetch=fresh.filter(h=>!h.clip).slice(0,2);
  useEffect(()=>{let ok=true;(async()=>{for(const h of prefetch){if(!ok)return;await hlCap(h)}})();return()=>{ok=false}},[prefetch.map(hlEpisodeKey).join('|')]);
  const markSeen=h=>{const latest={...HLS(),...seen};if(hlWasSeen(latest,h))return;const n={...latest,[hlEpisodeKey(h)]:true};try{localStorage.setItem('seridays-hlseen',JSON.stringify(n))}catch(e){}setSeen(n)};
  const add=async h=>{if(adding)return;setAdding(h.id);try{const src={p:'tmdb',id:'tv/'+h.id},d=await metaGet(src);up(p=>({...p,shows:[...p.shows,{...applyMeta({...mk(Date.now(),'',0,0,1,3,p.shows.length+1,[],1,''),status:'Planned',kind:/Animation|แอนิเมชัน/i.test(h.gen||'')?'anime':'series'},d,src,true),poster:'',img:d.img,unrated:true}]}));say('เพิ่ม '+d.title+' ลงคลังแล้ว (แผนจะดู)','happy')}catch(e){say('เพิ่มไม่สำเร็จ ลองใหม่อีกครั้ง','neutral')}setAdding('')};
@@ -1378,18 +1392,18 @@ function Highlights({st,up}){const[D,setD]=useState({}),[M,setM]=useState({}),[f
  const pv=fresh.slice(0,3);
  return html`<div style="padding:0 16px;margin:18px 0 6px">
  ${fresh.length?html`<button onClick=${()=>setFeed({items:fresh,replay:false})} style="width:100%;border:0;padding:0;cursor:pointer;border-radius:22px;overflow:hidden;position:relative;height:150px;display:block;background:#111;box-shadow:0 14px 30px -18px rgba(0,0,0,.6)">
-  <div style="position:absolute;inset:0;display:flex">${pv.map((h,k)=>html`<div key=${h.id} style=${{flex:1,backgroundImage:'url("'+((h.imgs&&h.imgs[0])||h.still||h.poster)+'")',backgroundSize:'cover',backgroundPosition:'center',borderLeft:k?'2px solid #111':'none'}}></div>`)}</div>
+  <div style="position:absolute;inset:0;display:flex">${pv.map((h,k)=>html`<div key=${hlEpisodeKey(h)} style=${{flex:1,backgroundImage:'url("'+((h.imgs&&h.imgs[0])||h.still||h.poster)+'")',backgroundSize:'cover',backgroundPosition:'center',borderLeft:k?'2px solid #111':'none'}}></div>`)}</div>
   <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.85) 100%)"></div>
   <div style="position:absolute;left:16px;right:16px;bottom:14px;text-align:left;color:#fff">
-   <span style="background:#ff3b5c;font:800 11px/1 'Noto Sans Thai',sans-serif;padding:5px 8px;border-radius:6px">ยังไม่ได้ดู ${fresh.length} ตอน</span>
+   <span style="background:#ff3b5c;font:800 11px/1 'Noto Sans Thai',sans-serif;padding:5px 8px;border-radius:6px">ยังไม่ได้ดู ${fresh.length} ไฮไลต์</span>
    <b style="display:block;margin-top:8px;font:900 22px/1.15 'Fraunces','Noto Sans Thai',serif">✨ ไฮไลต์ช่วงนี้</b>
-   <small style="font:600 12px 'Noto Sans Thai',sans-serif;opacity:.8">ตอนออกล่าสุดก่อน • ปัดซ้ายไปเรื่องถัดไป</small>
+   <small style="font:600 12px 'Noto Sans Thai',sans-serif;opacity:.8">ตอนใหม่และตัวอย่างทางการ • ใหม่ล่าสุดก่อน</small>
   </div></button>`:html`<div class="card" style="padding:14px 16px"><b>✨ ไฮไลต์ช่วงนี้</b><div class="mut" style="margin-top:4px">ยังไม่มีไฮไลต์ใหม่</div></div>`}
  ${history.length?html`<button class="btn o s" style="margin-top:8px" onClick=${()=>setFeed({items:history,replay:true})}>ดูไฮไลต์ที่ดูแล้ว</button>`:null}</div>
  ${feed?html`<${HlFeed} items=${feed.items} first=${0} lib=${libOf} adding=${adding} onAdd=${add} onSeen=${feed.replay?()=>{}:markSeen} onClose=${()=>setFeed(null)}/>`:null}`}
 function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=useState(I0),[i,setI]=useState(first),[det,setDet]=useState(false),[hold,setHold]=useState(false),[cap,setCap]=useState({}),pt=useRef(null);
- const h=items[i],ck=h.id+'-'+h.num,c=cap[ck],L=lib(h.id),paused=hold||det;
- useEffect(()=>{onSeen(h);[h,items[i+1]].filter(Boolean).forEach(x=>{const k=x.id+'-'+x.num;if(cap[k]===undefined)hlCap(x).then(o=>setCap(p=>p[k]!==undefined?p:{...p,[k]:o||{}}))})},[i]);
+ const h=items[i],ck=hlEpisodeKey(h),c=cap[ck],L=lib(h.id),paused=hold||det;
+ useEffect(()=>{onSeen(h);[h,items[i+1]].filter(Boolean).forEach(x=>{const k=hlEpisodeKey(x);if(cap[k]===undefined)hlCap(x).then(o=>setCap(p=>p[k]!==undefined?p:{...p,[k]:o||{}}))})},[i]);
  const go=d=>{setDet(false);const j=i+d;if(j<0)return;if(j>=items.length){onClose();return}setI(j)};
  const wait=c===undefined;
  useEffect(()=>{if(paused||wait)return;const t=setTimeout(()=>go(1),9000);return()=>clearTimeout(t)},[i,paused,wait]);
@@ -1402,7 +1416,7 @@ function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=u
   onPointerCancel=${()=>{setHold(false);pt.current=null}}>
  <div key=${'bg'+i} style=${{position:'absolute',inset:'-40px',backgroundImage:'url("'+pic+'")',backgroundSize:'cover',backgroundPosition:'center',filter:'blur(34px) brightness(.45) saturate(1.3)'}}></div>
  <div style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;gap:3px;z-index:3">${items.map((_,k)=>html`<div key=${k} style="flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden"><div style=${{height:'100%',background:'#fff',width:k<i?'100%':k>i?'0':undefined,animation:k===i&&!wait?'hlp 9s linear forwards':'none',animationPlayState:paused?'paused':'running'}}></div></div>`)}</div>
- <div style="position:absolute;top:calc(24px + env(safe-area-inset-top,0px));left:14px;right:64px;display:flex;align-items:center;gap:8px;z-index:3"><div style=${{width:'34px',height:'34px',borderRadius:'50%',backgroundImage:'url("'+(h.poster||pic)+'")',backgroundSize:'cover',border:'2px solid #fff',flex:'none'}}></div><div style="min-width:0;color:#fff"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h.title}</b><small style="font-size:11px;opacity:.8">ตอนที่ ${h.num}${h.date?' • '+thd(h.date):''}${h.mine?' • เรื่องของคุณ':''}</small></div></div>
+ <div style="position:absolute;top:calc(24px + env(safe-area-inset-top,0px));left:14px;right:64px;display:flex;align-items:center;gap:8px;z-index:3"><div style=${{width:'34px',height:'34px',borderRadius:'50%',backgroundImage:'url("'+(h.poster||pic)+'")',backgroundSize:'cover',border:'2px solid #fff',flex:'none'}}></div><div style="min-width:0;color:#fff"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h.title}</b><small style="font-size:11px;opacity:.8">${h.clip?'ตัวอย่างใหม่':'ตอนที่ '+h.num}${h.date?' • '+thd(h.date):''}${h.mine?' • เรื่องของคุณ':''}</small></div></div>
  <button class="spg-x" style="top:calc(28px + env(safe-area-inset-top,0px));z-index:4" onClick=${e=>{e.stopPropagation();onClose()}}>✕</button>
  <div class="hl-story-content" key=${'c'+i} style="position:absolute;left:0;right:0;top:calc(76px + env(safe-area-inset-top,0px));bottom:calc(70px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;padding:0 18px;z-index:2;animation:wri .4s cubic-bezier(.2,.8,.2,1) both;overflow:hidden">
   <div class="hl-story-art" style=${{width:'100%',aspectRatio:'4/3',borderRadius:'18px',backgroundImage:'url("'+pic+'")',backgroundSize:'cover',backgroundPosition:'center',boxShadow:'0 20px 50px -20px rgba(0,0,0,.8)',flex:'none',backgroundColor:'#222'}}></div>
@@ -1413,7 +1427,7 @@ function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=u
  <div style="position:absolute;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:3;overflow-x:auto">
   ${beats.length>2||h.sov?html`<button style=${pill} onClick=${e=>{e.stopPropagation();setDet(true)}}>อ่านทั้งหมด</button>`:null}
   <button style=${pill} onClick=${e=>{e.stopPropagation();if(L){onClose();OPEN(L.id,e)}else onAdd(h)}}>${L?'เปิดในคลัง →':(adding===h.id?'กำลังเพิ่ม…':'＋ เพิ่มลงคลัง')}</button>
-  ${h.tr?html`<a style=${pill} href=${'https://www.youtube.com/watch?v='+h.tr} target="_blank" rel="noopener" onClick=${e=>e.stopPropagation()}>▶ ตัวอย่าง</a>`:null}
+  ${h.tr?html`<a style=${pill} href=${'https://www.youtube.com/watch?v='+h.tr} target="_blank" rel="noopener" onClick=${e=>e.stopPropagation()}>▶ ${h.clip?'ดูบน YouTube':'ตัวอย่าง'}</a>`:null}
   ${c&&c.src&&c.src.length?html`<a style=${pill} href=${c.src[0].u} target="_blank" rel="noopener" onClick=${e=>e.stopPropagation()}>📰 ที่มา</a>`:null}
  </div>
  ${det?html`<div class="md" style="z-index:50" onClick=${e=>{e.stopPropagation();setDet(false)}}><div class="card" onClick=${e=>e.stopPropagation()} style="max-height:88vh;overflow:auto;color:var(--ink);text-align:left">
