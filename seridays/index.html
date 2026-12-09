@@ -1384,7 +1384,7 @@ function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=u
  const beats=c&&c.beats&&c.beats.length?c.beats:[],kick=(c&&c.kicker)||'✨ ไฮไลต์',head=(c&&c.headline)||h.t,pic=(h.imgs&&h.imgs[0])||h.still||h.bd||h.poster;
  const lead=beats.length?beats.slice(0,2):(h.ov?[{t:'',b:h.ov.length>200?h.ov.slice(0,200)+'…':h.ov}]:[]);
  const pill="background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:9px 14px;font:700 13px 'Noto Sans Thai',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap";
- return html`<div class="wr" style="background:#07080a;display:block;touch-action:pan-y"
+ return html`<div class="wr" style="background:#07080a;display:block;touch-action:${det?'pan-y':'pinch-zoom'}"
   onPointerDown=${e=>{pt.current={x:e.clientX,y:e.clientY,t:Date.now()};setHold(true)}}
   onPointerUp=${e=>{setHold(false);const p0=pt.current;pt.current=null;if(!p0||(e.target.closest&&e.target.closest('button,a,.md')))return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){go(dx<0?1:-1);return}if(dy>90&&Math.abs(dy)>Math.abs(dx)){onClose();return}if(Date.now()-p0.t>350||Math.abs(dx)>10)return;const r=e.currentTarget.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)}}
   onPointerCancel=${()=>{setHold(false);pt.current=null}}>
