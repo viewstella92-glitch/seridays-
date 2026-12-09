@@ -1364,11 +1364,11 @@ const hlEpisodeKey=h=>h.clip?'video:'+h.clip:h.id+':'+(h.sn||1)+':'+h.num;
 const hlWasSeen=(seen,h)=>seen[hlEpisodeKey(h)]===true||(!h.clip&&(h.sn||1)===1&&seen[h.id]===h.num);
 const gtok=g=>String(g||'').toLowerCase().split(/[,•&\/]| and /).map(x=>x.trim()).filter(Boolean);
 const HLP={};
-function hlCap(h){if(h.clip)return Promise.resolve({kicker:h.clipType==='Teaser'?'ทีเซอร์ทางการ':'ตัวอย่างทางการ',headline:h.title,beats:h.clipName?[{b:h.clipName}]:[]});const k='seridays-hl6c-'+h.id+'-'+h.sn+'-'+h.num;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return Promise.resolve(c)}catch(e){}
+function hlCap(h){if(h.clip)return Promise.resolve({kicker:h.clipType==='Teaser'?'ทีเซอร์ทางการ':'ตัวอย่างทางการ',headline:h.title,beats:h.clipName?[{b:h.clipName}]:[]});const k='seridays-episode-recap-v3-'+h.id+'-'+h.sn+'-'+h.num+'-'+h.date;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return Promise.resolve(c)}catch(e){}
  if(HLP[k])return HLP[k];
- const q=new URLSearchParams({hl:'2',title:h.title,en:h.en||'',orig:h.orig||'',s:String(h.sn||1),e:String(h.num),d:h.date||'',c:h.cty||'',ov:(h.ov||'').slice(0,900)});
+ const q=new URLSearchParams({hl:'3',title:h.title,en:h.en||'',orig:h.orig||'',s:String(h.sn||1),e:String(h.num),d:h.date||'',c:h.cty||'',ov:(h.ov||'').slice(0,900)});
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
- HLP[k]=fetch('/api/ai?'+q,{signal:ac.signal}).then(r=>r.json()).then(o=>{clearTimeout(tm);if(o&&o.headline){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}delete HLP[k];return{}}).catch(()=>{clearTimeout(tm);delete HLP[k];return{}});
+ HLP[k]=fetch('/api/ai?'+q,{signal:ac.signal}).then(r=>r.json()).then(o=>{clearTimeout(tm);if(o&&o.found===true&&o.headline&&o.beats?.length){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}delete HLP[k];return{}}).catch(()=>{clearTimeout(tm);delete HLP[k];return{}});
  return HLP[k]}
 function Highlights({st,up}){const[D,setD]=useState({}),[M,setM]=useState({}),[feed,setFeed]=useState(null),[adding,setAdding]=useState(''),[seen,setSeen]=useState(HLS);
  const lib=useMemo(()=>st.shows.filter(x=>x.src&&x.src.p==='tmdb'&&/^tv\//.test(String(x.src.id))&&x.status!=='Dropped').sort((a,b)=>(['Watching','Waiting'].includes(b.status))-(['Watching','Waiting'].includes(a.status))||(b.rating||0)-(a.rating||0)).slice(0,10),[st.shows.length,st.shows.map(x=>x.status).join()]);
@@ -1411,7 +1411,7 @@ function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=u
  const go=d=>{setDet(false);const j=i+d;if(j<0)return;if(j>=items.length){onClose();return}setI(j)};
  const wait=c===undefined;
  useEffect(()=>{if(paused||wait)return;const t=setTimeout(()=>go(1),9000);return()=>clearTimeout(t)},[i,paused,wait]);
- const beats=c&&c.beats&&c.beats.length?c.beats:[],kick=(c&&c.kicker)||'✨ ไฮไลต์',head=(c&&c.headline)||h.t,pic=(h.imgs&&h.imgs[0])||h.still||h.bd||h.poster;
+ const beats=c&&c.beats&&c.beats.length?c.beats:[],kick=(c&&c.kicker)||(h.ov?'เรื่องย่อของตอน':'✨ ไฮไลต์'),head=(c&&c.headline)||h.t,pic=(h.imgs&&h.imgs[0])||h.still||h.bd||h.poster;
  const lead=beats.length?beats.slice(0,2):(h.ov?[{t:'',b:h.ov}]:[]);
  const brief=s=>{const x=String(s||'').trim();return x.length>165?x.slice(0,165).trimEnd()+'…':x;};
  const label=h.clip?'ตัวอย่างใหม่':(h.sn>1?'ซีซัน '+h.sn+' · ':'')+'ตอนที่ '+h.num;
