@@ -1387,7 +1387,7 @@ function Highlights({st,up}){const[D,setD]=useState({}),[M,setM]=useState({}),[f
  const tScore=h=>(h.cty&&taste.c[h.cty]?1:0)+Math.min(2,gtok(h.gen).filter(k=>taste.g[k]).length);
  const items=Object.values(D).filter(h=>h.date&&dd(T,h.date)>=0).map(h=>({...h,mine:!!(M[h.id]||{}).mine||!!libOf(h.id),rank:(M[h.id]||{}).rank||99,ts:tScore(h)}))
   .sort((a,b)=>b.date.localeCompare(a.date)||Number(!!a.clip)-Number(!!b.clip)||b.mine-a.mine||b.ts-a.ts||a.rank-b.rank);
- const recent=items.filter(h=>dd(T,h.date)<=14);
+ const recent=items.filter(h=>dd(T,h.date)<=14).sort((a,b)=>Number(hlWasSeen(seen,a))-Number(hlWasSeen(seen,b)));
  const prefetch=recent.filter(h=>!h.clip).slice(0,2);
  useEffect(()=>{let ok=true;(async()=>{for(const h of prefetch){if(!ok)return;await hlCap(h)}})();return()=>{ok=false}},[prefetch.map(hlEpisodeKey).join('|')]);
  const markSeen=h=>{const latest={...HLS(),...seen};if(hlWasSeen(latest,h))return;const n={...latest,[hlEpisodeKey(h)]:true};try{localStorage.setItem('seridays-hlseen',JSON.stringify(n))}catch(e){}setSeen(n)};
