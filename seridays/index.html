@@ -190,6 +190,10 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 .sx-empty{min-height:260px;background:linear-gradient(160deg,#2a1b4d,#0c0a17)}
 .rail{margin:6px -16px 18px}.rail-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin-bottom:10px}.rail-h h3{margin:0;font:700 18px Prompt,'Noto Sans Thai',sans-serif}.rail-h small{color:var(--mut);font-size:12px}
 .rail-s{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}.rail-s::-webkit-scrollbar{display:none}
+.explore-rail{position:relative}
+.explore-rail .rail-s{scroll-padding-inline:16px}
+.explore-rail-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:1;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ln);border-radius:50%;background:var(--card);color:var(--ink);font:24px system-ui;cursor:pointer;box-shadow:0 4px 14px #0006}
+.explore-rail-nav.prev{left:4px}.explore-rail-nav.next{right:4px}
 .tile{flex:none;width:118px;background:none;border:0;padding:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer;scroll-snap-align:start}
 .tile-p{position:relative;aspect-ratio:2/3;border-radius:16px;overflow:hidden;background-size:cover;background-position:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .tile:active .tile-p{transform:scale(.94)}.tile:hover .tile-p{transform:translateY(-3px)}
@@ -989,13 +993,28 @@ async function loadMovies(tab,mo){const LK='seridays-mv3-'+tab+(mo?'-'+mo.k:'')+
  await Promise.all(base.map(r=>TMDB('/'+r.id,{append_to_response:'release_dates'}).then(d=>{const th=((d.release_dates&&d.release_dates.results)||[]).find(z=>z.iso_3166_1==='TH'),ds=(th?th.release_dates:[]).filter(z=>z.type===3||z.type===2).map(z=>String(z.release_date||'').slice(0,10)).filter(Boolean).sort(),inw=ds.find(z=>z>=g0&&z<=l0);if(th)r.fad=inw||''}).catch(()=>{})));
  const out=base.filter(r=>r.fad&&r.fad>=g0&&r.fad<=l0).slice(0,tab==='out'?30:18).map(r=>({...r,bdg:tab==='now'?(dd(T,r.fad)<=0?'เข้าฉายวันนี้':'ฉายมา '+dd(T,r.fad)+' วัน'):tab==='out'?('ฉาย '+MTS[+r.fad.slice(5,7)-1]+(r.ol?' • 📺 ออนไลน์':'')):''}));
  try{localStorage.setItem(LK,JSON.stringify({t:Date.now(),d:out}))}catch(e){}return out}
+function ExploreRail({children}){
+ const ref=useRef(null),[edges,setEdges]=useState({prev:false,next:false});
+ const update=()=>{const el=ref.current;if(!el)return;
+  const prev=el.scrollLeft>1,next=el.scrollWidth-el.clientWidth-el.scrollLeft>1;
+  setEdges(old=>old.prev===prev&&old.next===next?old:{prev,next})};
+ useEffect(()=>{update()},[children]);
+ useEffect(()=>{const observer=new ResizeObserver(update);observer.observe(ref.current);return()=>observer.disconnect()},[]);
+ const move=direction=>{const el=ref.current;const distance=Math.max(1,el.clientWidth-32);
+  el.scrollBy({left:direction*distance,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};
+ return html`<div class="explore-rail">
+  <div class="rail-s" ref=${ref} onScroll=${update}>${children}</div>
+  ${edges.prev?html`<button type="button" class="explore-rail-nav prev" aria-label="เลื่อนรายการไปทางซ้าย" onClick=${()=>move(-1)}>‹</button>`:null}
+  ${edges.next?html`<button type="button" class="explore-rail-nav next" aria-label="เลื่อนรายการไปทางขวา" onClick=${()=>move(1)}>›</button>`:null}
+ </div>`
+}
 function MovieRail({st,onOpen}){const mo=useMemo(mvOut,[]),[tab,setTab]=useState('now'),[onl,setOnl]=useState(false),[D,setD]=useState({}),[err,setErr]=useState(''),[rv,setRv]=useState(0),kk=tab;
  useEffect(()=>{if(D[kk])return;let ok=true;setErr('');loadMovies(tab,tab==='out'?mo:null).then(d=>ok&&setD(p=>({...p,[kk]:d}))).catch(()=>ok&&setErr(kk));return()=>{ok=false}},[kk,rv]);
  const L=(D[kk]||[]).filter(r=>!hid(r)&&(!onl||r.ol)),sub=tab==='out'?'ฉายในไทยช่วง 8 เดือนที่ผ่านมา • เรียงตามความฮิต • ป้ายบอกเดือนที่เข้าฉาย':MVT.find(x=>x[0]===tab)[2];
  return html`<div class="rail" key="mvr"><div class="rail-h"><div><h3>🎬 หนังในโรงไทย</h3><small class="rsub">${sub}</small></div></div>
   <div class="pvc" style="margin:0 -16px 8px">${MVT.map(([k,l])=>html`<button key=${k} class=${'pvb'+(tab===k?' on':'')} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
   ${tab==='out'?html`<div class="pvc" style="margin:0 -16px 8px"><button class=${'pvb'+(onl?' on':'')} onClick=${()=>setOnl(!onl)}>✅ ดูออนไลน์ได้แล้ว</button></div>`:null}
-  <div class="rail-s">${L.length?L.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${onOpen}/>`):D[kk]?html`<div class="mut" style="padding:8px 16px;font-size:13px">${onl?'ยังไม่พบเรื่องที่ดูออนไลน์ได้ในไทย':'ยังไม่พบหนังในหมวดนี้ (ข้อมูลโรงฝั่งไทยของ TMDB อาจยังไม่ครบ)'}</div>`:err===kk?html`<div class="mut" style="padding:8px 16px;font-size:13px">โหลดไม่สำเร็จ • <button class="lnk3" onClick=${()=>setRv(v=>v+1)}>ลองใหม่</button></div>`:html`<div class="mut" style="padding:8px 16px;font-size:13px">กำลังโหลด…</div>`}</div></div>`}
+  <${ExploreRail}>${L.length?L.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${onOpen}/>`):D[kk]?html`<div class="mut" style="padding:8px 16px;font-size:13px">${onl?'ยังไม่พบเรื่องที่ดูออนไลน์ได้ในไทย':'ยังไม่พบหนังในหมวดนี้ (ข้อมูลโรงฝั่งไทยของ TMDB อาจยังไม่ครบ)'}</div>`:err===kk?html`<div class="mut" style="padding:8px 16px;font-size:13px">โหลดไม่สำเร็จ • <button class="lnk3" onClick=${()=>setRv(v=>v+1)}>ลองใหม่</button></div>`:html`<div class="mut" style="padding:8px 16px;font-size:13px">กำลังโหลด…</div>`}</${ExploreRail}></div>`}
 function ExTile({r,st,onOpen}){const h=inLib(st,r),soon=r.fad&&r.fad>T,tb=trendBadge(r);return html`<button class="tile" onClick=${()=>onOpen(r)}><div class="tile-p" style=${{backgroundImage:grad({title:r.title})}}>${r.img?html`<img src=${r.img} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:null}${h?html`<span class="tile-b">✓ ในคลัง</span>`:r.bdg?html`<span class="tile-b">${r.bdg}</span>`:tb?html`<span class=${'tile-b'+(tb[0]==='🔥'?' hot':'')}>${tb}</span>`:null}${soon?html`<span class="tile-s">ฉายอีก ${dd(r.fad,T)} วัน</span>`:r.vote>0?html`<span class="tile-s">★ ${r.vote.toFixed(1)}</span>`:null}</div><b>${r.title}</b></button>`}
 const STH={'Returning Series':['🟢','กำลังฉาย'],'Ended':['🏁','จบแล้ว'],'Canceled':['⛔','ถูกยกเลิก'],'In Production':['🛠','กำลังสร้าง'],'Planned':['📣','ประกาศแล้ว'],'Pilot':['📣','ตอนนำร่อง'],'Released':['✅','ฉายแล้ว'],'Post Production':['⏳','ใกล้ฉาย'],'Rumored':['❔','ข่าวลือ']};
 const thy=d=>{if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})};
@@ -1139,7 +1158,7 @@ function Explore({st,up}){const pf='',[provs,setProvs]=useState(PROVS||[]),[ver,
   const Y0=new Date().getFullYear()-1;Promise.all([Promise.all(seeds.map(s=>getExtra(s.src).then(x=>(x.rec||[]).map(r=>({...r,why:'เพราะคุณชอบ '+s.title}))).catch(()=>[]))),loadClassics(st).catch(()=>[])]).then(([L,C])=>{if(!ok)return;const nw=[],old=[],seen=new Set();for(let i=0;i<14;i++)L.forEach(l=>{const r=l[i];if(r&&!seen.has(r.id)&&!inLib(st,r)){seen.add(r.id);(Number(r.year)&&Number(r.year)<Y0?old:nw).push(r)}});setForU(nw.slice(0,36));
   const mx=[...old.filter(r=>r.kind!=='movie')];for(let i=0;i<16;i++)C.forEach(l=>{const r=l[i];if(r&&!seen.has(r.id)&&!inLib(st,r)){seen.add(r.id);mx.push(r)}});setMust(mx.slice(0,30).map(r=>r.bd?r:{...r,bd:r.img}))});return()=>{ok=false}},[]);
  useEffect(()=>{if(q.trim().length<2){setR(null);return}let ok=true;setBusy(true);const t=setTimeout(async()=>{try{const r=await sTmdb(q.trim());if(ok)setR(r.map(x=>({...x,img:x.img?x.img.replace('/w185/','/w342/'):''})))}catch(e){if(ok)setR([])}if(ok)setBusy(false)},400);return()=>{ok=false;clearTimeout(t)}},[q]);
- const vis=L=>(L||[]).filter(r=>!hid(r));const rail=(t,items0,sub)=>{const items=vis(items0).slice(0,18);return items.length?html`<div class="rail" key=${t}><div class="rail-h"><div><h3>${t}</h3>${sub?html`<small class="rsub">${sub}</small>`:null}</div></div><div class="rail-s">${items.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${setPv}/>`)}</div></div>`:null};
+ const vis=L=>(L||[]).filter(r=>!hid(r));const rail=(t,items0,sub)=>{const items=vis(items0).slice(0,18);return items.length?html`<div class="rail" key=${t}><div class="rail-h"><div><h3>${t}</h3>${sub?html`<small class="rsub">${sub}</small>`:null}</div></div><${ExploreRail}>${items.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${setPv}/>`)}</${ExploreRail}></div>`:null};
  const heroes=ex?uniq([...(ex.new||[]),...(ex.jp||[]),...(ex.cn||[]),...(ex.kr||[]),...(ex.west||[])].filter(r=>r.bd&&r.ov&&!inLib(st,r)&&!hid(r)),'id').sort((a,b)=>{const ta=TRK[a.id],tb=TRK[b.id];return((ta&&ta.d)||99)-((tb&&tb.d)||99)||b.pop-a.pop}).slice(0,5):[],hero=heroes[0];
  return html`<div><div class="top" style="margin-bottom:10px"><h1>สำรวจ</h1></div>
  <div class="ms-in" style="margin-bottom:14px"><span>🔎</span><input placeholder="ค้นหาซีรีส์ อนิเมะ หนัง (ไทย/อังกฤษ)" value=${q} onInput=${e=>setQ(e.target.value)}/>${busy?html`<i class="spin"></i>`:q?html`<button class="lnk3" onClick=${()=>setQ('')}>ล้าง</button>`:null}</div>
