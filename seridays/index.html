@@ -1314,7 +1314,22 @@ function Explore({st,up}){const pf='',[provs,setProvs]=useState(PROVS||[]),[ver,
  const posterOrigin=useRef(null),posterTransition=useRef(null);
  const posterSwap=(from,to,change,focus)=>{
   const commit=()=>{(ReactDOM.flushSync||(f=>f()))(change);focus?.()};
-  if(!window.seridaysPosterLab||!from?.isConnected||!document.startViewTransition||posterReduce()||posterTransition.current){commit();return}
+  if(!window.seridaysPosterLab||!from?.isConnected||posterReduce()){commit();return}
+  if(posterTransition.current){posterTransition.current.skipTransition?.();commit();return}
+  if(!document.startViewTransition){
+   const a=from.getBoundingClientRect();
+   const art=getComputedStyle(from).backgroundImage;
+   commit();
+   const dest=to(),b=dest?.getBoundingClientRect();
+   if(!b||!a.width||!b.width||!Element.prototype.animate||art==='none')return;
+   const ghost=document.createElement('span');
+   ghost.className='poster-motion-ghost';ghost.setAttribute('aria-hidden','true');
+   Object.assign(ghost.style,{position:'fixed',zIndex:'9999',pointerEvents:'none',backgroundImage:art,backgroundSize:'cover',backgroundPosition:'center',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',borderRadius:'20px'});
+   document.body.append(ghost);
+   const anim=ghost.animate([{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',opacity:1},{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',opacity:.08}],{duration:390,easing:'cubic-bezier(.2,.8,.3,1)'});
+   anim.finished.catch(()=>{}).finally(()=>ghost.remove());
+   return;
+  }
   const tag='seridays-feature-poster';let dest=null;
   from.style.viewTransitionName=tag;
   try{
