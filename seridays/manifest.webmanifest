@@ -9,8 +9,8 @@
   "theme_color": "#07070c",
   "lang": "th",
   "icons": [
-    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "/moon-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/moon-icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/moon-icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
