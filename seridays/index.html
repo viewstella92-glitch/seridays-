@@ -494,6 +494,16 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 .library-progress .bar>i{background:#f5bace;animation:none}
 @media (max-width:340px){.library .gr3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.library .tl,.library .pz{animation:none;transition:none}}
+/* Moon cinema illustration and film accents. */
+.library .library-heading{position:relative;isolation:isolate;overflow:hidden;align-items:flex-end;justify-content:flex-start;min-height:clamp(122px,32vw,230px);padding:18px;border:1px solid #e0a87848;border-radius:20px;background:radial-gradient(ellipse at 77% 64%,#3e2946,#161421 76%);color:#fff1dc}
+.library-heading::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#181420e8,transparent 58%);pointer-events:none}
+.library .library-heading h1{font-size:clamp(29px,7vw,55px)}
+.library .library-heading small{display:block;color:#f1d6c8;margin-top:4px}
+.library-cinema{position:absolute;z-index:-2;right:0;bottom:0;width:min(78%,520px);height:110%;object-fit:contain;object-position:right bottom;pointer-events:none}
+.library .lgrp:not(:has(.lgrp-h[aria-expanded="false"])){border-color:color-mix(in srgb,#bd855e 54%,var(--ln));position:relative}
+.library .lgrp-h{position:relative}
+.library .lgrp-h[aria-expanded="true"]::before{content:"";position:absolute;top:-10px;right:10px;width:54px;height:3px;background:repeating-linear-gradient(90deg,#c1936e 0 4px,transparent 4px 8px);opacity:.6;pointer-events:none}
+.app-shell .nav::after{box-shadow:inset 0 0 0 1px color-mix(in srgb,#b98765 45%,var(--ln))}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -1694,7 +1704,7 @@ function Series({st,up,quick}){
  };
  const grid=L=>html`<div class="gr gr3">${L.map(tile)}</div>`;
  return html`<div class="library">
- <div class="library-heading"><h1>คลัง</h1><small>${st.shows.length} เรื่อง</small></div>
+ <div class="library-heading"><img class="library-cinema" src="/moon-cinema.webp" alt="" decoding="async" onError=${e=>{e.currentTarget.hidden=true}}/><div><h1>คลัง</h1><small>${st.shows.length} เรื่อง</small></div></div>
  <div class="library-search"><input aria-label="ค้นหาในคลัง" placeholder="ค้นหาในคลัง" value=${q} onInput=${e=>setQ(e.target.value)}/>
   <button class="btn" onClick=${()=>setEd(mk(Date.now(),'',0,0,12,3,st.shows.length+1,[],1,''))}>＋ เพิ่มเรื่อง</button></div>
   <div class="lfil"><span class="pvl">ประเภท</span>${[['All','ทั้งหมด'],['series','📺 ซีรีส์'],['anime','🎌 อนิเมะ'],['movie','🎬 หนัง']].map(([k,t])=>html`<button key=${k} class=${'chip'+(ty===k?' on':'')} onClick=${()=>setTy(k)}>${t} <small>${TC[k]}</small></button>`)}</div>
