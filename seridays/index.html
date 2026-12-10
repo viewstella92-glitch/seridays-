@@ -250,13 +250,8 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 @keyframes ping{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .spg{position:fixed;inset:0;z-index:18;background:var(--bg);overflow-y:auto;animation:spgi .38s cubic-bezier(.2,.8,.2,1);-webkit-overflow-scrolling:touch}
 @keyframes spgi{from{opacity:0;transform:translateY(40px) scale(.98)}}
-.spg-hd{position:relative;height:min(62vw,340px);background-size:cover;background-position:center 25%}
-.spg-hd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 35%,transparent 55%,var(--bg))}
 .spg-x{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:17px;cursor:pointer}
 .spg-in{max-width:760px;margin:0 auto;padding:0 18px calc(40px + env(safe-area-inset-bottom,0px));position:relative;margin-top:-70px}
-.spg-top{display:flex;gap:14px;align-items:flex-end}
-.spg-po{flex:none;width:104px;aspect-ratio:2/3;border-radius:14px;background-size:cover;background-position:center;box-shadow:0 14px 30px -8px rgba(0,0,0,.6);border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font:800 26px Prompt,sans-serif;color:#fff}
-.spg-tt{min-width:0;padding-bottom:4px}.spg-tt h2{font:800 24px/1.15 Prompt,'Noto Sans Thai',sans-serif;margin:0 0 4px}.spg-tt .mut{font-size:12px}
 .spg-st{color:#ffc53d;font-size:15px;margin:4px 0 6px;letter-spacing:1px}.spg-st span{color:var(--ln)}
 .spg-num{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 14px}.spg-num div{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:10px 4px;text-align:center}
 .spg-num b{display:block;font:700 20px Prompt,'Noto Sans Thai',sans-serif}.spg-num span{font-size:11px;color:var(--mut)}
@@ -268,7 +263,6 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 .eg.nx{border:2px solid var(--t);color:var(--t);animation:pulse2 1.8s infinite}@keyframes pulse2{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--t) 20%,transparent)}}
 .lg .eg{width:12px;height:12px;border-radius:3px;aspect-ratio:auto;display:inline-block;animation:none}
 .spg-nx{margin-top:16px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--t) 12%,var(--card));border:1px solid color-mix(in srgb,var(--t) 30%,transparent);font-size:14px}
-.spg-ini{position:absolute;z-index:1;left:50%;top:44%;transform:translate(-50%,-50%);font:800 54px Prompt,sans-serif;color:rgba(255,255,255,.28);letter-spacing:2px}
 .spg-s{background:none;border:0;color:#ffc53d;font-size:28px;line-height:1;padding:2px 3px;cursor:pointer;font-family:inherit}.spg-s:active{transform:scale(1.25)}.spg-un{color:var(--mut);font-size:12px;margin-left:8px}
 .spg-sel{background:var(--card);color:var(--ink);border:1px solid var(--ln);border-radius:999px;padding:6px 12px;font:600 13px Prompt,'Noto Sans Thai',sans-serif}
 .spg-pr{margin:6px 0 12px}.spg-plus{width:100%;margin-bottom:10px;padding:14px;font-size:17px}
@@ -301,7 +295,7 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 .tbc{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}.tbc span{flex:none;font-size:12px;color:var(--mut);margin-right:2px}.tb{flex:none;border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:30px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}.tb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .exg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.exg .tile{width:auto}
 .exh{display:block;width:100%;border:0;padding:0;border-radius:24px;overflow:hidden;aspect-ratio:16/10;background:#111 center/cover;position:relative;margin-bottom:18px;cursor:pointer;text-align:left;color:#fff}.exh::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(5,5,10,.92))}.exh-in{position:absolute;left:16px;right:16px;bottom:14px;z-index:1}.exh-in h2{font:800 24px/1.15 Prompt,'Noto Sans Thai',sans-serif;margin:8px 0 4px}.exh-in small{font-size:12px;opacity:.8}
-.exp{padding:0!important;overflow:hidden}.exp>*:not(.exp-hd){margin-left:18px;margin-right:18px}.exp-hd{height:170px;background-size:cover;background-position:center;position:relative}.exp-hd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--card))}.exp-top{display:flex;gap:12px;align-items:flex-end;margin-top:-60px;position:relative;z-index:1}.exp-top .spg-po{width:84px}.exp>.btn:last-child{margin-bottom:22px}
+.exp{padding:0!important;overflow:hidden}.exp>*:not(.story-mast){margin-inline:18px}.exp>.btn:last-child{margin-bottom:22px}
 .wcard{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:22px;padding:16px;margin-bottom:14px;background:linear-gradient(135deg,var(--t),var(--a2));color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 14px 30px -12px var(--a2)}.wcard span{font-size:30px}.wcard div{flex:1}.wcard b{display:block;font:700 17px Prompt,'Noto Sans Thai',sans-serif}.wcard small{opacity:.85;font-size:12px}.wcard em{font-style:normal;font-size:26px;opacity:.8}
 .wr{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 80% at 80% 0,var(--t),transparent 55%),linear-gradient(170deg,#4c1d95,#07070c 75%);color:#fff;display:flex;align-items:center;justify-content:center;user-select:none}
 .wr-bars{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;gap:4px;z-index:2}.wr-bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3)}.wr-bars i.d{background:#fff}.wr-bars i.a{background:linear-gradient(90deg,#fff 50%,rgba(255,255,255,.3) 50%);background-size:200% 100%;animation:wrb 5s linear forwards}@keyframes hlp{from{width:0}to{width:100%}}@keyframes wrb{from{background-position:100% 0}to{background-position:0 0}}
@@ -453,6 +447,26 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
  .mission-home .sxw .sx-frame::after{background:linear-gradient(90deg,#111222 33%,#111222ed 43%,#11122273 63%,transparent 78%),linear-gradient(0deg,#1112228a,transparent 36%)}
 }
 @media (max-width:370px){.mission-home .hh-l b{font-size:20px}.mission-home .hh-s{padding:6px}.mission-home .sxw .sx-in{padding:15px}}
+/* Story artwork is shared by the library and discovery details. */
+.story-mast{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:clamp(248px,65vw,360px);background-size:cover;background-position:center 28%;overflow:hidden;color:#fff6ef}
+.story-mast::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#0c0d1970,transparent 32%,#0c0d199c 62%,#0c0d19 100%),linear-gradient(90deg,#10101c73,transparent 78%)}
+.story-mast-in{display:flex;align-items:flex-end;gap:clamp(12px,3vw,22px);width:min(100%,900px);margin:0 auto;padding:clamp(16px,4vw,34px)}
+.story-mast-poster[hidden]{display:none}
+.story-mast-poster{width:clamp(56px,17vw,108px);aspect-ratio:2/3;display:block;object-fit:cover;flex:none;border:1px solid #fff8;border-radius:11px;box-shadow:0 10px 30px #0008}
+.story-mast-copy{min-width:0}
+.story-mast h2{margin:0;font:800 clamp(25px,6vw,52px)/1.13 Prompt,'Noto Sans Thai',sans-serif;letter-spacing:-.035em;overflow-wrap:anywhere;text-wrap:pretty;text-shadow:0 3px 20px #0009}
+.story-mast-meta{margin-top:8px;color:#f4dce7;font-size:clamp(12px,2.8vw,14px);overflow-wrap:anywhere}
+.story-detail .spg-in{max-width:900px;margin-top:0;padding-top:14px}
+.story-settings{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.story-progress{margin:15px 0;padding:14px;border:1px solid var(--ln);border-radius:18px;background:var(--card)}
+.story-progress .spg-num{margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr))}
+.story-progress .spg-num div{background:var(--raised)}
+.story-progress .spg-nx{margin:10px 0 0}
+.exp>.story-mast{margin:0}
+.exp .story-mast h2{font-size:clamp(23px,5.8vw,36px)}
+.exp .story-mast{min-height:clamp(215px,55vw,295px)}
+.exp.story-preview .spg-sec.ov{margin-bottom:18px}
+@media (prefers-reduced-motion:reduce){.story-detail,.md>.story-preview{animation:none}}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -1106,13 +1120,23 @@ function InfoGrid({i}){const s=STH[i.st]||(i.st?['ℹ️',i.st]:null),up=i.fa&&i
  document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('.md>.card');S=c&&c.scrollTop<=0?{c,x:e.touches[0].clientX,y:e.touches[0].clientY,dy:0}:null},{passive:true});
  document.addEventListener('touchmove',e=>{if(!S)return;const dy=e.touches[0].clientY-S.y,dx=e.touches[0].clientX-S.x;if(!S.dy&&Math.abs(dx)>Math.abs(dy)){S=null;return}if(dy<=0||S.c.scrollTop>0){if(S.dy)reset(S.c);S.dy=0;if(S.c.scrollTop>0)S=null;return}S.dy=dy;S.c.style.transition='none';S.c.style.transform='translateY('+dy+'px)';if(e.cancelable)e.preventDefault()},{passive:false});
  document.addEventListener('touchend',()=>{if(!S)return;const{c,dy}=S;S=null;if(dy>110){c.style.transition='transform .2s';c.style.transform='translateY(100%)';setTimeout(()=>{c.parentElement&&c.parentElement.click();setTimeout(()=>{if(document.contains(c))reset(c)},60)},170)}else if(dy)reset(c)},{passive:true})})();
+function StoryMast({title,art,poster,meta,onClose}){
+ const background=artBg({title,img:art||poster},'w780');
+ return html`<header class="story-mast" style=${background}>
+  ${onClose?html`<button class="spg-x" onClick=${onClose} aria-label="ปิด">✕</button>`:null}
+  <div class="story-mast-in">
+   ${poster?html`<img class="story-mast-poster" src=${poster} alt="" onError=${e=>{e.currentTarget.hidden=true}}/>`:null}
+   <div class="story-mast-copy"><h2>${title}</h2>${meta?html`<div class="story-mast-meta">${meta}</div>`:null}</div>
+  </div>
+ </header>`
+}
 function ExPreview({r,st,up,onClose,onNope}){const[x,setX]=useState(null),[b,setB]=useState(''),[rt,setRt]=useState(0);const h=inLib(st,r);
  useEffect(()=>{let ok=true;getExtra({p:r.src,id:r.id}).then(v=>ok&&setX(v)).catch(()=>{});return()=>{ok=false}},[r.id]);
  const add=async st_=>{setB(st_);try{const d=await addShow(up,r,st_,rt);say(st_==='Waiting'?'รอดู '+d.title+' แล้ว จะแจ้งเตือนเมื่อตอนแรกออก':st_==='Planned'?'เก็บ '+d.title+' ไว้ดูทีหลังแล้ว':'เพิ่ม '+d.title+' เข้า กำลังดู แล้ว','happy');onClose()}catch(e){say('เพิ่มไม่สำเร็จ ลองใหม่','neutral')}setB('')};
- return html`<div class="md" onClick=${onClose}><div class="card exp" onClick=${e=>e.stopPropagation()}>
+ return html`<div class="md" onClick=${onClose}><div class="card exp story-preview" onClick=${e=>e.stopPropagation()}>
  <div class="exp-bar"><button class="exp-x" aria-label="ปิด" onClick=${onClose}>✕</button></div>
- <div class="exp-hd" style=${{backgroundImage:r.bd?'url("'+r.bd+'")':grad({title:r.title})}}></div>
- <div class="exp-top"><div class="spg-po" style=${{backgroundImage:'url("'+r.img+'")'}}></div><div><h2 style="font:800 21px/1.2 Prompt,'Noto Sans Thai',sans-serif;margin:0">${r.title}</h2><div class="mut" style="font-size:13px;margin-top:4px">${[r.year,r.kind==='movie'?'หนัง':r.kind==='anime'?'อนิเมะ':'ซีรีส์',r.vote?'★ '+r.vote.toFixed(1):''].filter(Boolean).join(' • ')}</div></div></div>
+ <${StoryMast} title=${r.title} art=${r.bd} poster=${r.img} meta=${[r.year,r.kind==='movie'?'หนัง':r.kind==='anime'?'อนิเมะ':'ซีรีส์',r.vote?'★ '+r.vote.toFixed(1):''].filter(Boolean).join(' • ')}/>
+ ${h&&h.kind!=='movie'?html`<div class="story-progress"><div class="spg-num"><div><b>${h.watched}/${h.total}</b><span>ดูแล้ว</span></div><div><b>${bl(h)}</b><span>ตอนที่ดูต่อได้</span></div></div><div class="spg-pr"><${Bar} v=${h.watched} m=${h.total}/></div>${h.next&&h.released<h.total?html`<div class="spg-nx">ตอนที่ ${h.released+1} • <b>${thd(h.next)}</b>${h.time?' เวลา '+h.time:''}</div>`:null}</div>`:null}
  ${r.mvt?html`<div class="mvt">${r.mvt==='now'?'🎟 กำลังฉายในโรงไทย • เข้าฉาย '+thd(r.fad):r.mvt==='soon'?'🗓 เข้าโรงไทย '+thd(r.fad):'📺 ออกจากโรงแล้ว • เข้าฉายเมื่อ '+thd(r.fad)}</div>`:null}
  ${h?null:html`<div class="rt-row"><span>ให้ดาวเลย (ข้ามได้)</span><div>${[1,2,3,4,5].map(i=>html`<button type="button" key=${i} class="rt-s" aria-label=${i+' ดาว'} onClick=${()=>setRt(rt===i?0:i)}>${i<=rt?'★':'☆'}</button>`)}</div></div>`}
  <div class="row" style="margin-top:14px;gap:8px">${h?html`<button class="btn" style="flex:1" onClick=${()=>{onClose();OPEN(h.id)}}>เปิดในคลัง</button>`:r.fad&&r.fad>T?html`<button class="btn" style="flex:1" disabled=${!!b} onClick=${()=>add('Waiting')}>${b?'กำลังเพิ่ม…':'🔔 รอดู • เริ่ม '+thd(r.fad)}</button>`:html`<button class="btn" style="flex:1" disabled=${!!b} onClick=${()=>add('Watching')}>${b==='Watching'?'กำลังเพิ่ม…':'▶ ดูอยู่/จะดูเลย'}</button><button class="btn o" style="flex:1" disabled=${!!b} onClick=${()=>add('Planned')}>${b==='Planned'?'กำลังเพิ่ม…':'🔖 เก็บไว้ดูทีหลัง'}</button>`}</div>${h?null:html`<div class="mut" style="font-size:11.5px;margin-top:6px;text-align:center">${r.fad&&r.fad>T?'เพิ่มเข้าคลัง แล้วจะแจ้งเตือนเมื่อตอนแรกออก':'กดแล้วจะเพิ่มเข้าคลังของคุณ'}</div><div class="exp-sec"><button onClick=${()=>{seenAdd(r.id,r.ait||r.title,r.img);onNope&&onNope('seen');onClose()}}>✓ เคยดูแล้ว</button><button onClick=${()=>{nopeAdd(r.id,r.ait||r.title,r.img);onNope&&onNope();onClose()}}>🙈 ไม่สนใจเรื่องนี้</button></div>`}
@@ -1327,18 +1351,21 @@ function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false
  const patch=o=>up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,...o}:x)})),N=Math.max(1,s.total),MX=150,start=N>MX?Math.max(0,Math.min(s.watched-30,N-MX)):0,eps=[...Array(Math.min(N,MX))].map((_,i)=>start+i+1);
  const tapEp=k=>{if(k>s.released){say('ตอน '+k+' ยังไม่ออก','neutral');return}if(k>s.watched){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}quick(s.id,k-s.watched,'บันทึก '+(k-s.watched)+' ตอน • '+s.title)}else if(confirm('ย้อนกลับเป็น ดูถึงตอน '+(k-1)+' ใช่ไหม'))up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,watched:k-1,status:x.status==='Completed'?'Watching':x.status}:x)}))};
  const setMission=()=>{up(p=>({...p,mission:{id:s.id,n:autoN(s),t:0}}));onClose();GO('home');setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60)};
- const nx=s.next?(dd(s.next,T)<=0?'วันนี้':dd(s.next,T)===1?'พรุ่งนี้':dd(s.next,T)+' วัน'):'–';
- return html`<div class="spg"><div class="spg-hd" style=${{backgroundImage:grad(s)}}><div class="spg-ini">${ini(s.title)}</div><button class="spg-x" onClick=${onClose} aria-label="ปิด">✕</button></div>
- <div class="spg-in"><div class="spg-top"><div class="spg-tt"><h2>${s.title}</h2><div class="mut">${[s.orig,s.country,(s.genre||'').split(',').slice(0,2).join(',')].filter(Boolean).join(' • ')}</div><div class="spg-st">${[1,2,3,4,5].map(i=>html`<button type="button" key=${i} class="spg-s" aria-label=${i+' ดาว'} onClick=${()=>patch({rating:i,unrated:false})}>${i<=s.rating?'★':'☆'}</button>`)}${s.unrated?html`<small class="spg-un">ยังไม่ให้ดาว</small>`:null}</div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="spg-sel" aria-label="สถานะ" value=${s.status} onChange=${e=>patch({status:e.target.value})}>${STO.map(k=>html`<option key=${k} value=${k}>${STN[k]}</option>`)}</select>${s.plat?html`<span class="tag plat">▶ ${s.plat}</span>`:null}</div></div></div>
- <div class="spg-num">${[[s.watched,'ดูแล้ว'],[bl(s),'ค้าง'],[left(s),'เหลือ'],[nx,'ตอนใหม่']].map(([v,l])=>html`<div><b>${v}</b><span>${l}</span></div>`)}</div>
- ${s.kind!=='movie'?html`<div class="spg-pr"><${Bar} v=${s.watched} m=${s.total}/></div>`:null}
+ const release=s.next&&s.released<s.total;
+ return html`<div class="spg story-detail"><${StoryMast} title=${s.title} art=${s.bd} poster=${picS(s)} onClose=${onClose} meta=${[s.orig,s.country,(s.genre||'').split(',').slice(0,2).join(',')].filter(Boolean).join(' • ')}/>
+ <div class="spg-in"><div class="story-settings"><div class="spg-st">${[1,2,3,4,5].map(i=>html`<button type="button" key=${i} class="spg-s" aria-label=${i+' ดาว'} onClick=${()=>patch({rating:i,unrated:false})}>${i<=s.rating?'★':'☆'}</button>`)}${s.unrated?html`<small class="spg-un">ยังไม่ให้ดาว</small>`:null}</div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="spg-sel" aria-label="สถานะ" value=${s.status} onChange=${e=>patch({status:e.target.value})}>${STO.map(k=>html`<option key=${k} value=${k}>${STN[k]}</option>`)}</select>${s.plat?html`<span class="tag plat">▶ ${s.plat}</span>`:null}</div></div>
+ ${s.kind!=='movie'?html`<div class="story-progress">
+  <div class="spg-num">${[[s.watched+'/'+N,'ดูแล้ว'],[bl(s),'ตอนที่ดูต่อได้'],[left(s),'ตอนก่อนจบ']].map(([v,l])=>html`<div key=${l}><b>${v}</b><span>${l}</span></div>`)}</div>
+  <div class="spg-pr"><${Bar} v=${s.watched} m=${s.total}/></div>
+  ${release?html`<div class="spg-nx">ตอนที่ ${s.released+1} • <b>${thd(s.next)}</b>${s.time?' เวลา '+s.time:''}${s.days.length?' • ฉายทุก '+(s.days.length===7?'วัน':s.days.map(i=>DN[i]).join(' ')):''}</div>`:null}
+ </div>`:null}
  ${s.kind!=='movie'&&bl(s)>0?html`<button class="btn spg-plus" onClick=${()=>quick(s.id,1,'บันทึก 1 ตอน • '+s.title)}>+1 ตอน</button>`:null}
  ${bl(s)>0&&s.status!=='Completed'?html`<div class="spg-why">🎯 ติดภารกิจเพราะ: ${[s.rating+' ดาว','ค้าง '+bl(s)+' ตอน',s.last?'ไม่ได้ดู '+Math.max(0,dd(T,s.last))+' วัน':null].filter(Boolean).join(' · ')}</div>`:null}
  <div class="spg-act">${bl(s)>0?html`<button class="btn" onClick=${setMission}>🎯 ภารกิจ</button>`:null}<button class="btn o" onClick=${onEdit}>✎ แก้ไข</button>${s.kind==='movie'?null:html`<button class="btn o" onClick=${()=>setDt(true)}>🔮 พยากรณ์</button>`}</div>
  ${s.kind!=='movie'?html`<${SeasonBox} s=${s} up=${up}/>`:null}
  <${ShowExtras} s=${s} st=${st} up=${up} quick=${quick}/>
  ${s.kind==='movie'?html`<button class="btn" style="margin-top:14px;width:100%" onClick=${()=>s.watched<1&&s.released>=1&&quick(s.id,1,'ดูหนังจบแล้ว • '+s.title)}>${s.watched>=1?'✓ ดูแล้ว':'🎬 ดูหนังจบแล้ว'}</button>`:html`<div class="spg-h"><b>ตอนทั้งหมด ${N} ตอน</b><small>แตะตอนที่ดูถึง</small></div><div class="epg">${eps.map(k=>html`<button key=${k} class=${'eg'+(k<=s.watched?' ew':k<=s.released?' er':' eu')+(k===s.watched+1&&k<=s.released?' nx':'')} onClick=${()=>tapEp(k)}>${k}</button>`)}</div><div class="lg"><i class="eg ew"></i>ดูแล้ว <i class="eg er"></i>ออกแล้ว <i class="eg eu"></i>ยังไม่ออก</div>`}
- ${s.next&&s.released<s.total?html`<div class="spg-nx">⏰ ตอนที่ ${s.released+1} ออก <b>${nx==='วันนี้'||nx==='พรุ่งนี้'?nx:'อีก '+nx}</b>${s.time?' เวลา '+s.time:''}${s.days.length?' • ฉายทุก '+(s.days.length===7?'วัน':s.days.map(i=>DN[i]).join(' ')):''}</div>`:null}
+
  <div class="spg-h"><b>📝 โน้ต</b></div><textarea class="spg-nt" placeholder="จดความรู้สึกสั้นๆ ไว้ตรงนี้…" defaultValue=${s.note||''} onBlur=${e=>{const v=e.target.value;if(v!==(s.note||''))patch({note:v})}}></textarea>
  ${s.src?html`<div class="mut" style="font-size:12px;margin-top:14px">🔗 ข้อมูลตอนจาก ${SRCN[s.src.p]} • อัปเดตอัตโนมัติ</div>`:null}
  <button class="lnk2" onClick=${()=>setMn(!mn)}>⋯ เพิ่มเติม</button>${mn?html`<button class="lnk2" style="color:#e5484d" onClick=${()=>{if(confirm('ลบ '+s.title+' ?')){up(p=>({...p,shows:p.shows.filter(x=>x.id!==s.id)}));onClose()}}}>ลบเรื่องนี้</button>`:null}</div>
