@@ -467,6 +467,33 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 .exp .story-mast{min-height:clamp(215px,55vw,295px)}
 .exp.story-preview .spg-sec.ov{margin-bottom:18px}
 @media (prefers-reduced-motion:reduce){.story-detail,.md>.story-preview{animation:none}}
+/* Poster shelves and viewing progress in the library. */
+.library-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.library-heading h1{margin:0}
+.library-heading small{color:var(--mut);font-size:13px}
+.library-search{display:flex;gap:8px;margin-bottom:12px}
+.library-search input{flex:1;min-width:0;background:var(--card);color:var(--ink);border:1px solid var(--ln);border-radius:14px}
+.library-search .btn{flex:none}
+.library .lsum{padding:9px 12px;background:var(--raised);border:1px solid var(--ln);border-radius:13px}
+.library .lgrp{background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid var(--ln);border-radius:20px;padding:12px;margin-bottom:14px}
+.library .lgrp-h{padding:3px 0 10px}
+.library .lgrp-h[aria-expanded="false"]{padding-bottom:3px}
+.library .lgrp-h b{font:700 clamp(16px,4vw,20px) Prompt,'Noto Sans Thai',sans-serif}
+.library .gr3{grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr));gap:16px 12px}
+.library .tl{display:block;width:100%;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;align-self:start}
+.library .tl>.tlt{display:-webkit-box;font-size:14px;line-height:1.3;margin:7px 0 5px;overflow-wrap:anywhere}
+.library .pz{border-radius:14px}
+.library .tl:hover .pz{transform:none}
+.library .tl:focus-visible .pz{box-shadow:0 0 0 2px var(--t)}
+@media (hover:hover) and (pointer:fine){.library .tl:hover .pz{transform:translateY(-3px);box-shadow:0 11px 23px #0004}}
+.library-markers{position:absolute;inset:7px 7px auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-start}
+.library-markers span{background:#18121bea;color:#fff4f6;border:1px solid #ffffff45;border-radius:20px;padding:3px 7px;font:600 10.5px/1.25 'Noto Sans Thai',system-ui,sans-serif}
+.library-markers .library-new{background:#a42d5c;color:white}
+.library-progress{position:absolute;inset:auto 0 0;display:grid;gap:5px;padding:23px 9px 9px;background:linear-gradient(transparent,#0d0c18ec 61%,#0d0c18);color:#fff8f6;font:600 11.5px/1.25 'Noto Sans Thai',system-ui,sans-serif}
+.library-progress .bar{height:4px;background:#ffffff47}
+.library-progress .bar>i{background:#f5bace;animation:none}
+@media (max-width:340px){.library .gr3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.library .tl,.library .pz{animation:none;transition:none}}
 </style></head><body>
 <div id="root"></div>
 <script>setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="padding:24px;font-family:sans-serif"><h2>เปิดแอปไม่สำเร็จ</h2><p>อาจมีข้อมูลที่เสียในเครื่องนี้ ลองล้างข้อมูลในเครื่องนี้แล้วเปิดใหม่ (ข้อมูลที่ซิงก์ไว้บน Supabase จะไม่หาย)</p><button id="rs" style="padding:12px 18px;font-size:16px">ล้างข้อมูลในเครื่องนี้</button></div>';document.getElementById('rs').onclick=function(){try{localStorage.removeItem('seridays-trial-v1')}catch(e){}location.reload()}}},4500)</script>
@@ -1647,15 +1674,34 @@ function Series({st,up,quick}){
  const sub=s=>s.pz&&s.pz.n>1&&s.status!=='Completed'?s.pz.lab+' • '+s.pz.w+'/'+s.pz.cnt+' ตอน':s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.watched+'/'+s.total+' ตอน';
  const lpStart=(e,s)=>{const o=lp.current;o.fired=false;o.x=e.clientX;o.y=e.clientY;clearTimeout(o.t);o.t=setTimeout(()=>{o.fired=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}setMenu(s)},450)},lpMove=e=>{const o=lp.current;if(Math.abs(e.clientX-o.x)>10||Math.abs(e.clientY-o.y)>10)clearTimeout(o.t)},lpEnd=()=>clearTimeout(lp.current.t);
  const PQ=plannedQ(st.shows);
- const tile=s=>html`<div class="tl" key=${s.id} onPointerDown=${e=>lpStart(e,s)} onPointerMove=${lpMove} onPointerUp=${lpEnd} onPointerCancel=${lpEnd} onPointerLeave=${lpEnd} onContextMenu=${e=>{e.preventDefault();setMenu(s)}} onClick=${e=>{if(lp.current.fired){lp.current.fired=false;return}OPEN(s.id,e)}}><div class="pz" style=${{backgroundImage:grad(s)}}>${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:ini(s.title)}${bl(s)>0&&s.status!=='Completed'?html`<span class="bg2">ค้าง ${bl(s)}</span>`:null}${s.unrated&&s.status!=='Completed'?html`<span class="bgu">☆ ยังไม่ให้ดาว</span>`:null}${s.rd===T&&s.ra?html`<span class="bg3">ใหม่วันนี้</span>`:null}${s.pz&&s.pz.newer?html`<span class="bgq" style="background:#16a34a">ซีซันใหม่</span>`:null}${s.status==='Planned'?html`<span class="bgq">คิว ${PQ.findIndex(x=>x.id===s.id)+1}</span>`:null}</div><b class="tlt">${s.title}</b><div class="tls">${sub(s)}</div>${s.status==='Completed'?null:html`<div class="bar"><i style=${{width:Math.min(100,s.watched/Math.max(1,s.total)*100)+'%'}}></i></div>`}</div>`;
+ const tile=s=>{
+  const nextSeason=s.pz&&s.pz.newer,queue=s.status==='Planned'?PQ.findIndex(x=>x.id===s.id)+1:0;
+  const progress=Math.max(0,Math.min(100,s.watched/Math.max(1,s.total)*100));
+  return html`<button type="button" class="tl" key=${s.id} onPointerDown=${e=>lpStart(e,s)} onPointerMove=${lpMove} onPointerUp=${lpEnd} onPointerCancel=${lpEnd} onPointerLeave=${lpEnd} onContextMenu=${e=>{e.preventDefault();clearTimeout(lp.current.t);setMenu(s)}} onClick=${e=>{if(e.detail&&lp.current.fired){lp.current.fired=false;return}OPEN(s.id,e)}}>
+   <span class="pz" style=${{backgroundImage:grad(s)}}>
+    ${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:ini(s.title)}
+    <span class="library-markers">
+     ${s.rd===T&&s.ra?html`<span class="library-new">ใหม่วันนี้</span>`:null}
+     ${bl(s)>0&&s.status!=='Completed'?html`<span>ค้าง ${bl(s)}</span>`:null}
+     ${s.unrated&&s.status!=='Completed'?html`<span>☆ ยังไม่ให้ดาว</span>`:null}
+     ${nextSeason?html`<span>ซีซันใหม่</span>`:null}
+     ${queue?html`<span>คิว ${queue}</span>`:null}
+    </span>
+    <span class="library-progress"><span>${sub(s)}</span>${s.kind!=='movie'&&s.status!=='Completed'?html`<span class="bar" aria-hidden="true"><i style=${{width:progress+'%'}}></i></span>`:null}</span>
+   </span>
+   <b class="tlt">${s.title}</b>
+  </button>`
+ };
  const grid=L=>html`<div class="gr gr3">${L.map(tile)}</div>`;
- return html`<div><div class="row" style="margin-bottom:12px"><input placeholder="🔎 ค้นหาในคลัง" value=${q} onInput=${e=>setQ(e.target.value)} style="flex:1;min-width:120px"/>
+ return html`<div class="library">
+ <div class="library-heading"><h1>คลัง</h1><small>${st.shows.length} เรื่อง</small></div>
+ <div class="library-search"><input aria-label="ค้นหาในคลัง" placeholder="ค้นหาในคลัง" value=${q} onInput=${e=>setQ(e.target.value)}/>
   <button class="btn" onClick=${()=>setEd(mk(Date.now(),'',0,0,12,3,st.shows.length+1,[],1,''))}>＋ เพิ่มเรื่อง</button></div>
   <div class="lfil"><span class="pvl">ประเภท</span>${[['All','ทั้งหมด'],['series','📺 ซีรีส์'],['anime','🎌 อนิเมะ'],['movie','🎬 หนัง']].map(([k,t])=>html`<button key=${k} class=${'chip'+(ty===k?' on':'')} onClick=${()=>setTy(k)}>${t} <small>${TC[k]}</small></button>`)}</div>
   <div class="lfil"><span class="pvl">สถานะ</span>${[['All','ทุกสถานะ'],...STO.map(k=>[k,STN[k]])].map(([k,t])=>k!=='All'&&!SC[k]&&fs!==k?null:html`<button key=${k} class=${'chip'+(fs===k?' on':'')} onClick=${()=>setFs(k)}>${t}${k!=='All'?html` <small>${SC[k]}</small>`:null}</button>`)}</div>
   ${(()=>{const A=st.shows.filter(x=>!['Completed','Dropped'].includes(x.status)&&x.kind!=='movie'),eps=A.reduce((a,x)=>a+bl(x),0),mins=A.reduce((a,x)=>a+bl(x)*(x.dur||45),0);return html`<div class="lsum"><b>ค้างรวม ${eps} ตอน</b><span>≈ ${fmt(mins)}</span><span>• กำลังดู ${st.shows.filter(x=>x.status==='Watching').length} เรื่อง</span></div>`})()}
   <div class="row" style="margin:2px 0 12px;gap:8px;align-items:center"><span class="mut" style="font-size:12.5px">เรียงตาม</span><select value=${so} onChange=${e=>setSort(e.target.value)}><option value="last">ดูล่าสุด</option><option value="new">เพิ่มล่าสุด</option><option value="backlog">ตอนค้างมากสุด</option><option value="rating">ดาวมากสุด</option><option value="title">ชื่อ ก-ฮ / A-Z</option></select><span class="mut" style="font-size:11.5px;margin-left:auto">กดค้างที่โปสเตอร์ = เมนูลัด</span></div>
-  ${fs!=='All'?grid(fs==='Planned'?plannedQ(base):base.filter(s=>s.status===fs).sort(sorter)):STO.map(k=>{const L=k==='Planned'?plannedQ(base):base.filter(s=>s.status===k).sort(sorter);if(!L.length)return null;return html`<div class="lgrp" key=${k}><button class="lgrp-h" onClick=${()=>tog(k)}><b>${STN[k]}</b><small>${L.length} เรื่อง</small><em>${col[k]?'▸':'▾'}</em></button>${col[k]?null:grid(L)}</div>`})}
+  ${fs!=='All'?grid(fs==='Planned'?plannedQ(base):base.filter(s=>s.status===fs).sort(sorter)):STO.map(k=>{const L=k==='Planned'?plannedQ(base):base.filter(s=>s.status===k).sort(sorter);if(!L.length)return null;return html`<div class="lgrp" key=${k}><button class="lgrp-h" aria-expanded=${col[k]?'false':'true'} onClick=${()=>tog(k)}><b>${STN[k]}</b><small>${L.length} เรื่อง</small><em>${col[k]?'▸':'▾'}</em></button>${col[k]?null:grid(L)}</div>`})}
   ${!base.length?html`<div class="mut" style="text-align:center;padding:30px 0">${q?'ไม่พบเรื่องที่ค้นหา':'ยังไม่มีเรื่องในคลัง'}</div>`:null}
   ${menu?html`<${LibMenu} s=${st.shows.find(x=>x.id===menu.id)||menu} st=${st} up=${up} quick=${quick} onClose=${()=>setMenu(null)}/>`:null}
   ${ed?html`<${Edit} s=${ed} onSave=${save} onClose=${()=>setEd(null)}/>`:null}</div>`}
