@@ -223,10 +223,7 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 /* bottom sheet modals on phones */
 @media (max-width:640px){.md{align-items:flex-end;padding:0}.md>.card{border-radius:26px 26px 0 0;max-height:92vh;overflow:auto;animation:sheet .38s cubic-bezier(.2,.8,.2,1);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}.md>.card::before{content:"";display:block;width:42px;height:5px;border-radius:5px;background:var(--ln);margin:-6px auto 12px}}
 @keyframes sheet{from{transform:translateY(100%)}}
-/* ===== Streaming palette (default) ===== */
-:root[data-pal="stream"]{--a2:#7c3aed;--t-rgb:255,61,113;--a2-rgb:124,58,237;--bg:#07070c;--card:#13131c;--ink:#f5f5fa;--mut:#9a9ab0;--g:#ffffff;--g2:#ff8fab;--t:var(--t);--ln:#262636;--gt:#07070c;--hero2:#07070c;--rg:var(--t)}
-@media (prefers-color-scheme:light){:root[data-pal="stream"]:not([data-theme="dark"]){--bg:#f4f4f8;--card:#ffffff;--ink:#12121a;--mut:#6b6b80;--g:#12121a;--g2:#e11d5c;--t:#ff2d6b;--ln:#e5e5ee;--gt:#ffffff}}
-:root[data-pal="stream"][data-theme="light"]{--bg:#f4f4f8;--card:#ffffff;--ink:#12121a;--mut:#6b6b80;--g:#12121a;--g2:#e11d5c;--t:#ff2d6b;--ln:#e5e5ee;--gt:#ffffff}
+/* Streaming component styles */
 [data-pal="stream"] body{background:var(--bg)}
 [data-pal="stream"] h1,[data-pal="stream"] h2,[data-pal="stream"] .stat b,[data-pal="stream"] .pn,[data-pal="stream"] .wi .n,[data-pal="stream"] .live{font-family:Prompt,'Noto Sans Thai',sans-serif;font-weight:700}
 [data-pal="stream"] .top h1{font-size:26px;font-weight:800;letter-spacing:-.01em;background:linear-gradient(90deg,var(--ink),var(--t));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
@@ -406,24 +403,37 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 @keyframes mission-art-in{from{opacity:0;scale:1.035}to{opacity:1;scale:1}}
 @keyframes mission-light-in{from{opacity:0}to{opacity:.62}}
 @media (prefers-reduced-motion:reduce){.sxw .sx-bg,.sxw .mission-ambient-art{animation:none;translate:none}.sxw .sx-bg img.loaded{animation:none;opacity:1}.sxw .sx-pr i,.sxw .sx-frame,.sxw .sx-peek{transition:none!important}}
-/* Mission page: midnight backdrop, warm typography and an artwork-led feature. */
-.w.mission-shell{--ink:#f8f1eb;--mut:#c2b7c6;--bg:#121422;--card:#191b2b;--ln:#373246;--t:#efb2c8;--t-rgb:239,178,200;--g:#f8f1eb;--g2:#efb2c8;color:var(--ink);max-width:1040px}
-.mission-shell::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 80% 0,#35213d 0,transparent 56%),radial-gradient(ellipse at 0 60%,#191e38 0,transparent 58%),#10111c}
-.w.mission-shell>.top{margin-bottom:19px;padding-bottom:13px;border-bottom:1px solid #f4d7eb25}
-.w.mission-shell>.top h1{font-size:clamp(22px,6vw,28px);letter-spacing:-.055em;color:#fff5ed;background:none;-webkit-text-fill-color:currentColor}
-.w.mission-shell>.top h1::after{display:none}
-.mission-wordmark{color:#efb2c8}
-.mission-log{display:grid;place-items:center;width:40px;height:40px;flex:none;border:1px solid #efb2c861;border-radius:14px;background:#34283d;color:#ffe7ef;cursor:pointer}
-.mission-log:focus-visible{outline:2px solid #ffe7ef;outline-offset:2px}
+/* Shared SeriDays palette and navigation. */
+:root[data-pal="stream"],:root[data-pal="stream"][data-theme="dark"],:root[data-pal="stream"][data-sea][data-theme="dark"],:root[data-pal="stream"][data-sea]:not([data-theme="light"]){color-scheme:dark;--ink:#f8f1eb;--mut:#c9becc;--bg:#10111c;--card:#191b2b;--ln:#40384d;--t:#efb2c8;--t-rgb:239,178,200;--a2:#bd96de;--a2-rgb:189,150,222;--g:#f8f1eb;--g2:#efb2c8;--gt:#10111c;--hero2:#141625;--page-glow:#35213d;--page-shadow:#191e38;--raised:#272033;--selected:#f3cad9;--selected-ink:#271521;--nav-bg:#171827f2;--nav-active:#70435b;--nav-ink:#fff1f6;--rg:var(--t)}
+:root[data-pal="stream"][data-theme="light"],:root[data-pal="stream"][data-sea][data-theme="light"]{color-scheme:light;--ink:#2c2032;--mut:#68596d;--bg:#fbf5f8;--card:#fffafd;--ln:#ddcad9;--t:#94385f;--t-rgb:148,56,95;--a2:#8357a3;--a2-rgb:131,87,163;--g:#2c2032;--g2:#94385f;--gt:#fffafd;--hero2:#f6e8f0;--page-glow:#f0d8e7;--page-shadow:#e9e4f4;--raised:#f4e7f0;--selected:#8d3d65;--selected-ink:#fff8fb;--nav-bg:#fff6fcf2;--nav-active:#f2dce9;--nav-ink:#662247}
+@media (prefers-color-scheme:light){
+ :root[data-pal="stream"]:not([data-theme]),:root[data-pal="stream"][data-sea]:not([data-theme]){color-scheme:light;--ink:#2c2032;--mut:#68596d;--bg:#fbf5f8;--card:#fffafd;--ln:#ddcad9;--t:#94385f;--t-rgb:148,56,95;--a2:#8357a3;--a2-rgb:131,87,163;--g:#2c2032;--g2:#94385f;--gt:#fffafd;--hero2:#f6e8f0;--page-glow:#f0d8e7;--page-shadow:#e9e4f4;--raised:#f4e7f0;--selected:#8d3d65;--selected-ink:#fff8fb;--nav-bg:#fff6fcf2;--nav-active:#f2dce9;--nav-ink:#662247}
+}
+:root[data-pal="stream"] body,:root[data-pal="stream"][data-sea] body{background-image:radial-gradient(ellipse at 80% 0,var(--page-glow),transparent 56%),radial-gradient(ellipse at 0 60%,var(--page-shadow),transparent 58%)!important;background-attachment:fixed}
+.w.app-shell{max-width:1040px}
+.w.app-shell>.top{margin-bottom:19px;padding-bottom:13px;border-bottom:1px solid var(--ln)}
+.w.app-shell>.top h1{font-size:clamp(22px,6vw,28px);letter-spacing:-.055em;color:var(--ink);background:none;-webkit-text-fill-color:currentColor}
+.w.app-shell>.top h1::after{display:none}
+.app-wordmark{color:var(--t)}
+.app-shell .pg h1{font-size:clamp(24px,5vw,36px);line-height:1.18;letter-spacing:-.035em}
+.app-shell .rail-h h3{font-size:clamp(16px,3.8vw,21px);letter-spacing:-.02em}
+.app-shell .tile-p,.app-shell .pz{border-radius:16px;border:1px solid var(--ln)}
+.app-shell .ms-in{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+.app-shell .ms-in:focus-within{outline:2px solid var(--t);outline-offset:2px}
+.app-shell .explore-grid{background:var(--raised)}
+[data-pal="stream"] .app-shell .btn:not(.o),.app-shell .fab{color:var(--selected-ink);background:var(--selected)}
+.app-shell .pill2:not(.o),.app-shell .pvb.on,.app-shell .tb.on{background:var(--selected);border-color:var(--selected);color:var(--selected-ink)}
+.app-shell button:focus-visible,.app-shell a:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+.mission-log{display:grid;place-items:center;width:40px;height:40px;flex:none;border:1px solid var(--ln);border-radius:14px;background:var(--raised);color:var(--t);cursor:pointer}
 .mission-home .hh{margin:0 0 16px;align-items:flex-end;gap:12px}
 .mission-home .hh-l b{font:700 clamp(23px,6.1vw,39px)/1.2 Prompt,'Noto Sans Thai',sans-serif;letter-spacing:-.04em;text-wrap:balance}
-.mission-home .hh-f{margin-bottom:5px;color:#eab1c6}
-.mission-home .hh-s{padding:7px 9px;border:1px solid #eab1c640;border-radius:12px;background:#272033}
-.mission-filters{padding:8px 10px;margin:0 0 13px;border:1px solid #eab1c638;border-radius:17px;background:#211d30}
+.mission-home .hh-f{margin-bottom:5px;color:var(--t)}
+.mission-home .hh-s{padding:7px 9px;border:1px solid var(--ln);border-radius:12px;background:var(--raised)}
+.mission-filters{padding:8px 10px;margin:0 0 13px;border:1px solid var(--ln);border-radius:17px;background:var(--raised)}
 .mission-filters .tbc{margin:0;padding:2px 0;min-height:32px}
 .mission-filters .tbc+.tbc{margin-top:4px}
-.mission-filters .tb{background:#211d30;border-color:#514459;color:#f8f1eb}
-.mission-filters .tb.on{background:#f3cad9;border-color:#f3cad9;color:#271521;font-weight:700}
+.mission-filters .tb{background:var(--card);border-color:var(--ln);color:var(--ink)}
+.mission-filters .tb.on{font-weight:700}
 .mission-home .sxw .sx-frame{border-radius:25px;min-height:clamp(465px,66svh,640px);border-color:#eab1c661;box-shadow:0 25px 65px -21px #000c}
 .mission-home .sxw .sx-frame::after{background:linear-gradient(180deg,#100e181a 0%,transparent 29%,#100e185e 49%,#100e18e8 74%,#100e18 100%)}
 .mission-home .sxw .sx-in{padding:19px}
@@ -431,10 +441,10 @@ details.adv summary{cursor:pointer;font-weight:700;list-style:none}details.adv s
 .mission-home .sxw .sx-cta .play{background:linear-gradient(105deg,#fff4e7,#f0c6d7);border:1px solid #fff7;color:#241728;font-size:17px;box-shadow:0 5px 22px #eeb3cb32}
 .mission-home .sxw .sx-pr i:not(.r){background:linear-gradient(90deg,#c67999,#ffd9be)}
 .mission-home .sxw .sx .ep.nx{background:#f7d6e0;border-color:#f7d6e0;color:#271521}
-.mission-shell .nav{max-width:680px;margin-inline:auto;background:#171827eb;border-color:#eab1c64d}
-.mission-shell .nav::after{background:#70435b;box-shadow:inset 0 0 0 1px #efb2c840}
-.mission-shell .nv{color:#d9cbd9}
-.mission-shell .nv.on{color:#fff1f6}
+.app-shell .nav{max-width:680px;margin-inline:auto;background:var(--nav-bg);border-color:var(--ln)}
+.app-shell .nav::after{background:var(--nav-active);box-shadow:inset 0 0 0 1px var(--ln)}
+.app-shell .nv{color:var(--mut)}
+.app-shell .nv.on{color:var(--nav-ink)}
 @media (min-width:760px){
  .mission-home .sxw .sx-frame{min-height:490px;justify-content:center}
  .mission-home .sxw .sx-in{width:49%;padding:clamp(22px,4vw,44px)}
@@ -1716,7 +1726,7 @@ function App(){
  useEffect(()=>{let stop=false;const run=async()=>{const L=sr.current.shows.filter(x=>x.src&&(!x.airChecked||x.mt!==T||(x.next&&x.next<=T))&&x.kind!=='movie'&&x.status!=='Dropped'&&(!(x.status==='Completed'&&x.released>=x.total)||!x.mt||dd(T,x.mt)>=7)).slice(0,15);for(const x of L){if(stop)return;try{const d=await metaGet(x.src,x.src.se);if(stop)return;setSt(p=>({...p,shows:p.shows.map(y=>y.id===x.id?mergeMeta(y,d):y)}))}catch(e){}await new Promise(r=>setTimeout(r,400))}};const t=setTimeout(run,3000),iv=setInterval(run,15*60e3);return()=>{stop=true;clearTimeout(t);clearInterval(iv)}},[]);
  useEffect(()=>{const f=()=>{if(document.visibilityState==='hidden'&&FL.current)FL.current()},g=()=>FL.current&&FL.current();document.addEventListener('visibilitychange',f);window.addEventListener('pagehide',g);const iv=setInterval(g,30000);return()=>{document.removeEventListener('visibilitychange',f);window.removeEventListener('pagehide',g);clearInterval(iv)}},[]);
  const logButton=html`<button class=${tab==='home'?'mission-log':'fab'} aria-label="บันทึกตอนที่ดู" title="บันทึกตอนที่ดู" onClick=${()=>setQk(true)}>${Ic("logep",tab==='home'?20:28)}</button>`;
- return html`<div class=${tab==='home'?'w mission-shell':'w'}><div class="top"><h1>Seri${tab==='home'?html`<span class="mission-wordmark">Days</span>`:'Days'}</h1><div class="row" style="gap:8px"><span class=${'cld '+cloud} title=${cloud==='on'?'ซิงก์แล้ว '+(sy.ok?new Date(sy.ok).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):''):cloud==='err'?'ซิงก์ไม่สำเร็จ':'กำลังเชื่อมต่อ'}>${cloud==='on'?'☁ ซิงก์แล้ว':cloud==='err'?'⚠ ซิงก์ไม่ได้':'… เชื่อมต่อ'}</span><${Bell} st=${st} up=${setSt} quick=${quick}/>${tab==='home'&&!spS?logButton:null}</div></div>
+ return html`<div class="w app-shell"><div class="top"><h1>Seri<span class="app-wordmark">Days</span></h1><div class="row" style="gap:8px"><span class=${'cld '+cloud} title=${cloud==='on'?'ซิงก์แล้ว '+(sy.ok?new Date(sy.ok).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):''):cloud==='err'?'ซิงก์ไม่สำเร็จ':'กำลังเชื่อมต่อ'}>${cloud==='on'?'☁ ซิงก์แล้ว':cloud==='err'?'⚠ ซิงก์ไม่ได้':'… เชื่อมต่อ'}</span><${Bell} st=${st} up=${setSt} quick=${quick}/>${tab==='home'&&!spS?logButton:null}</div></div>
   ${cloud==='err'?html`<div class="warn">ซิงก์ไม่สำเร็จ ข้อมูลถูกเก็บในเครื่องนี้ไว้ก่อนและจะลองส่งใหม่เอง (ดูสาเหตุที่ ตั้งค่า → สถานะการซิงก์)</div>`:null}
   <div class="nav" style=${{'--i':ORD.indexOf(tab)}}>${[['home','🎬','ภารกิจ'],['series','📺','คลัง'],['explore','🧭','สำรวจ'],['wrap','🏆','สรุป'],['set','⚙️','ตั้งค่า']].map(([k,i,l])=>html`<button class=${'nv'+(tab===k?' on':'')} onClick=${()=>go(k)}><span>${Ic(k)}</span>${l}</button>`)}</div>
   <div key=${tab} class=${'pg '+dirRef.current}>${tab==='home'?html`<${Home} st=${st} up=${setSt} auto=${setSt0} quick=${quick} go=${go}/>`:tab==='series'?html`<${Series} st=${st} up=${setSt} quick=${quick}/>`:tab==='explore'?html`<${Explore} st=${st} up=${setSt}/>`:tab==='wrap'?html`<${StatsTab} st=${st} up=${setSt} sh=${sh} sp=${sp} auto=${setSt0}/>`:tab==='set'?html`<div><${InstallCard}/><${PushCard}/><${LinkCard} st=${st} up=${setSt}/><${Prefs} st=${st} up=${setSt} extra=${html`<div class="row" style="margin-top:8px"><button class="btn o s" onClick=${doExport}>⬇ Export</button><label class="btn o s" style=${{cursor:'pointer'}}>⬆ Import<input type="file" accept=".json,application/json" style=${{display:'none'}} onChange=${doImport}/></label></div>`}/></div>`:html`<${Home} st=${st} up=${setSt} auto=${setSt0} quick=${quick} go=${go}/>`}</div>${spS?html`<${ShowPage} key=${spS.id} s=${spS} st=${st} up=${setSt} quick=${quick} onEdit=${()=>setEd2(spS)} onClose=${closeSp}/>`:null}${ed2?html`<${Edit} s=${ed2} onSave=${x=>{setSt(p=>({...p,shows:p.shows.some(y=>y.id===x.id)?p.shows.map(y=>y.id===x.id?x:y):[...p.shows,x]}));setEd2(null)}} onClose=${()=>setEd2(null)}/>`:null}${spS||tab==='home'?null:logButton}${qk?html`<${Quick} st=${st} quick=${quick} onClose=${()=>setQk(false)}/>`:null}${toast?html`<div class="toast"><span>${toast}</span><button onClick=${undoAll}>↶ ยกเลิก</button></div>`:null}${mlb?html`<div class="mlb"><span>${mlb[0]}</span> ${mlb[1]}</div>`:null}${lvup?html`<div class="cel"><div class="cc"><div style=${{fontSize:'52px'}}>⬆️</div><h2 style=${{fontSize:'24px'}}>เลเวลอัป! Lv.${lvup.l}</h2><div class="mut">${lvup.t}</div></div></div>`:null}${fin?html`<${Finale} s=${fin} st=${st} up=${setSt} onSave=${(r,nt)=>closeFin(fin,{rating:r,note:nt,fin:T})} onClose=${()=>closeFin(fin,{fin:T})}/>`:null}${expTxt?html`<${ExportBox} txt=${expTxt} onClose=${()=>setExpTxt(null)}/>`:null}${spk?html`<${StylePick} kind=${spk.kind} data=${spk.data} onPick=${doSp} onClose=${()=>setSpk(null)}/>`:null}${pic?html`<${ShareView} url=${pic.u} name=${pic.n} onClose=${()=>setPic(null)}/>`:null}</div>`}
