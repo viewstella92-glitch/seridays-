@@ -1254,10 +1254,24 @@ function Schedule({st,ex,onOpen}){const[d,setD]=useState(null),[day,setDay]=useS
    ${grp('📺 ซีรีส์',D,r=>row(r,[flag(r.oc),r.ep?'EP '+r.ep:(day===0?'มีตอนใหม่วันนี้':'มีตอนใหม่'+WDF[w])].filter(Boolean).join(' • '),'d'+r.id+(r.ep||''),()=>{const h=inL(r);h?OPEN(h.id):onOpen(r)},!!inL(r)))}
    ${!A.length&&!D.length?html`<div class="mut" style="padding:10px 0">ไม่มีเรื่องดังฉายวันนี้</div>`:null}
    ${more&&!all?html`<button class="lnk3" style="margin:4px 0 6px" onClick=${()=>setAll(true)}>ดูทั้งหมด ›</button>`:null}`}</div></div>`}
-function HeroCar({L,onOpen}){const[i,setI]=useState(0),ref=useRef(null);
- const onS=e=>{const el=e.currentTarget,k=Math.round(el.scrollLeft/el.clientWidth);if(k!==i)setI(k)};
- return html`<div class="hcar"><div class="hcar-s" ref=${ref} onScroll=${onS}>${L.map((r,k)=>html`<button key=${r.id} class="exh" style=${{backgroundImage:'url("'+r.bd+'")'}} onClick=${()=>onOpen(r)}>${window.seridaysPosterLab?html`<span class="poster-lab-art" aria-hidden="true"></span>`:null}<div class="exh-in"><span class="pill">🔥 ฮิตอันดับ ${k+1}</span><h2>${r.title}</h2><small>${(r.ov||'').slice(0,90)}${(r.ov||'').length>90?'…':''}</small></div></button>`)}</div>
-  <div class="hcar-d">${L.map((_,k)=>html`<i key=${k} class=${k===i?'on':''} onClick=${()=>{const el=ref.current;el&&el.scrollTo({left:k*el.clientWidth,behavior:'smooth'})}}></i>`)}</div></div>`}
+const posterReduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function HeroCar({L,onOpen}){const[i,setI]=useState(0),ref=useRef(null),lab=window.seridaysPosterLab;
+ const onS=e=>{const el=e.currentTarget;
+  if(!lab){const k=Math.round(el.scrollLeft/el.clientWidth);if(k!==i)setI(k);return;}
+  const cards=Array.from(el.querySelectorAll('.exh')),base=cards[0]?.offsetLeft||0;
+  let best=0,dist=Infinity;cards.forEach((card,k)=>{const d=Math.abs(card.offsetLeft-base-el.scrollLeft);if(d<dist){dist=d;best=k}});
+  if(best!==i)setI(best);
+ };
+ const go=k=>{const el=ref.current;if(!el)return;if(!lab){el.scrollTo({left:k*el.clientWidth,behavior:'smooth'});return}
+  const cards=el.querySelectorAll('.exh');if(cards[k])el.scrollTo({left:cards[k].offsetLeft-cards[0].offsetLeft,behavior:posterReduce()?'instant':'smooth'});
+ };
+ const active=L[Math.min(i,L.length-1)];
+ return html`<div class=${'hcar'+(lab?' poster-film':'')}>
+ ${lab&&active?html`<span key=${active.id} class="poster-film-ambient" aria-hidden="true" style=${{backgroundImage:'url("'+(active.img||active.bd)+'")'}}></span>`:null}
+ <div class="hcar-s" ref=${ref} onScroll=${onS} aria-label=${lab?'โปสเตอร์แนะนำ':null}>${L.map((r,k)=>html`<button key=${r.id} class="exh" style=${{backgroundImage:'url("'+r.bd+'")'}} onClick=${e=>lab?onOpen(r,e.currentTarget):onOpen(r)}>${lab?html`<span class="poster-lab-art" aria-hidden="true"></span>`:null}<div class="exh-in"><span class="pill">🔥 ฮิตอันดับ ${k+1}</span><h2>${r.title}</h2><small>${(r.ov||'').slice(0,90)}${(r.ov||'').length>90?'…':''}</small></div></button>`)}</div>
+ ${lab?html`<div class="poster-film-nav"><span>เลื่อนดูเรื่องถัดไป</span><div>${L.map((r,k)=>html`<button type="button" key=${r.id} class=${k===i?'on':''} aria-label=${'ไปที่โปสเตอร์ '+(k+1)+' '+r.title} aria-current=${k===i?'true':null} onClick=${()=>go(k)}>${k+1}</button>`)}</div></div>`:html`<div class="hcar-d">${L.map((_,k)=>html`<i key=${k} class=${k===i?'on':''} onClick=${()=>go(k)}></i>`)}</div>`}
+ </div>`
+}
 const RSUB={soon:'ตอนแรกออกเร็วๆ นี้ • กด 🔔 รอดู เพื่อให้แจ้งเตือน',jp:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',cn:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',kr:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',west:'คนดูเยอะสัปดาห์นี้',mv:'หนังใหม่ที่คนพูดถึง'};
 /* ===== inline recommendation card stack ===== */
 function Picks({st,up,fresh,fallback,skip,onOpen}){
@@ -1297,6 +1311,29 @@ function Picks({st,up,fresh,fallback,skip,onOpen}){
   ${tip&&top?html`<div class="tipb">💡 ยิ่งปัดยิ่งแนะนำตรงใจ เรื่องที่กด 🔖 จะเข้าไปอยู่ในคลัง (แผนจะดู)</div>`:null}
   ${err&&top?html`<div class="mut" style="font-size:11px;padding:4px 16px">ระบบแนะนำไม่ตอบชั่วคราว ตอนนี้แสดงเรื่องดังแทน • <button class="lnk3" onClick=${()=>{setErr(false);fetchMore(mood,true)}}>ลองใหม่</button></div>`:null}</div>`}
 function Explore({st,up}){const pf='',[provs,setProvs]=useState(PROVS||[]),[ver,bump]=useState(0),[ex,setEx]=useState(EXC[pf]||null),[pv,setPv]=useState(null),[q,setQ]=useState(''),[R,setR]=useState(null),[busy,setBusy]=useState(false),[forU,setForU]=useState(null),[must,setMust]=useState(null),[deck,setDeck]=useState(false);
+ const posterOrigin=useRef(null),posterTransition=useRef(null);
+ const posterSwap=(from,to,change,focus)=>{
+  const commit=()=>{(ReactDOM.flushSync||(f=>f()))(change);focus?.()};
+  if(!window.seridaysPosterLab||!from?.isConnected||!document.startViewTransition||posterReduce()||posterTransition.current){commit();return}
+  const tag='seridays-feature-poster';let dest=null;
+  from.style.viewTransitionName=tag;
+  try{
+   const transition=document.startViewTransition(()=>{
+    from.style.viewTransitionName='';commit();
+    dest=to();if(dest?.isConnected)dest.style.viewTransitionName=tag;
+   });
+   posterTransition.current=transition;
+   transition.finished.catch(()=>{}).finally(()=>{
+    from.style.viewTransitionName='';if(dest)dest.style.viewTransitionName='';
+    if(posterTransition.current===transition)posterTransition.current=null;
+   });
+  }catch(e){from.style.viewTransitionName='';commit()}
+ };
+ const openHero=(r,card)=>{posterOrigin.current=card||null;posterSwap(card,()=>document.querySelector('.story-preview .story-mast'),()=>setPv(r),()=>document.querySelector('.story-preview .exp-x')?.focus({preventScroll:true}))};
+ const closeExplorePreview=()=>{const card=posterOrigin.current;posterOrigin.current=null;
+  if(!card?.isConnected){setPv(null);return}
+  posterSwap(document.querySelector('.story-preview .story-mast'),()=>card,()=>setPv(null),()=>card.focus({preventScroll:true}));
+ };
  useEffect(()=>{let ok=true;setEx(EXC[pf]||null);loadExplore(pf).then(v=>{TRK={};(v._td||[]).forEach((id,i)=>{TRK[id]={d:i+1}});(v._tw||[]).forEach((id,i)=>{TRK[id]={...(TRK[id]||{}),w:i+1}});ok&&setEx({...v})});return()=>{ok=false}},[pf]);
  useEffect(()=>{let ok=true;const seeds=st.shows.filter(s=>s.src&&s.src.p==='tmdb'&&s.rating>=4&&s.status!=='Dropped').sort((a,b)=>b.rating-a.rating||(b.last||'').localeCompare(a.last||'')).slice(0,4);
   const Y0=new Date().getFullYear()-1;Promise.all([Promise.all(seeds.map(s=>getExtra(s.src).then(x=>(x.rec||[]).map(r=>({...r,why:'เพราะคุณชอบ '+s.title}))).catch(()=>[]))),loadClassics(st).catch(()=>[])]).then(([L,C])=>{if(!ok)return;const nw=[],old=[],seen=new Set();for(let i=0;i<14;i++)L.forEach(l=>{const r=l[i];if(r&&!seen.has(r.id)&&!inLib(st,r)){seen.add(r.id);(Number(r.year)&&Number(r.year)<Y0?old:nw).push(r)}});setForU(nw.slice(0,36));
@@ -1307,11 +1344,11 @@ function Explore({st,up}){const pf='',[provs,setProvs]=useState(PROVS||[]),[ver,
  return html`<div><div class="top" style="margin-bottom:10px"><h1>สำรวจ</h1>${window.seridaysPosterLab?html`<span class="poster-lab-tag">✦ โปสเตอร์ทดลอง</span>`:null}</div>
  <div class="ms-in" style="margin-bottom:14px"><span>🔎</span><input placeholder="ค้นหาซีรีส์ อนิเมะ หนัง (ไทย/อังกฤษ)" value=${q} onInput=${e=>setQ(e.target.value)}/>${busy?html`<i class="spin"></i>`:q?html`<button class="lnk3" onClick=${()=>setQ('')}>ล้าง</button>`:null}</div>
  ${R?html`<div class="exg">${R.length?R.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${setPv}/>`):html`<div class="mut">ไม่พบเรื่องนี้</div>`}</div>`:html`<div>
-  ${heroes.length?html`<${HeroCar} L=${heroes} onOpen=${setPv}/>`:!ex?html`<div class="exh sk"></div>`:null}
+  ${heroes.length?html`<${HeroCar} L=${heroes} onOpen=${window.seridaysPosterLab?openHero:setPv}/>`:!ex?html`<div class="exh sk"></div>`:null}
   ${html`<${Picks} skip=${heroes.map(r=>r.id)} st=${st} up=${up} onOpen=${setPv} fallback=${[...(forU||[]),...(must||[]).map(r=>({...r,old:1}))]} fresh=${ex?['new','cn','kr','jp','soon','west'].flatMap(k=>(ex[k]||[]).slice(0,14)):null}/><${Schedule} st=${st} ex=${ex} onOpen=${setPv}/>`}${ex?(()=>{const used=new Set([...heroes.map(r=>r.id),...aiLoad('recent').items.map(r=>r.id),...aiLoad('old').items.map(r=>r.id)]);return EXR.filter(([k])=>k!=='new').map(([k,t])=>{const L=vis(ex[k]).filter(r=>!used.has(r.id));L.slice(0,18).forEach(r=>used.add(r.id));return rail(t,L,RSUB[k])})})():html`<div>${[0,1,2].map(i=>html`<div class="rail" key=${'sk'+i}><div class="rail-h"><div class="skl" style="width:${140+i*30}px;height:18px"></div></div><div class="rail-s">${[0,1,2,3].map(j=>html`<div class="tile" key=${j}><div class="tile-p sk"></div><div class="skl" style="width:80px;height:12px;margin-top:8px"></div></div>`)}</div></div>`)}</div>`}
   <${MovieRail} st=${st} onOpen=${setPv}/>
   <div class="mut" style="font-size:11px;text-align:center;margin:10px 0 20px">ข้อมูลจาก TMDB • This product uses the TMDB API but is not endorsed or certified by TMDB.</div></div>`}
- ${deck?html`<${SwipeDeck} st=${st} up=${up} fresh=${ex?['new','cn','kr','jp','soon','west'].flatMap(k=>(ex[k]||[]).slice(0,14)):[]} pool=${(()=>{const A=[],B=ex?['new','cn','kr','jp','west','soon'].flatMap(k=>(ex[k]||[]).slice(0,12)):[],C=[...(forU||[]),...(must||[])],o=[];for(let i=0;i<60;i++){[A[i],B[i*2],C[i],B[i*2+1]].forEach(x=>x&&o.push(x))}return o})()} onClose=${()=>{setDeck(false);bump(x=>x+1)}}/>`:null}${pv?html`<${ExPreview} r=${pv} st=${st} up=${up} onClose=${()=>setPv(null)} onNope=${k=>{bump(x=>x+1);say(k==='seen'?'จดไว้แล้วว่าดูแล้ว จะไม่แนะนำซ้ำ':'ซ่อนแล้ว จะไม่แนะนำเรื่องนี้อีก',k==='seen'?'happy':'neutral')}}/>`:null}</div>`}
+ ${deck?html`<${SwipeDeck} st=${st} up=${up} fresh=${ex?['new','cn','kr','jp','soon','west'].flatMap(k=>(ex[k]||[]).slice(0,14)):[]} pool=${(()=>{const A=[],B=ex?['new','cn','kr','jp','west','soon'].flatMap(k=>(ex[k]||[]).slice(0,12)):[],C=[...(forU||[]),...(must||[])],o=[];for(let i=0;i<60;i++){[A[i],B[i*2],C[i],B[i*2+1]].forEach(x=>x&&o.push(x))}return o})()} onClose=${()=>{setDeck(false);bump(x=>x+1)}}/>`:null}${pv?html`<${ExPreview} r=${pv} st=${st} up=${up} onClose=${closeExplorePreview} onNope=${k=>{bump(x=>x+1);say(k==='seen'?'จดไว้แล้วว่าดูแล้ว จะไม่แนะนำซ้ำ':'ซ่อนแล้ว จะไม่แนะนำเรื่องนี้อีก',k==='seen'?'happy':'neutral')}}/>`:null}</div>`}
 /* yearly wrapped */
 function yearStats(st,Y){const H=st.hist.filter(h=>String(h.date||'').startsWith(Y)),by={},sh=id=>st.shows.find(s=>s.id===id);let eps=0,min=0;const mon=Array(12).fill(0),gen={},kd={series:0,anime:0,movie:0};
  H.forEach(h=>{const s=sh(h.sid),n=h.n||1;eps+=n;const d=(s&&s.dur)||45;min+=n*d;mon[Number(h.date.slice(5,7))-1]+=n;if(s){by[s.id]=(by[s.id]||0)+n;kd[s.kind==='anime'?'anime':s.kind==='movie'?'movie':'series']+=n;String(s.genre||'').split(',').map(g=>g.trim()).filter(Boolean).forEach(g=>{gen[g]=(gen[g]||0)+n})}});
