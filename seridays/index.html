@@ -13,6 +13,13 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/moon-icon-32.png">
 <title>SeriDays — Smart Series Tracker</title>
 <script defer src="/seridays-opening.js"></script>
+<script>
+window.seridaysPosterLab=new URLSearchParams(location.search).get('motion')==='1';
+if(window.seridaysPosterLab){
+ const s=document.createElement('script');s.src='/seridays-poster-motion.js';document.head.append(s);
+ const c=document.createElement('link');c.rel='stylesheet';c.href='/seridays-poster-motion.css';document.head.append(c);
+}
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Fraunces:wght@600;700&family=Prompt:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f0e3;--card:#fffaf0;--ink:#26292b;--mut:#6d6a60;--g:#1f4a3a;--g2:#2d6a54;--t:#c0603c;--ln:#e3d9c4;--gt:#fffaf0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1249,7 +1256,7 @@ function Schedule({st,ex,onOpen}){const[d,setD]=useState(null),[day,setDay]=useS
    ${more&&!all?html`<button class="lnk3" style="margin:4px 0 6px" onClick=${()=>setAll(true)}>ดูทั้งหมด ›</button>`:null}`}</div></div>`}
 function HeroCar({L,onOpen}){const[i,setI]=useState(0),ref=useRef(null);
  const onS=e=>{const el=e.currentTarget,k=Math.round(el.scrollLeft/el.clientWidth);if(k!==i)setI(k)};
- return html`<div class="hcar"><div class="hcar-s" ref=${ref} onScroll=${onS}>${L.map((r,k)=>html`<button key=${r.id} class="exh" style=${{backgroundImage:'url("'+r.bd+'")'}} onClick=${()=>onOpen(r)}><div class="exh-in"><span class="pill">🔥 ฮิตอันดับ ${k+1}</span><h2>${r.title}</h2><small>${(r.ov||'').slice(0,90)}${(r.ov||'').length>90?'…':''}</small></div></button>`)}</div>
+ return html`<div class="hcar"><div class="hcar-s" ref=${ref} onScroll=${onS}>${L.map((r,k)=>html`<button key=${r.id} class="exh" style=${{backgroundImage:'url("'+r.bd+'")'}} onClick=${()=>onOpen(r)}>${window.seridaysPosterLab?html`<span class="poster-lab-art" aria-hidden="true"></span>`:null}<div class="exh-in"><span class="pill">🔥 ฮิตอันดับ ${k+1}</span><h2>${r.title}</h2><small>${(r.ov||'').slice(0,90)}${(r.ov||'').length>90?'…':''}</small></div></button>`)}</div>
   <div class="hcar-d">${L.map((_,k)=>html`<i key=${k} class=${k===i?'on':''} onClick=${()=>{const el=ref.current;el&&el.scrollTo({left:k*el.clientWidth,behavior:'smooth'})}}></i>`)}</div></div>`}
 const RSUB={soon:'ตอนแรกออกเร็วๆ นี้ • กด 🔔 รอดู เพื่อให้แจ้งเตือน',jp:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',cn:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',kr:'ออนอยู่ตอนนี้ • เรียงตามความฮิต',west:'คนดูเยอะสัปดาห์นี้',mv:'หนังใหม่ที่คนพูดถึง'};
 /* ===== inline recommendation card stack ===== */
@@ -1297,7 +1304,7 @@ function Explore({st,up}){const pf='',[provs,setProvs]=useState(PROVS||[]),[ver,
  useEffect(()=>{if(q.trim().length<2){setR(null);return}let ok=true;setBusy(true);const t=setTimeout(async()=>{try{const r=await sTmdb(q.trim());if(ok)setR(r.map(x=>({...x,img:x.img?x.img.replace('/w185/','/w342/'):''})))}catch(e){if(ok)setR([])}if(ok)setBusy(false)},400);return()=>{ok=false;clearTimeout(t)}},[q]);
  const vis=L=>(L||[]).filter(r=>!hid(r));const rail=(t,items0,sub)=>{const items=items0;return items.length?html`<div class="rail" key=${t}><div class="rail-h"><div><h3>${t}</h3>${sub?html`<small class="rsub">${sub}</small>`:null}</div></div><${ExploreRail} posters=${true} limit=${18}>${items.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${setPv}/>`)}</${ExploreRail}></div>`:null};
  const heroes=ex?uniq([...(ex.new||[]),...(ex.jp||[]),...(ex.cn||[]),...(ex.kr||[]),...(ex.west||[])].filter(r=>r.bd&&r.ov&&!inLib(st,r)&&!hid(r)),'id').sort((a,b)=>{const ta=TRK[a.id],tb=TRK[b.id];return((ta&&ta.d)||99)-((tb&&tb.d)||99)||b.pop-a.pop}).slice(0,5):[],hero=heroes[0];
- return html`<div><div class="top" style="margin-bottom:10px"><h1>สำรวจ</h1></div>
+ return html`<div><div class="top" style="margin-bottom:10px"><h1>สำรวจ</h1>${window.seridaysPosterLab?html`<span class="poster-lab-tag">✦ โปสเตอร์ทดลอง</span>`:null}</div>
  <div class="ms-in" style="margin-bottom:14px"><span>🔎</span><input placeholder="ค้นหาซีรีส์ อนิเมะ หนัง (ไทย/อังกฤษ)" value=${q} onInput=${e=>setQ(e.target.value)}/>${busy?html`<i class="spin"></i>`:q?html`<button class="lnk3" onClick=${()=>setQ('')}>ล้าง</button>`:null}</div>
  ${R?html`<div class="exg">${R.length?R.map(r=>html`<${ExTile} key=${r.id} r=${r} st=${st} onOpen=${setPv}/>`):html`<div class="mut">ไม่พบเรื่องนี้</div>`}</div>`:html`<div>
   ${heroes.length?html`<${HeroCar} L=${heroes} onOpen=${setPv}/>`:!ex?html`<div class="exh sk"></div>`:null}
@@ -1739,7 +1746,7 @@ function LinkCard({st,up}){const[b,setB]=useState(false),[m,setM]=useState(''),u
  ${miss.length&&!b?html`<div style="margin-top:10px"><div class="mut" style="font-size:13px">หาให้อัตโนมัติไม่เจอ ${miss.length} เรื่อง แตะเพื่อค้นหาเลือกเอง:</div><div class="chips" style="margin-top:6px">${miss.map(x=>html`<button key=${x.id} class="chip" onClick=${()=>OPEN(x.id)}>${x.title}</button>`)}</div></div>`:null}
  <div class="mut" style="font-size:12px;margin-top:8px">แหล่งข้อมูล: <a href="https://www.themoviedb.org" target="_blank" rel="noopener" style="color:inherit">TMDB</a> • <a href="https://www.tvmaze.com" target="_blank" rel="noopener" style="color:inherit">TVmaze</a> • <a href="https://anilist.co" target="_blank" rel="noopener" style="color:inherit">AniList</a></div><div class="mut" style="font-size:11px;margin-top:4px;opacity:.8">This product uses the TMDB API but is not endorsed or certified by TMDB.</div></div>`}
 function App(){
- const[st,setSt0]=useState(()=>{const l=load();return{...l,shows:l.shows.map(sync)}}),[tab,setTab]=useState('home');const setSt=fn=>{touch();setSt0(fn)};
+ const[st,setSt0]=useState(()=>{const l=load();return{...l,shows:l.shows.map(sync)}}),[tab,setTab]=useState(window.seridaysPosterLab?'explore':'home');const setSt=fn=>{touch();setSt0(fn)};
  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},[st]);
  W={...DEF,...(st.w||{})};TB=st.tb||0;MD=st.moodD===T?(st.mood||''):'';SKM=(st.ml&&st.ml.sk)||{};PLAT_USED=[...new Set(st.shows.map(x=>x.plat).filter(Boolean))];SND=fxOn(st,'sound');const[cloud,setCloud]=useState('');const dirRef=useRef('sl'),ORD=['home','series','explore','wrap','set'],go=k=>{dirRef.current=ORD.indexOf(k)>=ORD.indexOf(tab)?'sl':'sr';setTab(k)};const[qk,setQk]=useState(false),[toast,setToast]=useState(null),[spid,setSpid]=useState(null),[ed2,setEd2]=useState(null),spS=spid!=null?st.shows.find(x=>x.id===spid):null;
  OPEN=(id,ev)=>{try{history.pushState({sp:1},'')}catch(e){}const el=ev&&ev.currentTarget&&ev.currentTarget.querySelector&&ev.currentTarget.querySelector('.tile-p,.pz');if(document.startViewTransition&&el&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){el.style.viewTransitionName='poster';const t=document.startViewTransition(()=>{el.style.viewTransitionName='';(ReactDOM.flushSync||(f=>f()))(()=>setSpid(id))});t.finished.finally(()=>{el.style.viewTransitionName=''})}else setSpid(id)};GO=go;

@@ -1,0 +1,9 @@
+.poster-lab-tag{font-size:.83rem;color:var(--mut);margin-inline-start:.75rem;border:1px solid var(--ln);border-radius:999px;padding:.2rem .6rem}
+.exh .poster-lab-art{position:absolute;inset:0;z-index:0;pointer-events:none;display:block;opacity:0;background-image:inherit;background-size:cover;background-position:center;transform:perspective(580px) rotateX(var(--poster-rx,0deg)) rotateY(var(--poster-ry,0deg)) scale(1.055);transition:opacity .24s ease,transform .25s ease-out}
+.poster-lab-art::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at var(--poster-x,50%) var(--poster-y,45%),rgba(231,206,255,.32),rgba(148,81,236,.10) 27%,transparent 57%);mix-blend-mode:screen}
+.exh[data-poster-active] .poster-lab-art{opacity:1}
+.exh[data-poster-active]::after{z-index:1;pointer-events:none}
+.exh[data-poster-active] .exh-in{z-index:3}
+.poster-lab-canvas{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.poster-lab-canvas canvas{display:block;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.exh .poster-lab-art,.poster-lab-canvas{display:none!important}}
