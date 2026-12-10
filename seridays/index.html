@@ -190,10 +190,9 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 .sx-empty{min-height:260px;background:linear-gradient(160deg,#2a1b4d,#0c0a17)}
 .rail{margin:6px -16px 18px}.rail-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin-bottom:10px}.rail-h h3{margin:0;font:700 18px Prompt,'Noto Sans Thai',sans-serif}.rail-h small{color:var(--mut);font-size:12px}
 .rail-s{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}.rail-s::-webkit-scrollbar{display:none}
-.explore-rail{position:relative}
 .explore-rail .rail-s{scroll-padding-inline:16px}
-.explore-rail-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:1;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ln);border-radius:50%;background:var(--card);color:var(--ink);font:24px system-ui;cursor:pointer;box-shadow:0 4px 14px #0006}
-.explore-rail-nav.prev{left:4px}.explore-rail-nav.next{right:4px}
+.explore-rail-controls{display:flex;justify-content:flex-end;gap:6px;padding:0 16px}
+.explore-rail-nav{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ln);border-radius:50%;background:var(--card);color:var(--ink);font:24px system-ui;cursor:pointer;box-shadow:0 4px 14px #0006}
 .tile{flex:none;width:118px;background:none;border:0;padding:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer;scroll-snap-align:start}
 .tile-p{position:relative;aspect-ratio:2/3;border-radius:16px;overflow:hidden;background-size:cover;background-position:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .tile:active .tile-p{transform:scale(.94)}.tile:hover .tile-p{transform:translateY(-3px)}
@@ -1003,9 +1002,11 @@ function ExploreRail({children}){
  const move=direction=>{const el=ref.current;const distance=Math.max(1,el.clientWidth-32);
   el.scrollBy({left:direction*distance,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};
  return html`<div class="explore-rail">
+  ${edges.prev||edges.next?html`<div class="explore-rail-controls">
+  ${edges.prev?html`<button type="button" class="explore-rail-nav" aria-label="เลื่อนรายการไปทางซ้าย" onClick=${()=>move(-1)}>‹</button>`:null}
+  ${edges.next?html`<button type="button" class="explore-rail-nav" aria-label="เลื่อนรายการไปทางขวา" onClick=${()=>move(1)}>›</button>`:null}
+  </div>`:null}
   <div class="rail-s" ref=${ref} onScroll=${update}>${children}</div>
-  ${edges.prev?html`<button type="button" class="explore-rail-nav prev" aria-label="เลื่อนรายการไปทางซ้าย" onClick=${()=>move(-1)}>‹</button>`:null}
-  ${edges.next?html`<button type="button" class="explore-rail-nav next" aria-label="เลื่อนรายการไปทางขวา" onClick=${()=>move(1)}>›</button>`:null}
  </div>`
 }
 function MovieRail({st,onOpen}){const mo=useMemo(mvOut,[]),[tab,setTab]=useState('now'),[onl,setOnl]=useState(false),[D,setD]=useState({}),[err,setErr]=useState(''),[rv,setRv]=useState(0),kk=tab;
