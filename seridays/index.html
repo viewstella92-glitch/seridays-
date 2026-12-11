@@ -1681,7 +1681,7 @@ function Series({st,up,quick}){
  const save=s=>{up(p=>({...p,shows:p.shows.some(x=>x.id===s.id)?p.shows.map(x=>x.id===s.id?s:x):[...p.shows,s]}));setEd(null)};
  const setSort=v=>{setSo(v);try{localStorage.setItem('seridays-lso',v)}catch(e){}};
  const tog=k=>{const n={...col,[k]:!col[k]};setCol(n);try{localStorage.setItem('seridays-lcol',JSON.stringify(n))}catch(e){}};
- const sub=s=>s.pz&&s.pz.n>1&&s.status!=='Completed'?s.pz.lab+' • '+s.pz.w+'/'+s.pz.cnt+' ตอน':s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.watched+'/'+s.total+' ตอน';
+ const sub=s=>s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.watched+'/'+s.total+' ตอน';
  const lpStart=(e,s)=>{const o=lp.current;o.fired=false;o.x=e.clientX;o.y=e.clientY;clearTimeout(o.t);o.t=setTimeout(()=>{o.fired=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}setMenu(s)},450)},lpMove=e=>{const o=lp.current;if(Math.abs(e.clientX-o.x)>10||Math.abs(e.clientY-o.y)>10)clearTimeout(o.t)},lpEnd=()=>clearTimeout(lp.current.t);
  const PQ=plannedQ(st.shows);
  const tile=s=>{
