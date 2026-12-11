@@ -526,7 +526,7 @@ const adv=(s,d)=>{for(let i=1;i<=7;i++){const x=new Date(d+'T00:00:00');x.setDat
 const sync=s=>{if(s.src||!s.days.length||!s.next||!s.per)return s;let r=s.released,n=s.next,c=0,ld='',la=0;while(n&&(n<T||(n===T&&((s.time||'20:00')<=nowHM())))&&r<s.total&&c++<400){const a=Math.min(s.per,s.total-r);r+=a;ld=n;la=a;n=adv(s,n)}return r===s.released?s:{...s,released:r,next:r>=s.total?'':n,rd:ld,ra:la,...(s.status==='Waiting'&&r>=s.total?{status:'Watching',ar:T}:{})}};
 const KEY='seridays-trial-v1';
 const norm=x=>{x=x&&typeof x==='object'?x:{};return{...x,shows:(Array.isArray(x.shows)?x.shows:SEED).filter(s=>s&&typeof s==='object').map(s=>({...mk(s.id||Date.now(),'?',0,0,1,3,1,[],1,''),...s,days:Array.isArray(s.days)?s.days:[]})),hist:Array.isArray(x.hist)?x.hist.filter(h=>h&&typeof h==='object'):[],skip:Array.isArray(x.skip)?x.skip:[]}};
-const load=()=>{try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&typeof x==='object')return norm(x)}}catch(e){}return{shows:SEED,hist:[],mission:null,skip:[]}};
+const load=()=>{try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&typeof x==='object')return norm({...x,prev:null})}}catch(e){}return{shows:SEED,hist:[],mission:null,skip:[]}};
 const bl=s=>Math.max(0,s.released-s.watched),left=s=>Math.max(0,s.total-s.watched);
 const elig=s=>s.kind!=='movie'&&(s.status==='Watching'||s.status==='Planned')&&bl(s)>0;
 function score(s){const why=[],stale=s.last?dd(T,s.last):7;let v=s.rating*22;
@@ -626,11 +626,82 @@ function Wrapped({st,up,sh,sp,auto}){const H=st.hist,wk=H.filter(h=>dd(T,h.date)
  <div class="wi wfull" style=${{'--d':'1.7s'}}><div class="dbar">${days.map(x=>html`<div><i style=${{height:(4+x.n/mx*46)+'px'}}></i>${x.dow}</div>`)}</div></div></div>`:html`<div class="wi"><div class="n" style=${{fontSize:'24px'}}>ยังไม่มีการดูใน 7 วันที่ผ่านมา</div><small>บันทึกการดูหรือทำภารกิจ แล้วสรุปจะขึ้นที่นี่</small></div>`}</div>
  </div>`}
 const autoCur=p=>{const rk=rank(p.shows),av=rk.filter(r=>!p.skip.includes(r.s.id)),ix=pickBy(av,p.hist,p.shows,true),c=ix||av[0]||rk[0];return c?{id:c.s.id,n:autoN(c.s),t:0}:null};
-const logEps=(p,sid,k)=>{const s=p.shows.find(x=>x.id===sid);if(!s)return p;k=Math.min(k,bl(s));if(k<1)return p;
- const ms=p.mission&&p.shows.find(x=>x.id===p.mission.id),m=ms&&elig(ms)?p.mission:autoCur(p),mt=m&&m.id===sid?m:null,t0=mt?mt.t||0:0,take=mt?Math.min(k,mt.n-t0):0,nt=t0+take,fin=!!mt&&nt>=mt.n;
- const hs=[];for(let i=0;i<take;i++)hs.push({id:Date.now()+i,sid,title:s.title,n:1,date:T,mission:fin&&i===take-1,tick:true});
- if(k>take)hs.push({id:Date.now()+99,sid,title:s.title,n:k-take,date:T,mission:false});
- return{...p,prev:{shows:p.shows,hist:p.hist},mission:mt?(fin?null:{id:sid,n:mt.n,t:nt}):p.mission,skip:fin?[]:p.skip,shows:p.shows.map(x=>x.id!==sid?x:{...x,watched:x.watched+k,last:T,status:x.watched+k>=x.total?'Completed':x.status}),hist:[...hs.reverse(),...p.hist]}};
+const watchScope=s=>JSON.stringify(s.src?[s.src.p,s.src.id,s.src.se||0]:['manual',s.season||1]);
+const changeSeason=(p,s,switchTo)=>{
+ const current=p.shows.find(x=>x.id===s.id);
+ if(!current||watchScope(current)!==watchScope(s))return p;
+ return{...p,prev:null,mission:p.mission?.id===s.id?null:p.mission,
+  shows:p.shows.map(x=>x.id===s.id?{...switchTo(x),changedSeason:true}:x)};
+};
+const historyMatches=(h,s)=>h.sid===s.id&&(h.scope!=null?h.scope===watchScope(s):!s.src&&!s.changedSeason&&(s.season||1)===1);
+const watchedState=(s,watched,last)=>({...s,watched,last,status:watched>=s.total?'Completed':s.status==='Completed'?'Watching':s.status});
+const undoWatch=p=>{
+ const u=p.prev;
+ if(!u?.before)return p;
+ const current=p.shows.find(s=>s.id===u.before.id);
+ if(!current||cloudProgress(current)!==cloudProgress(u.after))return{...p,prev:null};
+ const {watched,last,status}=u.before;
+ return{...p,shows:p.shows.map(s=>s===current?{...s,watched,last,status}:s),hist:p.hist.filter(h=>!u.ids.includes(h.id)),mission:u.mission,skip:u.skip,prev:null};
+};
+const logEps=(p,sid,count,action)=>{
+ const s=p.shows.find(x=>x.id===sid);
+ if(!s)return p;
+ if(action){
+  const sameMission=m=>p.mission?.id===m?.id&&p.mission?.t===m?.t&&p.mission?.n===m?.n;
+  if(s.watched!==action.watched||watchScope(s)!==action.scope||(!sameMission(action.active)&&!sameMission(action.mission)))return p;
+ }
+ const available=Math.max(0,Math.min(s.released,s.total)-s.watched),k=Math.min(Math.floor(count),available);
+ if(!(k>0))return p;
+ const ms=p.mission&&p.shows.find(x=>x.id===p.mission.id);
+ const m=action?.mission||(ms&&elig(ms)?p.mission:autoCur(p));
+ const mt=m&&m.id===sid?m:null,t0=mt?mt.t||0:0,take=mt?Math.max(0,Math.min(k,mt.n-t0)):0;
+ const nt=t0+take,fin=!!mt&&take>0&&(nt>=mt.n||k===available);
+ const hs=[],scope=watchScope(s),day=T;
+ let id=p.hist.reduce((max,h)=>Math.max(max,Number(h.id)||0),Date.now()*1024+Math.floor(Math.random()*1024));
+ const append=(n,end,mission,tick)=>hs.push({id:++id,sid,title:s.title,n,date:day,scope,end,mission,...(tick?{tick:true}:{})});
+ if(action?.batch&&take)append(take,s.watched+take,fin,false);
+ else for(let i=1;i<=take;i++)append(1,s.watched+i,fin&&i===take,true);
+ if(k>take)append(k-take,s.watched+k,false,false);
+ const after=watchedState(s,s.watched+k,day);
+ const prev={before:s,after,ids:hs.map(h=>h.id),mission:p.mission,skip:p.skip};
+ return{...p,prev,mission:mt?(fin?null:{id:sid,n:mt.n,t:nt}):p.mission,skip:fin?[]:p.skip,shows:p.shows.map(x=>x.id===sid?after:x),hist:[...hs.reverse(),...p.hist]};
+};
+const resetMissionProgress=(m,s,watched)=>m?.id===s.id?(watched<s.watched-(m.t||0)?null:{...m,t:Math.max(0,(m.t||0)+Math.min(0,watched-s.watched))}):m;
+function rewindEps(p,sid,target,scope){
+ const s=p.shows.find(x=>x.id===sid);
+ if(!s||target>=s.watched||watchScope(s)!==scope)return p;
+ let end=s.watched;
+ const sorted=p.hist.filter(h=>historyMatches(h,s)).sort((a,b)=>b.id-a.id),changed=new Map();
+ for(const h of sorted){
+  const last=h.end??end,first=last-h.n+1;
+  end=Math.min(end,first-1);
+  if(last<=target)continue;
+  const n=Math.max(0,target-first+1);
+  changed.set(h.id,n?{...h,n,end:target,mission:false,eu:Math.max(Date.now(),(h.eu||0)+1)}:null);
+ }
+ const hist=p.hist.flatMap(h=>changed.has(h.id)?[changed.get(h.id)].filter(Boolean):[h]);
+ const last=hist.reduce((day,h)=>historyMatches(h,s)&&(!day||h.date>day)?h.date:day,null);
+ return{...p,prev:null,hist,mission:resetMissionProgress(p.mission,s,target),shows:p.shows.map(x=>x.id===sid?watchedState(x,target,last):x)};
+}
+function changeHistory(p,id,n,date){
+ const h=p.hist.find(x=>x.id===id);
+ if(!h)return p;
+ const s=p.shows.find(x=>x.id===h.sid),current=s&&historyMatches(h,s);
+ const delta=n-h.n,watched=current?Math.max(0,Math.min(s.released,s.total,s.watched+delta)):null;
+ if(current&&n>0&&watched-s.watched!==delta)return p;
+ const eu=Math.max(Date.now(),(h.eu||0)+1);
+ const shift=current?watched-s.watched:delta;
+ const hist=p.hist.flatMap(x=>{
+  if(x.id===id)return n?[{...x,n,date,eu,...(x.end!=null?{end:x.end+shift}:{})}]:[];
+  if(h.scope!=null&&x.sid===h.sid&&x.scope===h.scope&&x.id>h.id&&x.end!=null&&shift){
+   return[{...x,end:x.end+shift,eu:Math.max(eu,(x.eu||0)+1)}];
+  }
+  return[x];
+ });
+ if(!current)return{...p,prev:null,hist};
+ const last=hist.reduce((day,x)=>historyMatches(x,s)&&(!day||x.date>day)?x.date:day,null);
+ return{...p,prev:null,hist,mission:resetMissionProgress(p.mission,s,watched),shows:p.shows.map(x=>x.id===s.id?watchedState(x,watched,last):x)};
+}
 function Quick({st,quick,onClose}){const L=st.shows.filter(s=>bl(s)>0&&s.status!=='Dropped'&&s.status!=='Completed'),[id,setId]=useState(L[0]&&L[0].id),[n,setN]=useState(1),s=L.find(x=>x.id===id);
  return html`<div class="md" onClick=${onClose}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'20px'}}>บันทึกด่วน</h2>
  ${L.length?html`<div><div class="chips" style=${{marginTop:'12px'}}>${L.map(x=>html`<button class=${'chip'+(x.id===id?' on':'')} onClick=${()=>{setId(x.id);setN(1)}}>${x.title} <small>ค้าง ${bl(x)}</small></button>`)}</div>
@@ -770,24 +841,46 @@ const chunkOf=d=>{const m=/^(\d{4}-\d{2})-(\d{2})/.exec(d||'');return m?m[1]+(+m
 const sidOf=id=>'s_'+String(id).replace(/[^A-Za-z0-9_:.~@+-]/g,'_');
 const normShow=x=>({...mk(x.id||Date.now(),'?',0,0,1,3,1,[],1,''),...x,title:String(x.title||'?'),days:Array.isArray(x.days)?x.days:[]});
 const PRISTINE=(()=>{try{return localStorage.getItem(KEY)===null&&!Number(localStorage.getItem('seridays-at')||0)}catch(e){return false}})();
-const mxLoad=()=>{try{const x=JSON.parse(localStorage.getItem('seridays-mx'));if(x&&typeof x==='object')return{u:x.u||{},del:x.del||{},hd:x.hd||{},mu:x.mu||0}}catch(e){}return{u:{},del:{},hd:{},mu:0}};
+const cloudProgress=s=>cj([watchScope(s),s.watched,s.last,s.status]);
+const cloudSkips=(a={},b={})=>{
+ const skips={...a};
+ for(const [id,skip] of Object.entries(b||{})){
+  const old=skips[id];
+  if(skip&&(!old||skip.d>old.d||(skip.d===old.d&&skip.n>old.n)))skips[id]=skip;
+ }
+ return skips;
+};
+const mxLoad=()=>{try{const x=JSON.parse(localStorage.getItem('seridays-mx'));if(x&&typeof x==='object')return{u:x.u||{},del:x.del||{},hd:x.hd||{},mu:x.mu||0,progress:x.progress||{}}}catch(e){}return{u:{},del:{},hd:{},mu:0,progress:{}}};
 const docsOf=(st,mx)=>{const D={};st.shows.forEach(x=>{D[sidOf(x.id)]={d:x}});const ch={};st.hist.forEach(h=>{const k='h_'+chunkOf(h.date);(ch[k]=ch[k]||[]).push(h)});Object.keys(ch).forEach(k=>{D[k]={items:ch[k].slice().sort((a,b)=>a.id-b.id)}});
  D.meta={v:2,w:st.w||null,mission:st.mission||null,skip:st.skip||[],sd:st.sd||[],ml:st.ml||{},tn:TONE,del:mx.del,hd:mx.hd};return D};
 const payloadOf=(k,r)=>k==='meta'?{v:2,w:r.w||null,mission:r.mission||null,skip:r.skip||[],sd:r.sd||[],ml:r.ml||{},tn:r.tn||{},del:r.del||{},hd:r.hd||{}}:k.startsWith('s_')?{d:normShow(r.d||{})}:{items:(r.items||[]).slice().sort((a,b)=>a.id-b.id)};
-function mergeRemote(st,mx,R){const nmx={u:{...mx.u},del:{...mx.del},hd:{...mx.hd},mu:mx.mu||0};let ch=false;const meta=R.meta;
+function mergeRemote(st,mx,R){const nmx={u:{...mx.u},del:{...mx.del},hd:{...mx.hd},mu:mx.mu||0,progress:{...mx.progress}};let ch=false;const meta=R.meta;
  if(meta&&meta.tn&&typeof meta.tn==='object'){let tc=false;Object.entries(meta.tn).forEach(([k,v])=>{if(v&&typeof v==='object'&&!TONE[k]){TONE[k]=v;tc=true}});if(tc){try{localStorage.setItem('seridays-tone',JSON.stringify(TONE))}catch(e){}}}
  if(meta){for(const[k,t]of Object.entries(meta.del||{}))if(!(nmx.del[k]>=t)){nmx.del[k]=t;ch=true}for(const[k,t]of Object.entries(meta.hd||{}))if(!(nmx.hd[k]>=t)){nmx.hd[k]=t;ch=true}}
  const sh=new Map(st.shows.map(x=>[String(x.id),x]));
- Object.keys(R).filter(k=>k.startsWith('s_')).forEach(k=>{const r=R[k],d=normShow(r.d||{}),id=String(d.id),ru=r.u||0,lu=nmx.u[id]||0,dt=nmx.del[id]||0;if(dt>ru)return;const loc=sh.get(id);if(!loc){sh.set(id,d);nmx.u[id]=ru;ch=true}else if(ru>lu&&cj(loc)!==cj(d)){sh.set(id,d);nmx.u[id]=ru;ch=true}else if(ru>lu)nmx.u[id]=ru});
- sh.forEach((x,id)=>{const dt=nmx.del[id]||0;if(dt&&dt>(nmx.u[id]||0)){sh.delete(id);ch=true}});
+ for(const k of Object.keys(R).filter(k=>k.startsWith('s_'))){
+  const r=R[k],d=normShow(r.d||{}),id=String(d.id),ru=r.u||0,lu=nmx.u[id]||0,dt=nmx.del[id]||0;
+  const local=sh.get(id);
+  if(dt>ru||ru<lu||(dt&&dt===ru&&!local))continue;
+  const pending=local&&nmx.progress[id]!=null&&cloudProgress(local)!==nmx.progress[id];
+  if(!pending&&(!local||(ru>lu&&cj(local)!==cj(d)))){sh.set(id,d);ch=true}
+  nmx.u[id]=ru;
+  if(!pending)nmx.progress[id]=cloudProgress(d);
+ }
+ sh.forEach((x,id)=>{const dt=nmx.del[id]||0;
+  if(dt&&dt>(nmx.u[id]||0)){sh.delete(id);delete nmx.progress[id];ch=true}
+ });
  const hm=new Map(st.hist.map(h=>[h.id,h]));
  Object.keys(R).filter(k=>k.startsWith('h_')).forEach(k=>(R[k].items||[]).forEach(h=>{if(nmx.hd[h.id])return;const l=hm.get(h.id);if(!l){hm.set(h.id,h);ch=true}else if((h.eu||0)>(l.eu||0)){hm.set(h.id,h);ch=true}}));
  hm.forEach((h,id)=>{if(nmx.hd[id]){hm.delete(id);ch=true}});
  let out={...st};
  if(ch){const ord=new Map(st.shows.map((x,i)=>[String(x.id),i]));out.shows=[...sh.values()].sort((a,b)=>(ord.has(String(a.id))?ord.get(String(a.id)):1e9)-(ord.has(String(b.id))?ord.get(String(b.id)):1e9));out.hist=[...hm.values()].sort((a,b)=>b.id-a.id)}
- if(meta){const sd=[...new Set([...(st.sd||[]),...(meta.sd||[])])],ml={...(st.ml||{})};Object.entries(meta.ml||{}).forEach(([k,v])=>{ml[k]=[...new Set([...(ml[k]||[]),...v])]});
+ if(meta){const sd=[...new Set([...(st.sd||[]),...(meta.sd||[])])],ml={...(st.ml||{})};Object.entries(meta.ml||{}).forEach(([k,v])=>{
+   if(k==='sk')ml.sk=cloudSkips(ml.sk,v);
+   else if(Array.isArray(v))ml[k]=[...new Set([...(Array.isArray(ml[k])?ml[k]:[]),...v])];
+  });
   if(cj(sd)!==cj(st.sd||[])){out.sd=sd;ch=true}if(cj(ml)!==cj(st.ml||{})){out.ml=ml;ch=true}
-  const mu=meta.u||0;if(mu>nmx.mu){if(cj(meta.w||null)!==cj(st.w||null)){out.w=meta.w||st.w;ch=true}if(cj(meta.mission||null)!==cj(st.mission||null)){out.mission=meta.mission||null;ch=true}if(cj(meta.skip||[])!==cj(st.skip||[])){out.skip=meta.skip||[];ch=true}if(cj(meta.ml||{})!==cj(st.ml||{})){out.ml=meta.ml||{};ch=true}nmx.mu=mu}}
+  const mu=meta.u||0;if(mu>nmx.mu){if(cj(meta.w||null)!==cj(st.w||null)){out.w=meta.w||st.w;ch=true}if(cj(meta.mission||null)!==cj(st.mission||null)){out.mission=meta.mission||null;ch=true}if(cj(meta.skip||[])!==cj(st.skip||[])){out.skip=meta.skip||[];ch=true}nmx.mu=mu}}
  return{st:out,mx:nmx,changed:ch}}
 function ExportBox({txt,onClose}){const[m,setM]=useState('');return html`<div class="md" onClick=${onClose}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'19px'}}>สำรองข้อมูล</h2><div class="mut" style=${{marginTop:'6px'}}>เครื่องนี้บันทึกเป็นไฟล์ตรง ๆ ไม่ได้ ให้คัดลอกข้อความด้านล่างไปเก็บ (เช่นในโน้ต หรือบันทึกเป็นไฟล์ .json) แล้วนำกลับมาด้วยปุ่ม Import หรือช่องวางข้อความในแท็บประวัติ</div><textarea readonly style=${{width:'100%',height:'160px',marginTop:'10px'}} value=${txt} onClick=${e=>e.target.select()}></textarea><div class="row" style=${{marginTop:'10px'}}><button class="btn" onClick=${async()=>{try{await navigator.clipboard.writeText(txt);setM('คัดลอกแล้ว')}catch(e){setM('คัดลอกไม่ได้ ให้กดค้างที่ข้อความแล้วเลือกคัดลอก')}}}>คัดลอก</button><button class="btn o" onClick=${onClose}>ปิด</button></div><div style=${{marginTop:'8px',fontWeight:600}}>${m}</div></div></div>`}
 function SyncPanel({st}){const Y=SYNC.sy||{},I=Y.info,ft=t=>t?new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'-',kb=(cj(docsOf(st,{del:{},hd:{}})).length/1024).toFixed(1);
@@ -1020,7 +1113,7 @@ function ShowExtras({s,st,up,quick}){const[x,setX]=useState(null),[ep,setEp]=use
  ${x&&x.rec.length?html`<div class="spg-sec"><div class="spg-h"><b>ถ้าชอบเรื่องนี้</b><small>แตะเพื่อเพิ่มลงคลัง</small></div><div class="rail-s" style="padding:4px 0 8px">${x.rec.map(r=>{const h=has(r);return html`<button key=${r.id} class="tile" onClick=${()=>add(r)}><div class="tile-p" style=${{backgroundImage:grad({title:r.title})}}><img src=${r.img} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>${h?html`<span class="tile-b">✓ มีแล้ว</span>`:adding===r.id?html`<span class="tile-b">กำลังเพิ่ม…</span>`:html`<span class="tile-b add">＋</span>`}</div><b>${r.title}</b></button>`})}</div></div>`:null}
  </div>`}
 function SeasonAlerts({st,up,onDone}){const L=st.shows.filter(s=>s.ns&&s.ns.n&&!s.ns.x);if(!L.length)return null;
- const follow=async s=>{try{const src={...s.src,se:s.ns.n},d=await metaGet(src,s.ns.n);up(p=>({...p,shows:p.shows.map(x=>x.id!==s.id?x:{...mergeMeta({...x,watched:0,released:0,total:d.total},d),src,season:s.ns.n,status:d.released>0?'Watching':'Waiting',ns:null,rd:x.rd,ra:x.ra})}));say('เริ่มติดตามซีซัน '+s.ns.n+' ของ '+s.title,'excited');onDone&&onDone()}catch(e){say('ดึงข้อมูลซีซันใหม่ไม่สำเร็จ','neutral')}};
+ const follow=async s=>{try{const src={...s.src,se:s.ns.n},d=await metaGet(src,s.ns.n);up(p=>changeSeason(p,s,x=>({...mergeMeta({...x,watched:0,released:0,total:d.total},d),src,season:s.ns.n,status:d.released>0?'Watching':'Waiting',ns:null,rd:x.rd,ra:x.ra})));say('เริ่มติดตามซีซัน '+s.ns.n+' ของ '+s.title,'excited');onDone&&onDone()}catch(e){say('ดึงข้อมูลซีซันใหม่ไม่สำเร็จ','neutral')}};
  return html`<div class="card"><h2 style="font-size:18px">🆕 ซีซันใหม่</h2>${L.map(s=>html`<div key=${s.id} class="sa"><div style="flex:1"><b>${s.title}</b><div class="mut" style="font-size:13px">ซีซัน ${s.ns.n}${s.ns.c?' • '+s.ns.c+' ตอน':''}${s.ns.d?' • '+(s.ns.d<=T?'ออกแล้วตั้งแต่ '+thd(s.ns.d):'เริ่ม '+thd(s.ns.d)):' • ประกาศแล้ว'}</div></div><button class="btn s" onClick=${()=>follow(s)}>ติดตาม</button><button class="ib" title="ไม่สนใจ" onClick=${()=>up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,ns:{...x.ns,x:1}}:x)}))}>✕</button></div>`)}</div>`}
 /* ===== Push, time budget, explore, wrapped ===== */
 const VAPID='BOvZlyIy8VFfa0qVSDwh1K79YmYjfChj0GMqdsN8i45lMOF5_AoYkNcO-p859kASKl1PdRQl1XQIcyzY81sDyjQ';
@@ -1375,7 +1468,7 @@ function SeasonBox({s,up}){const[D,setD]=useState(null),[all,setAll]=useState(fa
  useEffect(()=>{let ok=true;getParts(s).then(d=>{if(!ok||!d)return;setD(d);const z=pzOf(s,d);if(z&&JSON.stringify({...z,t:0})!==JSON.stringify({...(s.pz||{}),t:0}))up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,pz:z}:x)}))}).catch(()=>{});return()=>{ok=false}},[s.id,s.watched,s.src&&s.src.se]);
  if(!D||!D.P.length)return null;
  const V=partView(s,D),L=V.L,show=all||L.length<=5?L:L.filter((p,i)=>Math.abs(i-(V.ci>=0?V.ci:L.length-1))<=2);
- const sw=async (k,p0)=>{setBusy(k);try{const ns=D.kind==='ani'?{p:'anilist',id:p0.id}:{...s.src,se:k},d=D.kind==='ani'?await metaGet(ns):await metaGet(s.src,k);up(p=>({...p,shows:p.shows.map(x=>x.id!==s.id?x:{...applyMeta({...x,watched:0,released:0,total:0},d,ns,false),src:ns,status:'Watching',pz:null,last:x.last})}));say('เปลี่ยนไปติดตามซีซัน '+k+' แล้ว','happy')}catch(e){say('เปลี่ยนซีซันไม่สำเร็จ','neutral')}setBusy(0)};
+ const sw=async (k,p0)=>{setBusy(k);try{const ns=D.kind==='ani'?{p:'anilist',id:p0.id}:{...s.src,se:k},d=D.kind==='ani'?await metaGet(ns):await metaGet(s.src,k);up(p=>changeSeason(p,s,x=>({...applyMeta({...x,watched:0,released:0,total:0},d,ns,false),src:ns,status:d.released>0?'Watching':'Waiting',pz:null,last:x.last})));say('เปลี่ยนไปติดตามซีซัน '+k+' แล้ว','happy')}catch(e){say('เปลี่ยนซีซันไม่สำเร็จ','neutral')}setBusy(0)};
  const airTxt=p=>p.ann&&p.air!=='upcoming'?'🟢 กำลังฉาย • ออกแล้ว '+p.aired+' ตอน':p.air==='done'?'ฉายครบแล้ว'+(p.first?' • '+String(p.first).slice(0,4):''):p.air==='airing'?'🟢 กำลังฉาย • ออกแล้ว '+p.aired+'/'+p.cnt:p.first&&p.first>T?'📅 เริ่ม '+thy(p.first):'ยังไม่มีกำหนดฉาย';
  const epLab=p=>D.kind!=='ani'&&p.from>1&&(D.nseas===1||p.se===(s.src&&s.src.se))?' (EP '+p.from+'–'+p.to+')':'';
  return html`<div class="spg-sec ssn"><div class="spg-h"><b>ซีซัน</b><small>${L.length>1?L.length+' ซีซัน':'ซีซันเดียว'}${D.st==='Ended'?' • จบแล้ว':D.st==='Returning Series'?' • ยังมีต่อ':''}</small></div>
@@ -1386,7 +1479,7 @@ function SeasonBox({s,up}){const[D,setD]=useState(null),[all,setAll]=useState(fa
   ${V.newer?html`<div class="ssn-new">🎉 มีซีซันถัดไปให้ดูแล้ว กด "ติดตามซีซันนี้" เพื่อเริ่มนับตอนใหม่</div>`:null}</div>`}
 function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false),[mn,setMn]=useState(false);
  const patch=o=>up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,...o}:x)})),N=Math.max(1,s.total),MX=150,start=N>MX?Math.max(0,Math.min(s.watched-30,N-MX)):0,eps=[...Array(Math.min(N,MX))].map((_,i)=>start+i+1);
- const tapEp=k=>{if(k>s.released){say('ตอน '+k+' ยังไม่ออก','neutral');return}if(k>s.watched){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}quick(s.id,k-s.watched,'บันทึก '+(k-s.watched)+' ตอน • '+s.title)}else if(confirm('ย้อนกลับเป็น ดูถึงตอน '+(k-1)+' ใช่ไหม'))up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,watched:k-1,status:x.status==='Completed'?'Watching':x.status}:x)}))};
+ const tapEp=k=>{if(k>s.released){say('ตอน '+k+' ยังไม่ออก','neutral');return}if(k>s.watched){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}quick(s.id,k-s.watched,'บันทึก '+(k-s.watched)+' ตอน • '+s.title)}else if(confirm('ย้อนกลับเป็น ดูถึงตอน '+(k-1)+' ใช่ไหม'))up(p=>rewindEps(p,s.id,k-1,watchScope(s)))};
  const setMission=()=>{up(p=>({...p,mission:{id:s.id,n:autoN(s),t:0}}));onClose();GO('home');setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60)};
  const release=s.next&&s.released<s.total;
  return html`<div class="spg story-detail"><${StoryMast} title=${s.title} art=${s.bd} poster=${picS(s)} onClose=${onClose} meta=${[s.orig,s.country,(s.genre||'').split(',').slice(0,2).join(',')].filter(Boolean).join(' • ')}/>
@@ -1468,14 +1561,14 @@ function Cd({s}){const[,f]=useState(0),n=dd(s.next,T);useEffect(()=>{if(n>2||n<0
  return html` · <span class="episode-countdown">ตอนใหม่อีก ${H}:${p(M)}:${p(Sx)}</span>`}
 function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=cur.s,g=useRef(null),[dx,setDx]=useState(0),[out,setOut]=useState(0),[why,setWhy]=useState(false),[ua,setUa]=useState(0),[swn,setSwn]=useState(()=>Number(localStorage.getItem('seridays-swn')||0)),ep=s.watched+1,canR=cur.t<cur.n&&bl(s)>0;
  const mark=()=>{setUa(Date.now());setTimeout(()=>setUa(x=>Date.now()-x>=7900?0:x),8000)},tick=k=>{tick0(k);mark()},done=()=>{done0();mark()},undo=()=>{undo0();setUa(0)},learned=()=>{const n=swn+1;setSwn(n);try{localStorage.setItem('seridays-swn',String(n))}catch(e){}};
- const fly=d=>{setOut(d);try{navigator.vibrate&&navigator.vibrate(d>0?[20,30,40]:18)}catch(e){}learned();setTimeout(()=>{d<0?swap():tick(cur.t+1);setOut(0);setDx(0)},300)};
+ const fly=d=>{setOut(d);try{navigator.vibrate&&navigator.vibrate(d>0?[20,30,40]:18)}catch(e){}learned();d<0?swap():tick(cur.t+1);setTimeout(()=>{setOut(0);setDx(0)},300)};
  const pd=e=>{if(e.target.closest('button,input,a'))return;g.current={x:e.clientX,y:e.clientY,l:null}};
  const pm=e=>{const o=g.current;if(!o)return;const x=e.clientX-o.x,y=e.clientY-o.y;if(o.l==null){if(Math.abs(x)<8&&Math.abs(y)<8)return;o.l=Math.abs(x)>Math.abs(y)*1.15?'x':'y'}if(o.l!=='x'){g.current=null;return}setDx(x<0||canR?x:x*.25)};
  const pu=()=>{const o=g.current;g.current=null;if(!o||o.l!=='x'){setDx(0);return}if(dx<-105)fly(-1);else if(dx>105&&canR)fly(1);else setDx(0)};
  const tf=out?'translateX('+out*140+'%) rotate('+out*22+'deg)':'translateX('+dx+'px) rotate('+dx/22+'deg)',drag=!!g.current&&!out;
  const ambient=artBg(s,'w185'),artwork=sz(s.bd||pic(s),'w780');
  return html`<div class="sxw"><div class="mission-ambient" aria-hidden="true"><div class="mission-ambient-art" key=${s.id} style=${ambient}></div></div>${next?html`<div class="sx sx-peek" style=${{...artBg(next.s),opacity:Math.min(1,Math.abs(dx)/70+(out?1:0)),transform:'scale('+(.92+Math.min(1,Math.abs(dx)/140+(out?1:0))*.08)+') translateY('+(14-Math.min(1,Math.abs(dx)/140+(out?1:0))*14)+'px)'}}></div>`:null}
- <div class="sx sx-frame" key=${s.id} style=${{transform:tf,'--art-drift':Math.max(-14,Math.min(14,-dx*.12))+'px',transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}>
+ <div class="sx sx-frame" key=${s.id} style=${{transform:tf,'--art-drift':Math.max(-14,Math.min(14,-dx*.12))+'px',transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${()=>{g.current=null;setDx(0)}}>
   <div class="sx-bg" aria-hidden="true" style=${artBg({...s,img:'',poster:''})}>${artwork?html`<img src=${artwork} alt="" draggable="false" onLoad=${e=>e.currentTarget.classList.add('loaded')}/>`:null}</div>
   <div class="sx-st l" style=${{opacity:Math.min(1,Math.max(0,-dx/105))+(out<0?1:0)}}>ข้าม ⏭</div><div class="sx-st r" style=${{opacity:Math.min(1,Math.max(0,dx/105))+(out>0?1:0)}}>+1 ตอน ✓</div>
   <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':labFor(s,cur.n)}</span>
@@ -1628,11 +1721,20 @@ function Home({st,up,go,auto,quick}){
  useEffect(()=>{if(cur&&(!mission||mission.id!==cur.s.id))(auto||up)(p=>(p.mission&&p.mission.id===cur.s.id)?p:{...p,mission:{id:cur.s.id,n:cur.n,t:0}})},[cur&&cur.s.id,mission&&mission.id]);
  const nx=cur&&autoCur({shows:shows.map(x=>x.id===cur.s.id?{...x,watched:x.watched+cur.n-cur.t,last:T}:x),hist:[{sid:cur.s.id,n:cur.n-cur.t,mission:true,date:T},...st.hist],mission:null,skip:[]}),nxs=nx&&shows.find(x=>x.id===nx.id),next=nxs?{s:nxs,n:nx.n}:null;
  const setN=d=>up(p=>({...p,mission:{id:cur.s.id,t:cur.t,n:Math.max(cur.t+1,Math.min(cur.t+bl(cur.s),cur.n+d))}}));
- const done=()=>{sfx.done();say('ภารกิจสำเร็จ! เก่งมาก 🎉','cheer');setBu(Date.now());setTimeout(()=>setBu(0),1900);dn()};const dn=()=>up(p=>({...p,prev:{shows:p.shows,hist:p.hist},mission:null,skip:[],shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:x.watched+cur.n-cur.t,last:T,status:x.watched+cur.n-cur.t>=x.total?'Completed':x.status}),hist:[{id:Date.now(),sid:cur.s.id,title:cur.s.title,n:cur.n-cur.t,date:T,mission:true},...p.hist]}));
- const swap=()=>up(p=>({...p,mission:null,skip:[...p.skip,cur.s.id],ml:{...(p.ml||{}),sk:bumpSk((p.ml||{}).sk,cur.s.id)}}));const undo=()=>up(p=>p.prev?{...p,shows:p.prev.shows,hist:p.prev.hist,prev:null,mission:null,skip:[]}:p);
- const tick=k=>{try{navigator.vibrate&&navigator.vibrate(k>=cur.n?[30,40,60]:25)}catch(e){}if(k===cur.t+1){if(k>=cur.n){sfx.done();say('ภารกิจสำเร็จ! เก่งมาก 🎉','cheer')}else{sfx.tick();say('ตอน '+(cur.s.watched-cur.t+k)+' เสร็จแล้ว! อีก '+(cur.n-k)+' ตอนจบภารกิจ','happy')}}const t=cur.t;if(k===t+1){const fin=k>=cur.n;if(fin){setBu(Date.now());setTimeout(()=>setBu(0),1900)}
-  up(p=>({...p,prev:{shows:p.shows,hist:p.hist},mission:fin?null:{id:cur.s.id,n:cur.n,t:k},skip:fin?[]:p.skip,shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:x.watched+1,last:T,status:x.watched+1>=x.total?'Completed':x.status}),hist:[{id:Date.now(),sid:cur.s.id,title:cur.s.title,n:1,date:T,mission:fin,tick:true},...p.hist]}))}
-  else if(k===t&&t>0){up(p=>{const i=p.hist.findIndex(h=>h.sid===cur.s.id&&h.tick);if(i<0)return p;return{...p,mission:{id:cur.s.id,n:cur.n,t:t-1},shows:p.shows.map(x=>x.id!==cur.s.id?x:{...x,watched:Math.max(0,x.watched-1),status:x.status==='Completed'?'Watching':x.status}),hist:p.hist.filter((_,j)=>j!==i)}})}};
+ const record=(batch,k)=>{
+  if(!cur||!elig(cur.s)||(!batch&&k!==cur.t+1))return;
+  const n=Math.min(batch?cur.n-cur.t:1,bl(cur.s),left(cur.s));
+  if(n<1)return;
+  const fin=cur.t+n>=cur.n;
+  const action={watched:cur.s.watched,scope:watchScope(cur.s),active:mission,mission:{id:cur.s.id,n:cur.n,t:cur.t},batch};
+  up(p=>logEps(p,cur.s.id,n,action));
+  try{navigator.vibrate&&navigator.vibrate(fin?[30,40,60]:25)}catch(e){}
+  if(fin){sfx.done();say('ภารกิจสำเร็จ! เก่งมาก 🎉','cheer');setBu(Date.now());setTimeout(()=>setBu(0),1900)}
+  else{sfx.tick();say('ตอน '+(cur.s.watched+n)+' เสร็จแล้ว! อีก '+(cur.n-cur.t-n)+' ตอนจบภารกิจ','happy')}
+ };
+ const done=()=>record(true),tick=k=>record(false,k);
+ const swap=()=>up(p=>({...p,mission:null,skip:[...p.skip,cur.s.id],ml:{...(p.ml||{}),sk:bumpSk((p.ml||{}).sk,cur.s.id)}}));
+ const undo=()=>up(undoWatch);
  const act=shows.filter(s=>s.status!=='Dropped'),tw=act.reduce((a,s)=>a+s.watched,0),tt=act.reduce((a,s)=>a+s.total,0);
  const ds=new Set(st.hist.map(h=>h.date)),wk=st.hist.filter(h=>dd(T,h.date)<7).reduce((a,h)=>a+h.n,0);let sk=0,dx=ds.has(T)?T:iso(new Date(Date.now()-864e5));while(ds.has(dx)){sk++;dx=iso(new Date(new Date(dx+'T00:00:00').getTime()-864e5))}const nl0=notices2(st,sk),[nd,setNd]=useState(()=>{try{return JSON.parse(localStorage.getItem('seridays-nd'))||{}}catch(e){return{}}}),nl=nl0.filter(n=>nd[n.id]!==T),seen0=useRef(null);
  if(!seen0.current){try{seen0.current=JSON.parse(localStorage.getItem('seridays-ns'))||{}}catch(e){seen0.current={}}}
@@ -1728,11 +1830,16 @@ function Backup({st,up}){const[t,setT]=useState(''),[m,setM]=useState('');
  const imp=()=>{try{let d=JSON.parse(t);d=d&&d.state?d.state:d;if(!d||!Array.isArray(d.shows))throw 0;up(p=>({...p,shows:norm(d).shows,hist:norm(d).hist,mission:null,skip:[]}));setM('นำเข้าแล้ว')}catch(e){setM('ข้อมูลไม่ถูกต้อง ไม่ได้เปลี่ยนอะไร')}};
  return html`<div class="card"><b>สำรอง / นำเข้าข้อมูล (โหมดทดลอง)</b><div class="row" style="margin:8px 0"><button class="btn o s" onClick=${()=>setT(JSON.stringify({shows:st.shows,hist:st.hist}))}>สร้างข้อมูลสำรอง</button><button class="btn s" onClick=${imp}>นำเข้า</button></div><textarea style="width:100%;min-height:90px" value=${t} onInput=${e=>setT(e.target.value)}></textarea><div class="mut">${m}</div></div>`}
 function Hist({st,up}){const[ed,setEd]=useState(null);
- const rm=h=>up(p=>({...p,hist:p.hist.filter(x=>x.id!==h.id),shows:p.shows.map(x=>x.id!==h.sid?x:{...x,watched:Math.max(0,x.watched-h.n),status:x.status==='Completed'&&x.watched-h.n<x.total?'Watching':x.status})}));
- const sv=()=>{const h=ed.h,n=Math.max(1,Math.floor(Number(ed.n))||1);if(!/^\d{4}-\d\d-\d\d$/.test(ed.date))return;up(p=>({...p,hist:p.hist.map(x=>x.id===h.id?{...x,n,date:ed.date}:x),shows:p.shows.map(x=>{if(x.id!==h.sid)return x;const w=Math.max(0,Math.min(x.released,x.watched+n-h.n));return{...x,watched:w,status:w>=x.total?'Completed':x.status==='Completed'?'Watching':x.status}})}));setEd(null)};
- return html`<div>${st.hist.length?st.hist.map(h=>html`<div class="card row sp" key=${h.id}><div><b>${h.title}</b><div class="mut">${h.date} • ดู ${h.n} ตอน${h.mission?' • ภารกิจ':''}</div></div><div class="row"><button class="btn o s" onClick=${()=>setEd({h,n:h.n,date:h.date})}>แก้ไข</button><button class="btn o s" onClick=${()=>confirm('ลบรายการนี้และคืนจำนวนตอน?')&&rm(h)}>ลบ</button></div></div>`):html`<div class="card"><${Empty} t="ยังไม่มีประวัติการดู" s="ติ๊กตอนในภารกิจ หรือกดปุ่ม + เพื่อเริ่มบันทึก"/></div>`}
+ const rm=h=>up(p=>changeHistory(p,h.id,0,h.date));
+ const sv=()=>{
+  const h=ed.h,n=Math.max(1,Math.floor(Number(ed.n))||1);
+  if(!/^\d{4}-\d\d-\d\d$/.test(ed.date))return;
+  if(changeHistory(st,h.id,n,ed.date)===st){setEd({...ed,error:'จำนวนตอนเกินยอดที่ดูได้ของซีซันนี้'});return}
+  up(p=>changeHistory(p,h.id,n,ed.date));setEd(null);
+ };
+ return html`<div>${st.hist.length?st.hist.map(h=>html`<div class="card row sp" key=${h.id}><div><b>${h.title}</b><div class="mut">${h.date} • ดู ${h.n} ตอน${h.mission?' • ภารกิจ':''}</div></div><div class="row"><button class="btn o s" onClick=${()=>setEd({h,n:h.n,date:h.date})}>แก้ไข</button><button class="btn o s" onClick=${()=>confirm('ลบรายการนี้ออกจากประวัติการดู?')&&rm(h)}>ลบ</button></div></div>`):html`<div class="card"><${Empty} t="ยังไม่มีประวัติการดู" s="ติ๊กตอนในภารกิจ หรือกดปุ่ม + เพื่อเริ่มบันทึก"/></div>`}
  <${Backup} st=${st} up=${up}/>
- ${ed?html`<div class="md" onClick=${()=>setEd(null)}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'19px'}}>แก้ไขรายการ: ${ed.h.title}</h2><div class="fm" style=${{marginTop:'12px'}}><label>จำนวนตอน<input type="number" min="1" value=${ed.n} onInput=${e=>setEd({...ed,n:e.target.value})}/></label><label>วันที่<input type="date" value=${ed.date} onInput=${e=>setEd({...ed,date:e.target.value})}/></label></div><div class="mut" style=${{marginTop:'8px'}}>การแก้จำนวนตอนจะปรับตอนที่ดูแล้วของเรื่องนั้นตามส่วนต่าง</div><div class="row" style=${{marginTop:'12px'}}><button class="btn" onClick=${sv}>บันทึก</button><button class="btn o" onClick=${()=>setEd(null)}>ยกเลิก</button></div></div></div>`:null}</div>`}
+ ${ed?html`<div class="md" onClick=${()=>setEd(null)}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'19px'}}>แก้ไขรายการ: ${ed.h.title}</h2><div class="fm" style=${{marginTop:'12px'}}><label>จำนวนตอน<input type="number" min="1" value=${ed.n} onInput=${e=>setEd({...ed,n:e.target.value})}/></label><label>วันที่<input type="date" value=${ed.date} onInput=${e=>setEd({...ed,date:e.target.value})}/></label></div><div class="mut" style=${{marginTop:'8px'}}>${ed.error||(st.shows.some(s=>historyMatches(ed.h,s))?'การแก้จำนวนตอนจะปรับยอดของซีซันที่ติดตามอยู่ด้วย':'รายการนี้จะแก้เฉพาะประวัติการดู')}</div><div class="row" style=${{marginTop:'12px'}}><button class="btn" onClick=${sv}>บันทึก</button><button class="btn o" onClick=${()=>setEd(null)}>ยกเลิก</button></div></div></div>`:null}</div>`}
 function LinkCard({st,up}){const[b,setB]=useState(false),[m,setM]=useState(''),un=st.shows.filter(s=>!s.src),linked=st.shows.length-un.length,miss=un.filter(s=>s.la);
  const go=async()=>{setB(true);const n=await autoLink(un,(id,fn)=>up(p=>({...p,shows:p.shows.map(x=>x.id===id?fn(x):x)})),id=>up(p=>({...p,shows:p.shows.map(x=>x.id===id?{...x,la:T}:x)})),(i,t,nm)=>setM('กำลังค้นหา '+i+'/'+t+' • '+nm));setB(false);setM('✓ เชื่อมสำเร็จ '+n+' เรื่อง')};
  return html`<div class="card"><h2 style="font-size:19px">🔗 ข้อมูลตอนอัตโนมัติ</h2><div class="mut" style="margin:4px 0 10px">เชื่อมแล้ว ${linked}/${st.shows.length} เรื่อง • เรื่องที่เชื่อมแล้วจะมีโปสเตอร์ และอัปเดตจำนวนตอน วันฉายให้เองทุกวัน</div>${un.length?html`<button class="btn" disabled=${b} onClick=${go}>${b?'กำลังเชื่อม...':'เชื่อมอัตโนมัติ '+un.length+' เรื่อง'}</button>`:null}${m?html`<div class="mut" style="margin-top:8px">${m}</div>`:null}
@@ -1740,7 +1847,7 @@ function LinkCard({st,up}){const[b,setB]=useState(false),[m,setM]=useState(''),u
  <div class="mut" style="font-size:12px;margin-top:8px">แหล่งข้อมูล: <a href="https://www.themoviedb.org" target="_blank" rel="noopener" style="color:inherit">TMDB</a> • <a href="https://www.tvmaze.com" target="_blank" rel="noopener" style="color:inherit">TVmaze</a> • <a href="https://anilist.co" target="_blank" rel="noopener" style="color:inherit">AniList</a></div><div class="mut" style="font-size:11px;margin-top:4px;opacity:.8">This product uses the TMDB API but is not endorsed or certified by TMDB.</div></div>`}
 function App(){
  const[st,setSt0]=useState(()=>{const l=load();return{...l,shows:l.shows.map(sync)}}),[tab,setTab]=useState('home');const setSt=fn=>{touch();setSt0(fn)};
- useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},[st]);
+ useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify({...st,prev:null}))}catch(e){}},[st]);
  W={...DEF,...(st.w||{})};TB=st.tb||0;MD=st.moodD===T?(st.mood||''):'';SKM=(st.ml&&st.ml.sk)||{};PLAT_USED=[...new Set(st.shows.map(x=>x.plat).filter(Boolean))];SND=fxOn(st,'sound');const[cloud,setCloud]=useState('');const dirRef=useRef('sl'),ORD=['home','series','explore','wrap','set'],go=k=>{dirRef.current=ORD.indexOf(k)>=ORD.indexOf(tab)?'sl':'sr';setTab(k)};const[qk,setQk]=useState(false),[toast,setToast]=useState(null),[spid,setSpid]=useState(null),[ed2,setEd2]=useState(null),spS=spid!=null?st.shows.find(x=>x.id===spid):null;
  OPEN=(id,ev)=>{try{history.pushState({sp:1},'')}catch(e){}const el=ev&&ev.currentTarget&&ev.currentTarget.querySelector&&ev.currentTarget.querySelector('.tile-p,.pz');if(document.startViewTransition&&el&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){el.style.viewTransitionName='poster';const t=document.startViewTransition(()=>{el.style.viewTransitionName='';(ReactDOM.flushSync||(f=>f()))(()=>setSpid(id))});t.finished.finally(()=>{el.style.viewTransitionName=''})}else setSpid(id)};GO=go;
  useEffect(()=>{try{const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'','/');setTimeout(()=>OPEN(Number(q)),700)}}catch(e){}},[]);const closeSp=()=>{if(history.state&&history.state.sp)history.back();else setSpid(null)};
@@ -1763,23 +1870,52 @@ function App(){
  useEffect(()=>{const done=st.shows.filter(s=>s.total>0&&s.watched>=s.total).map(s=>s.id);if(!st.sd){setSt0(p=>({...p,sd:done}));return}const nw=done.filter(i=>!st.sd.includes(i));if(nw.length&&!fin){setFin(st.shows.find(s=>s.id===nw[0]));setSt0(p=>({...p,sd:[...new Set([...(p.sd||[]),...nw])]}))}},[st.shows,st.sd]);
  const closeFin=(s,x)=>{setSt(p=>({...p,sd:[...(p.sd||[]),s.id],shows:p.shows.map(y=>y.id===s.id?{...y,...x}:y)}));setFin(null)};
  const quick=(sid,k,msg)=>{say('บันทึกแล้ว: '+String(msg).replace(/^บันทึก /,''),'happy');setSt(p=>logEps(p,sid,k));setToast(msg);clearTimeout(window.__tt);window.__tt=setTimeout(()=>setToast(null),5000)};
- const undoAll=()=>{setSt(p=>p.prev?{...p,shows:p.prev.shows,hist:p.prev.hist,prev:null,mission:null,skip:[]}:p);setToast(null)};const R=useRef(null),L=useRef(''),sr=useRef(st);sr.current=st;
- const[sy,setSy]=useState({ok:0,err:'',note:'',bk:(()=>{try{return !!localStorage.getItem('seridays-bk')}catch(e){return false}})()});const FL=useRef(null),Zr=useRef({col:null,LS:{},mx:null,HS:new Set(),busy:false,again:false,ready:false,force:false}),[expTxt,setExpTxt]=useState(null);
+ const undoAll=()=>{setSt(undoWatch);setToast(null)};const R=useRef(null),L=useRef(''),sr=useRef(st);sr.current=st;
+ const[sy,setSy]=useState({ok:0,err:'',note:'',bk:(()=>{try{return !!localStorage.getItem('seridays-bk')}catch(e){return false}})()});const FL=useRef(null),Zr=useRef({col:null,LS:{},mx:null,HS:new Set(),busy:false,again:false,ready:false,force:false,queued:null}),[expTxt,setExpTxt]=useState(null);
  const applyD=d=>setSt0(p=>({...p,sd:d.sd||p.sd,ml:d.ml||p.ml,shows:norm(d).shows.map(sync),hist:norm(d).hist,w:d.w||p.w,mission:d.mission||null,skip:d.skip||[]}));
  const errT=e=>String(e&&e.message||e).slice(0,160),differ=(a,b)=>{try{const x=JSON.parse(a),y=JSON.parse(b);return JSON.stringify([x.hist,(x.shows||[]).map(q=>[q.id,q.watched,q.title])])!==JSON.stringify([y.hist,(y.shows||[]).map(q=>[q.id,q.watched,q.title])])}catch(e){return true}};
  const mxSave=()=>{try{localStorage.setItem('seridays-mx',JSON.stringify(Zr.current.mx))}catch(e){}};
  const flush=async force=>{const Z=Zr.current;if(!Z.col||!Z.ready)return;if(force)Z.force=true;if(Z.busy){Z.again=true;return}Z.busy=true;let softErr='';
   try{do{Z.again=false;const st0=sr.current,now=()=>Date.now();if(!Z.mx)Z.mx=mxLoad();
    const cur=new Set(st0.shows.map(x=>sidOf(x.id))),hid=new Set(st0.hist.map(h=>h.id));
-   Object.keys(Z.LS).filter(k=>k.startsWith('s_')&&!cur.has(k)).forEach(k=>{const id=k.slice(2);Z.mx.del[id]=now();delete Z.mx.u[id]});
+   Object.keys(Z.LS).filter(k=>k.startsWith('s_')&&!cur.has(k)).forEach(k=>{const id=k.slice(2);Z.mx.del[id]=now();delete Z.mx.u[id];delete Z.mx.progress[id]});
    (Z.HS||new Set()).forEach(id=>{if(!hid.has(id))Z.mx.hd[id]=now()});
    const cut=now()-120*864e5;for(const m of[Z.mx.del,Z.mx.hd])for(const k of Object.keys(m))if(m[k]<cut)delete m[k];
    const D=docsOf(st0,Z.mx);let gone=Object.keys(Z.LS).filter(k=>(k.startsWith('s_')||k.startsWith('h_'))&&!(k in D));
    if(gone.length&&!Z.force&&gone.length>Math.max(3,Object.keys(Z.LS).length/2)){softErr='ข้อมูลหายไปมากผิดปกติ จึงไม่ลบในคลาวด์ (กด ส่งทั้งหมดขึ้นคลาวด์ ถ้าตั้งใจ)';gone=[]}
    for(const k of gone){await Z.col.doc(k).delete();delete Z.LS[k]}
-   for(const k of Object.keys(D).filter(q=>q!=='meta').concat('meta')){const pj=cj(D[k]);if(Z.LS[k]===pj)continue;const t=now();if(k==='meta')Z.mx.mu=t;else if(k.startsWith('s_'))Z.mx.u[k.slice(2)]=t;await Z.col.doc(k).set({...D[k],u:t});Z.LS[k]=pj}
-   Z.HS=hid;Z.force=false;mxSave()}while(Z.again);setCloud('on');setSy(x=>({...x,ok:Date.now(),err:softErr}))}catch(e){setCloud('err');setSy(x=>({...x,err:errT(e)}))}finally{Z.busy=false}};FL.current=()=>flush();
- const doMerge=R=>{const Z=Zr.current;if(!Z.mx)Z.mx=mxLoad();const out=mergeRemote(sr.current,Z.mx,R);Z.mx=out.mx;mxSave();Object.keys(R).forEach(k=>{if(k==='meta'||k.startsWith('s_')||k.startsWith('h_'))Z.LS[k]=cj(payloadOf(k,R[k]))});if(out.changed){Z.HS=new Set(out.st.hist.map(h=>h.id));setSt0(()=>out.st)}else Z.HS=new Set(sr.current.hist.map(h=>h.id))};
+   for(const k of Object.keys(D).filter(q=>q!=='meta').concat('meta')){
+    const pj=cj(D[k]);if(Z.LS[k]===pj)continue;
+    const id=k.startsWith('s_')?String(D[k].d.id):null;
+    const t=Math.max(now(),(k==='meta'?Z.mx.mu:Z.mx.u[id]||0)+1);
+    await Z.col.doc(k).set({...D[k],u:t});
+    if(k==='meta')Z.mx.mu=t;
+    else if(id!=null){Z.mx.u[id]=t;Z.mx.progress[id]=cloudProgress(D[k].d)}
+    Z.LS[k]=pj;
+   }
+   Z.HS=hid;Z.force=false;mxSave()
+  }while(Z.again&&!Z.queued);
+  setCloud('on');setSy(x=>({...x,ok:Date.now(),err:softErr}))
+  }catch(e){setCloud('err');setSy(x=>({...x,err:errT(e)}))}
+  finally{Z.busy=false;if(Z.queued){const next=Z.queued;Z.queued=null;doMerge(next);if(Z.again)void flush()}}
+ };FL.current=()=>flush();
+ const doMerge=R=>{
+  const Z=Zr.current;
+  if(Z.busy){Z.queued=R;return}
+  if(!Z.mx)Z.mx=mxLoad();
+  const local=sr.current,hid=new Set(local.hist.map(h=>h.id));
+  for(const id of Z.HS){if(!hid.has(id))Z.mx.hd[id]=Z.mx.hd[id]||Date.now()}
+  for(const k of Object.keys(R)){
+   const r=R[k];
+   if(k==='meta'&&(r.u||0)<Z.mx.mu)continue;
+   if(k.startsWith('s_')&&(r.u||0)<(Z.mx.u[String(r.d?.id)]||0))continue;
+   if(k==='meta'||k.startsWith('s_')||k.startsWith('h_'))Z.LS[k]=cj(payloadOf(k,r));
+  }
+  const out=mergeRemote(local,Z.mx,R);Z.mx=out.mx;mxSave();
+  Z.HS=new Set([...Z.HS,...Object.keys(R).filter(k=>k.startsWith('h_')).flatMap(k=>(R[k].items||[]).map(h=>h.id))]
+   .filter(id=>!Z.mx.hd[id]));
+  if(out.changed){sr.current=out.st;setSt0(()=>out.st)}
+ };
  const first=async R=>{const Z=Zr.current;Z.mx=mxLoad();let note='';
   if(R.meta){if(PRISTINE){adoptAll(R);await new Promise(r=>setTimeout(r,200))}else doMerge(R)}
   else{let leg=null;if(R.app&&R.app.json){try{leg=JSON.parse(R.app.json)}catch(e){}}
@@ -1791,8 +1927,8 @@ function App(){
  SYNC.sy=sy;SYNC.cloud=cloud;
  SYNC.chk=async()=>{const Z=Zr.current;if(!Z.col){setSy(x=>({...x,err:x.err||'ยังไม่ได้เชื่อมต่อคลาวด์'}));return}try{const sn=await Z.col.get();let docs=0,bytes=0,big=0,sc=0,hc=0,leg=false;sn.docs.forEach(x=>{const d=x.data()||{},n=JSON.stringify(d).length;docs++;bytes+=n;if(n>big)big=n;if(x.id==='app')leg=true;if(x.id.startsWith('s_'))sc++;if(x.id.startsWith('h_'))hc+=(d.items||[]).length});setSy(x=>({...x,info:{docs,sc,hc,kb:(bytes/1024).toFixed(1),big:(big/1024).toFixed(1),legacy:leg}}))}catch(e){setSy(x=>({...x,err:errT(e)}))}};
  SYNC.push=()=>{const Z=Zr.current;Z.LS={};flush(true);setSy(x=>({...x,note:'ส่งข้อมูลเครื่องนี้ขึ้นคลาวด์ใหม่ทั้งหมดแล้ว'}))};
- const adoptAll=R=>{const Z=Zr.current,mx={u:{},del:(R.meta&&R.meta.del)||{},hd:(R.meta&&R.meta.hd)||{},mu:(R.meta&&R.meta.u)||0},shows=[],hist=[];Z.LS={};
-   Object.keys(R).forEach(k=>{if(k.startsWith('s_')){const d=normShow(R[k].d||{});shows.push(d);mx.u[String(d.id)]=R[k].u||0}else if(k.startsWith('h_'))hist.push(...(R[k].items||[]));if(k==='meta'||k.startsWith('s_')||k.startsWith('h_'))Z.LS[k]=cj(payloadOf(k,R[k]))});
+ const adoptAll=R=>{const Z=Zr.current,mx={u:{},del:(R.meta&&R.meta.del)||{},hd:(R.meta&&R.meta.hd)||{},mu:(R.meta&&R.meta.u)||0,progress:{}},shows=[],hist=[];Z.LS={};
+   Object.keys(R).forEach(k=>{if(k.startsWith('s_')){const d=normShow(R[k].d||{});shows.push(d);mx.u[String(d.id)]=R[k].u||0;mx.progress[String(d.id)]=cloudProgress(d)}else if(k.startsWith('h_'))hist.push(...(R[k].items||[]));if(k==='meta'||k.startsWith('s_')||k.startsWith('h_'))Z.LS[k]=cj(payloadOf(k,R[k]))});
    shows.sort((a,b)=>(a.order||0)-(b.order||0));hist.sort((a,b)=>b.id-a.id);Z.mx=mx;mxSave();Z.HS=new Set(hist.map(h=>h.id));const M=R.meta||{};
    setSt0(p=>({...p,shows:shows.map(sync),hist,w:M.w||p.w,mission:M.mission||null,skip:M.skip||[],sd:M.sd||p.sd,ml:M.ml||p.ml}))};
  SYNC.pull=async()=>{const Z=Zr.current;if(!Z.col)return;try{const sn=await Z.col.get(),R={};sn.docs.forEach(x=>{const d=x.data();if(d)R[x.id]=d});try{localStorage.setItem('seridays-bk',JSON.stringify({at:Date.now(),json:pk(sr.current)}))}catch(e){}adoptAll(R);setSy(x=>({...x,bk:true,note:'ดึงข้อมูลจากคลาวด์มาแทนเครื่องนี้แล้ว'}))}catch(e){setSy(x=>({...x,err:errT(e)}))}};
@@ -1806,7 +1942,7 @@ function App(){
   const col=db.collection('data/users/'+id);Zr.current.col=col;Zr.current.mx=mxLoad();col.onSnapshot(snap=>{try{onSnap(snap)}catch(e){setSy(x=>({...x,err:errT(e)}))}},e=>{setCloud('err');setSy(x=>({...x,err:errT(e)}))})}catch(e){setCloud('err');setSy(x=>({...x,err:errT(e)}))}})()},[]);
  useEffect(()=>{if(!Zr.current.ready)return;const t=setTimeout(()=>flush(),400);return()=>clearTimeout(t)},[st.shows,st.hist,st.w,st.mission,st.skip,st.sd,st.ml,cloud]);
  useEffect(()=>{let stop=false;const t=setTimeout(async()=>{const U=sr.current.shows.filter(x=>!x.src&&x.la!==T);if(!U.length||stop)return;await autoLink(U,(id,fn)=>{if(!stop)setSt(p=>({...p,shows:p.shows.map(x=>x.id===id?fn(x):x)}))},id=>{if(!stop)setSt(p=>({...p,shows:p.shows.map(x=>x.id===id?{...x,la:T}:x)}))})},4500);return()=>{stop=true;clearTimeout(t)}},[]);
- useEffect(()=>{let stop=false;const run=async()=>{const L=sr.current.shows.filter(x=>x.src&&(!x.airChecked||x.mt!==T||(x.next&&x.next<=T))&&x.kind!=='movie'&&x.status!=='Dropped'&&(!(x.status==='Completed'&&x.released>=x.total)||!x.mt||dd(T,x.mt)>=7)).slice(0,15);for(const x of L){if(stop)return;try{const d=await metaGet(x.src,x.src.se);if(stop)return;setSt(p=>({...p,shows:p.shows.map(y=>y.id===x.id?mergeMeta(y,d):y)}))}catch(e){}await new Promise(r=>setTimeout(r,400))}};const t=setTimeout(run,3000),iv=setInterval(run,15*60e3);return()=>{stop=true;clearTimeout(t);clearInterval(iv)}},[]);
+ useEffect(()=>{let stop=false;const run=async()=>{const L=sr.current.shows.filter(x=>x.src&&(!x.airChecked||x.mt!==T||(x.next&&x.next<=T))&&x.kind!=='movie'&&x.status!=='Dropped'&&(!(x.status==='Completed'&&x.released>=x.total)||!x.mt||dd(T,x.mt)>=7)).slice(0,15);for(const x of L){if(stop)return;try{const d=await metaGet(x.src,x.src.se);if(stop)return;setSt(p=>({...p,shows:p.shows.map(y=>y.id===x.id&&watchScope(y)===watchScope(x)?mergeMeta(y,d):y)}))}catch(e){}await new Promise(r=>setTimeout(r,400))}};const t=setTimeout(run,3000),iv=setInterval(run,15*60e3);return()=>{stop=true;clearTimeout(t);clearInterval(iv)}},[]);
  useEffect(()=>{const f=()=>{if(document.visibilityState==='hidden'&&FL.current)FL.current()},g=()=>FL.current&&FL.current();document.addEventListener('visibilitychange',f);window.addEventListener('pagehide',g);const iv=setInterval(g,30000);return()=>{document.removeEventListener('visibilitychange',f);window.removeEventListener('pagehide',g);clearInterval(iv)}},[]);
  const logButton=html`<button class=${tab==='home'?'mission-log':'fab'} aria-label="บันทึกตอนที่ดู" title="บันทึกตอนที่ดู" onClick=${()=>setQk(true)}>${Ic("logep",tab==='home'?20:28)}</button>`;
  return html`<div class="w app-shell"><div class="top"><h1>Seri<span class="app-wordmark">Days</span></h1><div class="row" style="gap:8px"><span class=${'cld '+cloud} title=${cloud==='on'?'ซิงก์แล้ว '+(sy.ok?new Date(sy.ok).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):''):cloud==='err'?'ซิงก์ไม่สำเร็จ':'กำลังเชื่อมต่อ'}>${cloud==='on'?'☁ ซิงก์แล้ว':cloud==='err'?'⚠ ซิงก์ไม่ได้':'… เชื่อมต่อ'}</span><${Bell} st=${st} up=${setSt} quick=${quick}/>${tab==='home'&&!spS?logButton:null}</div></div>
