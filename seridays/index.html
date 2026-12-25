@@ -169,6 +169,10 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 .sx .rg{top:16px;right:16px;width:60px;height:60px}
 .sx .ri{background-color:rgba(10,10,16,.85);color:#fff;font-size:13px}
 .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.14em;padding:6px 11px;border-radius:30px;background:rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18)}
+.sx-top{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.sx-detail{min-height:44px;padding:6px 12px;border:1px solid #ffffff42;border-radius:14px;background:#151728c9;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sx-detail:hover{background:#32364c}
+.sx-detail:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 .sx-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px;color:#ffd166}.sx-meta span{color:rgba(255,255,255,.8)}
 .sx h2{font:800 clamp(30px,8.4vw,42px)/1.04 Prompt,'Noto Sans Thai',sans-serif;letter-spacing:-.01em;margin:6px 0 8px;text-shadow:0 4px 24px rgba(0,0,0,.5)}
 .sx-sub{font-size:14px;color:rgba(255,255,255,.82)}.sx-sub b{color:#fff;font-size:16px}
@@ -1647,7 +1651,10 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  <div class="sx sx-frame" key=${s.id} style=${{transform:tf,'--art-drift':Math.max(-14,Math.min(14,-dx*.12))+'px',transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${()=>{g.current=null;setDx(0)}}>
   <div class="sx-bg" aria-hidden="true" style=${artBg({...s,img:'',poster:''})}>${artwork?html`<img src=${artwork} alt="" draggable="false" onLoad=${e=>e.currentTarget.classList.add('loaded')}/>`:null}</div>
   <div class="sx-st l" style=${{opacity:Math.min(1,Math.max(0,-dx/105))+(out<0?1:0)}}>ข้าม ⏭</div><div class="sx-st r" style=${{opacity:Math.min(1,Math.max(0,dx/105))+(out>0?1:0)}}>+1 ตอน ✓</div>
-  <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':labFor(s,cur.n)}</span>
+  <div class="sx-in"><div class="sx-top">
+    <span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':labFor(s,cur.n)}</span>
+    <button type="button" class="sx-detail" onClick=${e=>OPEN(s.id,e)}>ดูรายละเอียด <span aria-hidden="true">›</span></button>
+   </div>
    <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${season?html`<span>${season}</span>`:null}${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
    <h2 onClick=${()=>OPEN(s.id)} style="cursor:pointer">${s.title}</h2>
    <div class="sx-sub">ดูอีก <b>${cur.n-cur.t}</b> ตอน · ~${fmt((cur.n-cur.t)*(s.dur||45))} · เหลือ ${left(s)} ตอน${season?'ในภาคนี้':'จบเรื่อง'}</div>
