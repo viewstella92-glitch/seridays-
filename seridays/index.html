@@ -1561,7 +1561,7 @@ function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false
  </div>`:null}
  ${s.kind!=='movie'&&bl(s)>0?html`<button class="btn spg-plus" onClick=${()=>quick(s.id,1,'บันทึก 1 ตอน • '+s.title)}>+1 ตอน</button>`:null}
  ${bl(s)>0&&s.status!=='Completed'?html`<div class="spg-why">🎯 ติดภารกิจเพราะ: ${[s.rating+' ดาว','ค้าง '+bl(s)+' ตอน',s.last?'ไม่ได้ดู '+Math.max(0,dd(T,s.last))+' วัน':null].filter(Boolean).join(' · ')}</div>`:null}
- <div class="spg-act">${bl(s)>0?html`<button class="btn" onClick=${setMission}>🎯 ภารกิจ</button>`:null}<button class="btn o" onClick=${onEdit}>✎ แก้ไข</button>${s.kind==='movie'?null:html`<button class="btn o" onClick=${()=>setDt(true)}>🔮 พยากรณ์</button>`}</div>
+ <div class="spg-act">${bl(s)>0?html`<button class="btn" onClick=${setMission}>🎯 ภารกิจ</button>`:null}<button class="btn o" onClick=${onEdit}>✎ ${s.kind==='movie'?'แก้ไข':'แก้ไข / เลือกภาค'}</button>${s.kind==='movie'?null:html`<button class="btn o" onClick=${()=>setDt(true)}>🔮 พยากรณ์</button>`}</div>
  ${s.kind!=='movie'?html`<${SeasonBox} s=${s} up=${up}/>`:null}
  <${ShowExtras} s=${s} st=${st} up=${up} quick=${quick}/>
  ${s.kind==='movie'?html`<button class="btn" style="margin-top:14px;width:100%" onClick=${()=>s.watched<1&&s.released>=1&&quick(s.id,1,'ดูหนังจบแล้ว • '+s.title)}>${s.watched>=1?'✓ ดูแล้ว':'🎬 ดูหนังจบแล้ว'}</button>`:html`<div class="spg-h"><b>ตอนทั้งหมด ${N} ตอน</b><small>แตะตอนที่ดูถึง</small></div><div class="epg">${eps.map(k=>html`<button key=${k} class=${'eg'+(k<=s.watched?' ew':k<=s.released?' er':' eu')+(k===s.watched+1&&k<=s.released?' nx':'')} onClick=${()=>tapEp(k)}>${k}</button>`)}</div><div class="lg"><i class="eg ew"></i>ดูแล้ว <i class="eg er"></i>ออกแล้ว <i class="eg eu"></i>ยังไม่ออก</div>`}
@@ -1818,14 +1818,58 @@ function Home({st,up,go,auto,quick}){
   return[...rel.map(x=>html`<${Tile} key=${'r'+x.id} s=${x} badge=${'🔴 ออกแล้ว +'+x.ra} onClick=${e=>OPEN(x.id,e)}/>`),...up.slice(0,14).map(x=>{const n=dd(x.next,T);return html`<${Tile} key=${x.id} s=${x} badge=${n<=0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน'} onClick=${e=>OPEN(x.id,e)}/>`})]})()}/>
  ${calo?html`<${Cal} st=${st} onClose=${()=>setCalo(false)}/>`:null}${bu?html`<div class="cel"><div class="cc"><div style=${{fontSize:'56px'}}>🎉</div><h2 style=${{fontSize:'24px'}}>ภารกิจสำเร็จ!</h2>${cur?html`<div class="mut" style=${{marginTop:'8px'}}>ภารกิจถัดไป: <b>${cur.s.title}</b> • ${cur.n} ตอน</div>`:null}</div></div>`:null}${bu?html`<div class="conf">${[...Array(18)].map((_,i)=>html`<i style=${{left:(i*5.5+2)+'%','--d':(i%6)*.12+'s','--x':((i%7)-3)*34+'px'}}>${(((SEA[document.documentElement.dataset.sea]||{}).cf)||['🎬','⭐','🎉','🍿'])[i%4]}</i>`)}</div>`:null}
  </div>`}
+function editSeason(show,d,src,part,parts){
+ const status=show.status==='Planned'||show.status==='Paused'||show.status==='Dropped'?show.status:d.released>0?'Watching':'Waiting';
+ return{...applyMeta({...show,watched:0},d,src,false),status,last:'',ns:null,rd:'',ra:0,
+  pz:{lab:part.lab,w:0,cnt:d.total,n:parts.P.length,newer:false,t:T}};
+}
+function saveShowEdit(p,original,edited){
+ if(!p.shows.some(x=>x.id===edited.id))return original.title?p:{...p,shows:[...p.shows,edited]};
+ if(watchScope(original)!==watchScope(edited))return changeSeason(p,original,()=>edited);
+ return{...p,shows:p.shows.map(x=>x.id===edited.id?edited:x)};
+}
 function Edit({s,onSave,onClose}){
  const[f,setF]=useState(s),[man,setMan]=useState(!s.src),[adv,setAdv]=useState(false);const set=(k,v)=>setF(p=>({...p,[k]:v}));const au=!!f.src&&!man;
+ const [loaded,setLoaded]=useState(null),[retry,setRetry]=useState(0),[partBusy,setPartBusy]=useState(false),[partError,setPartError]=useState('');
+ const provider=f.src?.p,id=f.src?.id,canChoose=f.kind!=='movie'&&(provider==='anilist'||provider==='tmdb'&&String(id).startsWith('tv/'));
+ const sourceKey=provider+':'+id;
+ const parts=loaded?.key===sourceKey?loaded.data:null;
+ useEffect(()=>{
+  if(!canChoose)return;
+  let active=true;
+  setLoaded(null);
+  getParts({src:{p:provider,id}},retry>0).then(data=>{if(active)setLoaded({key:sourceKey,data})},()=>{if(active)setLoaded({key:sourceKey,data:false})});
+  return()=>{active=false};
+ },[canChoose,provider,id,retry]);
+ const options=parts?.P||[];
+ const current=options.findIndex(part=>parts.kind==='ani'?String(part.id)===String(id):part.se===f.src.se&&
+  (f.src.from===part.from||!f.src.from&&!options.some(x=>x!==part&&x.se===part.se)));
+ const choosePart=async e=>{
+  if(e.target.value==='')return;
+  const part=options[Number(e.target.value)];
+  if(!part)return;
+  setPartBusy(true);setPartError('');
+  try{
+   const src=sourceForPart(f.src,{part,parts}),d=await metaGet(src);
+   setF(p=>p.src?.p===provider&&p.src?.id===id?editSeason(p,d,src,part,parts):p);
+  }catch(e){setPartError('เปลี่ยนภาคไม่สำเร็จ ลองเลือกอีกครั้ง')}
+  finally{setPartBusy(false)}
+ };
  const N=(k,l)=>html`<label>${l}<input type="number" min="0" value=${f[k]} onInput=${e=>set(k,Number(e.target.value))}/></label>`;
  const T_=(k,l)=>html`<label>${l}<input value=${f[k]||''} onInput=${e=>set(k,e.target.value)}/></label>`;
- const save=()=>{if(!f.title.trim())return;const total=Math.max(1,Math.floor(f.total)||1),released=Math.max(0,Math.min(Math.floor(f.released)||0,total)),watched=Math.max(0,Math.min(Math.floor(f.watched)||0,released));
+ const save=()=>{if(partBusy||!f.title.trim())return;if(s.watched>0&&watchScope(s)!==watchScope(f)&&!confirm('เปลี่ยนภาคและเริ่มนับความคืบหน้าในภาคที่เลือกใช่ไหม?'))return;const total=Math.max(1,Math.floor(f.total)||1),released=Math.max(0,Math.min(Math.floor(f.released)||0,total)),watched=Math.max(0,Math.min(Math.floor(f.watched)||0,released));
   onSave({...f,total,released,watched,per:Math.max(0,Math.floor(f.per)||0),dur:Math.max(1,Math.floor(f.dur)||45),rating:Math.max(1,Math.min(5,f.rating)),plan:Math.max(1,f.plan),status:watched>=total&&f.status==='Watching'?'Completed':(f.status==='Completed'&&s.status==='Completed'&&watched<total?'Watching':(f.status==='Waiting'&&released>=total?'Watching':f.status))})};
  return html`<div class="md"><div class="card"><h2>${(s.title?'แก้ไข':'เพิ่ม')+cat(f)[1]}</h2><div class="fm" style="margin-top:12px">
   <${MetaSearch} f=${f} onApply=${(d,src)=>setF(p=>applyMeta(p,d,src,!s.title))}/>
+  ${canChoose?html`<div style="grid-column:1/-1">
+   ${parts===null?html`<small class="mut" role="status">กำลังโหลดภาค…</small>`:parts===false?html`<button type="button" class="lnk3" onClick=${()=>setRetry(n=>n+1)}>โหลดภาคไม่สำเร็จ · ลองใหม่</button>`:options.length>1?html`<label>เริ่มดูจากภาคไหน
+    <select value=${current<0?'':String(current)} onChange=${choosePart} disabled=${partBusy}>
+     <option value="" disabled>เลือกซีซันหรือภาค</option>
+     ${options.map((part,i)=>html`<option key=${part.lab} value=${String(i)}>${part.lab}${part.sub?' · '+part.sub:''}${part.cnt?' · '+part.cnt+' ตอน':''}</option>`)}
+    </select>
+   </label>`:null}
+   ${partBusy||partError?html`<small class="mut" role="status">${partBusy?'กำลังเปลี่ยนภาค…':partError}</small>`:null}
+  </div>`:null}
   ${T_('title','ชื่อ'+cat(f)[1])}
   <div style="grid-column:1/-1"><div class="mut" style="font-size:13px;margin-bottom:4px">ประเภท</div><div class="row">${[['series','📺 ซีรีส์'],['anime','🎌 อนิเมะ'],['movie','🎬 หนัง']].map(([k,t])=>html`<button type="button" class=${'dy'+((f.kind||'series')===k?' on':'')} onClick=${()=>setF(p=>(p.kind||'series')===k?p:k==='movie'?{...p,kind:k,total:1,released:1,watched:Math.min(p.watched,1),per:0,days:[],next:'',dur:p.dur===45?120:p.dur}:{...p,kind:k,total:p.total===1?12:p.total,dur:p.dur===120?(k==='anime'?24:45):(k==='anime'&&p.dur===45?24:(k==='series'&&p.dur===24?45:p.dur))})}>${t}</button>`)}</div></div>
   <div style="grid-column:1/-1"><div class="mut" style="font-size:13px;margin-bottom:2px">ให้ดาว (แตะดาวเพื่อเลือก)</div><div class="row" style="gap:2px">${[1,2,3,4,5].map(i=>html`<button type="button" class="stp" aria-label=${i+' ดาว'} onClick=${()=>setF(p=>({...p,rating:i,unrated:false}))}>${i<=f.rating?'★':'☆'}</button>`)}</div></div>
@@ -1840,7 +1884,7 @@ function Edit({s,onSave,onClose}){
   ${f.kind==='movie'?null:html`<div class="mut" style="margin:12px 0 6px">วันออกอากาศ (ไม่เลือก = ไม่มีตารางแน่นอน)</div>`}
   ${f.kind==='movie'||au?null:html`<div class="row">${DN.map((d,i)=>html`<button class=${'dy'+(f.days.includes(i)?' on':'')} onClick=${()=>set('days',f.days.includes(i)?f.days.filter(x=>x!==i):[...f.days,i])}>${d}</button>`)}</div>`}
   ${f.kind==='movie'||au?null:html`<label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" checked=${f.released>=f.total&&!f.next} onChange=${e=>e.target.checked?setF(p=>({...p,released:p.total,next:'',days:[]})):setF(p=>({...p,released:Math.max(p.watched,p.total-1)}))}/>ออกอากาศครบทุกตอนแล้ว (ซีรีส์จบแล้ว)</label>`}`:null}
-  <div class="fm-ft"><button class="btn" onClick=${save}>บันทึก</button><button class="btn o" onClick=${onClose}>ยกเลิก</button></div></div></div>`}
+  <div class="fm-ft"><button class="btn" disabled=${partBusy} onClick=${save}>บันทึก</button><button class="btn o" onClick=${onClose}>ยกเลิก</button></div></div></div>`}
 const STN={Watching:'▶ กำลังดู',Waiting:'🔔 รอตอนออก',Planned:'🔖 เก็บไว้ดูทีหลัง',Paused:'⏸ พักไว้',Completed:'✓ จบแล้ว',Dropped:'✕ เลิกดู'},STO=['Watching','Waiting','Planned','Paused','Completed','Dropped'];
 function Series({st,up,quick}){
  const[menu,setMenu]=useState(null),lp=useRef({t:0,fired:false,x:0,y:0}),[q,setQ]=useState(''),[ty,setTy]=useState('All'),[fs,setFs]=useState('All'),[so,setSo]=useState(()=>localStorage.getItem('seridays-lso')||'last'),[ed,setEd]=useState(null),[pf,setPf]=useState('all'),[col,setCol]=useState(()=>{try{return JSON.parse(localStorage.getItem('seridays-lcol')||'null')||{Completed:1,Dropped:1}}catch(e){return{Completed:1,Dropped:1}}});
@@ -1850,7 +1894,7 @@ function Series({st,up,quick}){
  const plats=[...new Set(st.shows.map(x=>x.plat).filter(Boolean))].sort();
  const TC={All:st.shows.length,series:st.shows.filter(x=>x.kind!=='movie'&&x.kind!=='anime').length,anime:st.shows.filter(x=>x.kind==='anime').length,movie:st.shows.filter(x=>x.kind==='movie').length};
  const SC=Object.fromEntries(STO.map(k=>[k,base.filter(s=>s.status===k).length]));
- const save=s=>{up(p=>({...p,shows:p.shows.some(x=>x.id===s.id)?p.shows.map(x=>x.id===s.id?s:x):[...p.shows,s]}));setEd(null)};
+ const save=s=>{up(p=>saveShowEdit(p,ed,s));setEd(null)};
  const setSort=v=>{setSo(v);try{localStorage.setItem('seridays-lso',v)}catch(e){}};
  const tog=k=>{const n={...col,[k]:!col[k]};setCol(n);try{localStorage.setItem('seridays-lcol',JSON.stringify(n))}catch(e){}};
  const sub=s=>s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.watched+'/'+s.total+' ตอน';
@@ -2018,6 +2062,6 @@ function App(){
  return html`<div class="w app-shell"><div class="top"><h1>Seri<span class="app-wordmark">Days</span></h1><div class="row" style="gap:8px"><span class=${'cld '+cloud} title=${cloud==='on'?'ซิงก์แล้ว '+(sy.ok?new Date(sy.ok).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):''):cloud==='err'?'ซิงก์ไม่สำเร็จ':'กำลังเชื่อมต่อ'}>${cloud==='on'?'☁ ซิงก์แล้ว':cloud==='err'?'⚠ ซิงก์ไม่ได้':'… เชื่อมต่อ'}</span><${Bell} st=${st} up=${setSt} quick=${quick}/>${tab==='home'&&!spS?logButton:null}</div></div>
   ${cloud==='err'?html`<div class="warn">ซิงก์ไม่สำเร็จ ข้อมูลถูกเก็บในเครื่องนี้ไว้ก่อนและจะลองส่งใหม่เอง (ดูสาเหตุที่ ตั้งค่า → สถานะการซิงก์)</div>`:null}
   <div class="nav" style=${{'--i':ORD.indexOf(tab)}}>${[['home','🎬','ภารกิจ'],['series','📺','คลัง'],['explore','🧭','สำรวจ'],['wrap','🏆','สรุป'],['set','⚙️','ตั้งค่า']].map(([k,i,l])=>html`<button class=${'nv'+(tab===k?' on':'')} onClick=${()=>go(k)}><span>${Ic(k)}</span>${l}</button>`)}</div>
-  <div key=${tab} class=${'pg '+dirRef.current}>${tab==='home'?html`<${Home} st=${st} up=${setSt} auto=${setSt0} quick=${quick} go=${go}/>`:tab==='series'?html`<${Series} st=${st} up=${setSt} quick=${quick}/>`:tab==='explore'?html`<${Explore} st=${st} up=${setSt}/>`:tab==='wrap'?html`<${StatsTab} st=${st} up=${setSt} sh=${sh} sp=${sp} auto=${setSt0}/>`:tab==='set'?html`<div><${InstallCard}/><${PushCard}/><${LinkCard} st=${st} up=${setSt}/><${Prefs} st=${st} up=${setSt} extra=${html`<div class="row" style="margin-top:8px"><button class="btn o s" onClick=${doExport}>⬇ Export</button><label class="btn o s" style=${{cursor:'pointer'}}>⬆ Import<input type="file" accept=".json,application/json" style=${{display:'none'}} onChange=${doImport}/></label></div>`}/></div>`:html`<${Home} st=${st} up=${setSt} auto=${setSt0} quick=${quick} go=${go}/>`}</div>${spS?html`<${ShowPage} key=${spS.id} s=${spS} st=${st} up=${setSt} quick=${quick} onEdit=${()=>setEd2(spS)} onClose=${closeSp}/>`:null}${ed2?html`<${Edit} s=${ed2} onSave=${x=>{setSt(p=>({...p,shows:p.shows.some(y=>y.id===x.id)?p.shows.map(y=>y.id===x.id?x:y):[...p.shows,x]}));setEd2(null)}} onClose=${()=>setEd2(null)}/>`:null}${spS||tab==='home'?null:logButton}${qk?html`<${Quick} st=${st} quick=${quick} onClose=${()=>setQk(false)}/>`:null}${toast?html`<div class="toast"><span>${toast}</span><button onClick=${undoAll}>↶ ยกเลิก</button></div>`:null}${mlb?html`<div class="mlb"><span>${mlb[0]}</span> ${mlb[1]}</div>`:null}${lvup?html`<div class="cel"><div class="cc"><div style=${{fontSize:'52px'}}>⬆️</div><h2 style=${{fontSize:'24px'}}>เลเวลอัป! Lv.${lvup.l}</h2><div class="mut">${lvup.t}</div></div></div>`:null}${fin?html`<${Finale} s=${fin} st=${st} up=${setSt} onSave=${(r,nt)=>closeFin(fin,{rating:r,note:nt,fin:T})} onClose=${()=>closeFin(fin,{fin:T})}/>`:null}${expTxt?html`<${ExportBox} txt=${expTxt} onClose=${()=>setExpTxt(null)}/>`:null}${spk?html`<${StylePick} kind=${spk.kind} data=${spk.data} onPick=${doSp} onClose=${()=>setSpk(null)}/>`:null}${pic?html`<${ShareView} url=${pic.u} name=${pic.n} onClose=${()=>setPic(null)}/>`:null}</div>`}
+  <div key=${tab} class=${'pg '+dirRef.current}>${tab==='home'?html`<${Home} st=${st} up=${setSt} auto=${setSt0} quick=${quick} go=${go}/>`:tab==='series'?html`<${Series} st=${st} up=${setSt} quick=${quick}/>`:tab==='explore'?html`<${Explore} st=${st} up=${setSt}/>`:tab==='wrap'?html`<${StatsTab} st=${st} up=${setSt} sh=${sh} sp=${sp} auto=${setSt0}/>`:tab==='set'?html`<div><${InstallCard}/><${PushCard}/><${LinkCard} st=${st} up=${setSt}/><${Prefs} st=${st} up=${setSt} extra=${html`<div class="row" style="margin-top:8px"><button class="btn o s" onClick=${doExport}>⬇ Export</button><label class="btn o s" style=${{cursor:'pointer'}}>⬆ Import<input type="file" accept=".json,application/json" style=${{display:'none'}} onChange=${doImport}/></label></div>`}/></div>`:html`<${Home} st=${st} up=${setSt} auto=${setSt0} quick=${quick} go=${go}/>`}</div>${spS?html`<${ShowPage} key=${spS.id} s=${spS} st=${st} up=${setSt} quick=${quick} onEdit=${()=>setEd2(spS)} onClose=${closeSp}/>`:null}${ed2?html`<${Edit} s=${ed2} onSave=${x=>{setSt(p=>saveShowEdit(p,ed2,x));setEd2(null)}} onClose=${()=>setEd2(null)}/>`:null}${spS||tab==='home'?null:logButton}${qk?html`<${Quick} st=${st} quick=${quick} onClose=${()=>setQk(false)}/>`:null}${toast?html`<div class="toast"><span>${toast}</span><button onClick=${undoAll}>↶ ยกเลิก</button></div>`:null}${mlb?html`<div class="mlb"><span>${mlb[0]}</span> ${mlb[1]}</div>`:null}${lvup?html`<div class="cel"><div class="cc"><div style=${{fontSize:'52px'}}>⬆️</div><h2 style=${{fontSize:'24px'}}>เลเวลอัป! Lv.${lvup.l}</h2><div class="mut">${lvup.t}</div></div></div>`:null}${fin?html`<${Finale} s=${fin} st=${st} up=${setSt} onSave=${(r,nt)=>closeFin(fin,{rating:r,note:nt,fin:T})} onClose=${()=>closeFin(fin,{fin:T})}/>`:null}${expTxt?html`<${ExportBox} txt=${expTxt} onClose=${()=>setExpTxt(null)}/>`:null}${spk?html`<${StylePick} kind=${spk.kind} data=${spk.data} onPick=${doSp} onClose=${()=>setSpk(null)}/>`:null}${pic?html`<${ShareView} url=${pic.u} name=${pic.n} onClose=${()=>setPic(null)}/>`:null}</div>`}
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 </script></body></html>
