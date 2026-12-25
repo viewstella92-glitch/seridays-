@@ -1629,6 +1629,12 @@ function Cd({s}){const[,f]=useState(0),n=dd(s.next,T);useEffect(()=>{if(n>2||n<0
  if(n>2)return' · ตอนใหม่อีก '+n+' วัน';const tg=new Date(s.next+'T'+(/^\d\d:\d\d$/.test(s.time||'')?s.time:'20:00')+':00'),ms=tg-Date.now();
  if(ms<=0)return s.src?' · รอยืนยันตอนใหม่':' · ถึงเวลาออกตามกำหนด';const H=Math.floor(ms/36e5),M=Math.floor(ms%36e5/6e4),Sx=Math.floor(ms%6e4/1e3),p=v=>String(v).padStart(2,'0');
  return html` · <span class="episode-countdown">ตอนใหม่อีก ${H}:${p(M)}:${p(Sx)}</span>`}
+function missionSeasonLabel(s){
+ if(s.src?.se===0)return '';
+ if((s.src?.from||s.src?.p==='anilist')&&s.pz?.n>1&&s.pz.lab)return s.pz.lab;
+ if(s.src?.se>0)return 'ซีซัน '+s.src.se;
+ return s.season>1?'ซีซัน '+s.season:'';
+}
 function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=cur.s,g=useRef(null),[dx,setDx]=useState(0),[out,setOut]=useState(0),[why,setWhy]=useState(false),[ua,setUa]=useState(0),[swn,setSwn]=useState(()=>Number(localStorage.getItem('seridays-swn')||0)),ep=s.watched+1,canR=cur.t<cur.n&&bl(s)>0;
  const mark=()=>{setUa(Date.now());setTimeout(()=>setUa(x=>Date.now()-x>=7900?0:x),8000)},tick=k=>{tick0(k);mark()},done=()=>{done0();mark()},undo=()=>{undo0();setUa(0)},learned=()=>{const n=swn+1;setSwn(n);try{localStorage.setItem('seridays-swn',String(n))}catch(e){}};
  const fly=d=>{setOut(d);try{navigator.vibrate&&navigator.vibrate(d>0?[20,30,40]:18)}catch(e){}learned();d<0?swap():tick(cur.t+1);setTimeout(()=>{setOut(0);setDx(0)},300)};
@@ -1636,20 +1642,20 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
  const pm=e=>{const o=g.current;if(!o)return;const x=e.clientX-o.x,y=e.clientY-o.y;if(o.l==null){if(Math.abs(x)<8&&Math.abs(y)<8)return;o.l=Math.abs(x)>Math.abs(y)*1.15?'x':'y'}if(o.l!=='x'){g.current=null;return}setDx(x<0||canR?x:x*.25)};
  const pu=()=>{const o=g.current;g.current=null;if(!o||o.l!=='x'){setDx(0);return}if(dx<-105)fly(-1);else if(dx>105&&canR)fly(1);else setDx(0)};
  const tf=out?'translateX('+out*140+'%) rotate('+out*22+'deg)':'translateX('+dx+'px) rotate('+dx/22+'deg)',drag=!!g.current&&!out;
- const ambient=artBg(s,'w185'),artwork=sz(s.bd||pic(s),'w780');
+ const ambient=artBg(s,'w185'),artwork=sz(s.bd||pic(s),'w780'),season=missionSeasonLabel(s);
  return html`<div class="sxw"><div class="mission-ambient" aria-hidden="true"><div class="mission-ambient-art" key=${s.id} style=${ambient}></div></div>${next?html`<div class="sx sx-peek" style=${{...artBg(next.s),opacity:Math.min(1,Math.abs(dx)/70+(out?1:0)),transform:'scale('+(.92+Math.min(1,Math.abs(dx)/140+(out?1:0))*.08)+') translateY('+(14-Math.min(1,Math.abs(dx)/140+(out?1:0))*14)+'px)'}}></div>`:null}
  <div class="sx sx-frame" key=${s.id} style=${{transform:tf,'--art-drift':Math.max(-14,Math.min(14,-dx*.12))+'px',transition:drag?'none':'transform .32s cubic-bezier(.2,.8,.2,1)'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${()=>{g.current=null;setDx(0)}}>
   <div class="sx-bg" aria-hidden="true" style=${artBg({...s,img:'',poster:''})}>${artwork?html`<img src=${artwork} alt="" draggable="false" onLoad=${e=>e.currentTarget.classList.add('loaded')}/>`:null}</div>
   <div class="sx-st l" style=${{opacity:Math.min(1,Math.max(0,-dx/105))+(out<0?1:0)}}>ข้าม ⏭</div><div class="sx-st r" style=${{opacity:Math.min(1,Math.max(0,dx/105))+(out>0?1:0)}}>+1 ตอน ✓</div>
   <div class="sx-in"><span class=${'pill'+(cur.fresh?' fresh':'')}>${cur.fresh?'🔴 ตอนใหม่ออกวันนี้':labFor(s,cur.n)}</span>
-   <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
+   <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${season?html`<span>${season}</span>`:null}${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
    <h2 onClick=${()=>OPEN(s.id)} style="cursor:pointer">${s.title}</h2>
-   <div class="sx-sub">ดูอีก <b>${cur.n-cur.t}</b> ตอน · ~${fmt((cur.n-cur.t)*(s.dur||45))} · เหลือ ${left(s)} ตอนจบเรื่อง</div>
+   <div class="sx-sub">ดูอีก <b>${cur.n-cur.t}</b> ตอน · ~${fmt((cur.n-cur.t)*(s.dur||45))} · เหลือ ${left(s)} ตอน${season?'ในภาคนี้':'จบเรื่อง'}</div>
    <div class="eps">${[...Array(cur.n)].map((_,i)=>{const k=i+1,dn=k<=cur.t,e=s.watched-cur.t+k;return html`<span class=${'ep'+(dn?' on':'')+(k===cur.t+1?' nx':'')}>${dn?'✓ ':''}EP ${e}</span>`})}</div>
    <div class="sx-cta">${canR?html`<button class="play" onClick=${()=>tick(cur.t+1)}>✓ ดูจบ EP ${ep}</button>`:html`<button class="play" onClick=${done}>✓ จบภารกิจ</button>`}</div>
    <div class="sx-ctl"><div class="mstp"><span>คืนนี้ดู</span><button aria-label="ลดตอน" onClick=${()=>setN(-1)} disabled=${cur.n<=cur.t+1}>−</button><b>${cur.n} ตอน</b><button aria-label="เพิ่มตอน" onClick=${()=>setN(1)} disabled=${cur.n>=cur.t+bl(s)}>+</button></div>${canR&&cur.n-cur.t>1?html`<button class="gl2" onClick=${done}>✓ ดูครบ ${cur.n-cur.t} ตอนแล้ว</button>`:null}</div>
    <div class="sx-pr"><i style=${{width:Math.min(100,s.watched/Math.max(1,s.total)*100)+'%'}}></i><i class="r" style=${{width:Math.min(100,s.released/Math.max(1,s.total)*100)+'%'}}></i></div>
-   <div class="sx-foot"><span>${s.watched}/${s.total} ตอน${s.next?html`<${Cd} s=${s}/>`:''}</span><button class="lnk" onClick=${()=>setWhy(!why)}>💡 ทำไมเรื่องนี้ ${why?'▴':'▾'}</button></div>
+   <div class="sx-foot"><span>${season?season+' · ':''}${s.watched}/${s.total} ตอน${s.next?html`<${Cd} s=${s}/>`:''}</span><button class="lnk" onClick=${()=>setWhy(!why)}>💡 ทำไมเรื่องนี้ ${why?'▴':'▾'}</button></div>
    ${why?html`<div class="why">${cur.why.join(' • ')}</div>`:null}</div></div></div>
  ${ua&&st.prev?html`<div class="undo-t"><span>บันทึกแล้ว</span><button onClick=${undo}>↶ ยกเลิก</button></div>`:swn<3?html`<div class="sx-hint"><span>← ปัดซ้าย = เปลี่ยนเรื่อง</span><span>ปัดขวา = ดูจบ 1 ตอน →</span></div>`:html`<div style="height:14px"></div>`}`}
 function Rail({t,sub,items,act}){if(!items.length)return null;return html`<div class="rail"><div class="rail-h"><h3>${t}</h3>${act?html`<button class="lnk3" onClick=${act[1]}>${act[0]}</button>`:sub?html`<small>${sub}</small>`:null}</div><div class="rail-s">${items}</div></div>`}
