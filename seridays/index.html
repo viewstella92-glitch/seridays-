@@ -1157,7 +1157,7 @@ const dAgo=n=>iso(new Date(Date.now()-n*864e5)),dIn=n=>iso(new Date(Date.now()+n
 const WEST=['US','GB','CA','AU','ES','FR','DE','SE','DK','NO','IE','NZ','IT','BE','NL'];
 const AIR={'air_date.gte':dAgo(10),'air_date.lte':dIn(7),sort_by:'popularity.desc'};
 const EXR=[['new','🆕 เพิ่งเริ่มฉาย','/discover/tv',{with_origin_country:'KR|CN|JP|TW',sort_by:'popularity.desc','first_air_date.gte':dAgo(35),'first_air_date.lte':dIn(1),without_genres:'10764,10767,10763'}],
- ['soon','⏳ กำลังจะมา','/discover/tv',{with_origin_country:'KR|CN|JP|TW|US|GB',sort_by:'popularity.desc','first_air_date.gte':dIn(1),'first_air_date.lte':dIn(90),without_genres:'10764,10767,10763,10766,99,10762'},x=>!((x.genre_ids||[]).includes(16)&&!(x.origin_country||[]).includes('JP'))&&!(x.genre_ids||[]).includes(10751),2],
+ ['soon','⏳ กำลังจะมา','/discover/tv',{with_origin_country:'KR|CN|JP|TW|US|GB',sort_by:'popularity.desc','first_air_date.gte':dIn(1),'first_air_date.lte':dIn(90),without_genres:'10764,10767,10763,10766,99,10762'}],
  ['jp','🎌 อนิเมะกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'JP',with_genres:'16'}],
  ['cn','🇨🇳 ซีรีส์จีนกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'CN',without_genres:'16,'+NOTV}],
  ['kr','🇰🇷 ซีรีส์เกาหลีกำลังออนแอร์','/discover/tv',{...AIR,with_origin_country:'KR',without_genres:'16,'+NOTV}],
@@ -1200,8 +1200,12 @@ function AIPicks({st,ver,onOpen,fallback,fresh,era='recent',onSwipe,skip}){const
 
 const PVF=pf=>pf?{watch_region:'TH',with_watch_monetization_types:'flatrate|free|ads',...(pf!=='TH'?{with_watch_providers:pf}:{})}:{};
 const railDef=(k,p,q,pf)=>!pf?[p,q]:k==='west'?['/discover/tv',{'air_date.gte':dAgo(30),'air_date.lte':dIn(7),sort_by:'popularity.desc',with_origin_country:WEST.join('|'),without_genres:'16,'+NOTV}]:k==='mv'?['/discover/movie',{sort_by:'popularity.desc','primary_release_date.gte':dAgo(150)}]:[p,q];
-async function loadExplore(pf=''){if(EXC[pf])return EXC[pf];const LK='seridays-ex10-'+pf;try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c&&Date.now()-c.t<6*3600e3){EXC[pf]=c.d;return c.d}}catch(e){}
- const R=await Promise.all(EXR.map(([k,,p0,q0,f,pg])=>{const[p,q]=railDef(k,p0,q0,pf),qq={...q,...PVF(pf)};return Promise.all([...Array(Math.max(2,pg||1))].map((_,i)=>TMDB(p,{...qq,page:String(i+1)}).then(r=>r.results||[]).catch(()=>[]))).then(L=>{const seen=new Set();return[].concat(...L).filter(x=>x.poster_path&&(x.backdrop_path||k==='soon')&&(!f||p!==p0||f(x))&&!seen.has(x.id)&&seen.add(x.id)).slice(0,40).map(x=>exMap(x,p.includes('movie')?'movie':'tv'))})}));
+/* Upcoming row: rank each region on its own, then take turns, so one region can't push the others out. */
+const SOONG=[['CN|TW',x=>!(x.genre_ids||[]).includes(16)&&(x.genre_ids||[]).length>0],['KR',x=>!(x.genre_ids||[]).includes(16)],['JP',x=>!(x.genre_ids||[]).includes(10751)],['US|GB',x=>!(x.genre_ids||[]).some(g=>g===16||g===10751)]];
+const takeTurns=G=>{const seen=new Set(),o=[];for(let i=0;i<Math.max(0,...G.map(g=>g.length));i++)G.forEach(g=>{const x=g[i];if(x&&!seen.has(x.id)){seen.add(x.id);o.push(x)}});return o};
+const loadSoon=async(q,pf)=>takeTurns(await Promise.all(SOONG.map(([c,ok])=>TMDB('/discover/tv',{...q,...PVF(pf),with_origin_country:c,page:'1'}).then(r=>(r.results||[]).filter(x=>x.poster_path&&ok(x))).catch(()=>[])))).slice(0,40).map(x=>exMap(x,'tv'));
+async function loadExplore(pf=''){if(EXC[pf])return EXC[pf];const LK='seridays-ex11-'+pf;try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c&&Date.now()-c.t<6*3600e3){EXC[pf]=c.d;return c.d}}catch(e){}
+ const R=await Promise.all(EXR.map(([k,,p0,q0,f,pg])=>{if(k==='soon')return loadSoon(q0,pf);const[p,q]=railDef(k,p0,q0,pf),qq={...q,...PVF(pf)};return Promise.all([...Array(Math.max(2,pg||1))].map((_,i)=>TMDB(p,{...qq,page:String(i+1)}).then(r=>r.results||[]).catch(()=>[]))).then(L=>{const seen=new Set();return[].concat(...L).filter(x=>x.poster_path&&(x.backdrop_path||k==='soon')&&(!f||p!==p0||f(x))&&!seen.has(x.id)&&seen.add(x.id)).slice(0,40).map(x=>exMap(x,p.includes('movie')?'movie':'tv'))})}));
  const d=Object.fromEntries(EXR.map(([k],i)=>[k,R[i]]));const tr=async p=>[].concat(...await Promise.all([1,2,3,4,5].map(pg=>TMDB(p,{page:String(pg)}).then(r=>(r.results||[]).map(x=>'tv/'+x.id)).catch(()=>[]))));const[td,tw]=await Promise.all([tr('/trending/tv/day'),tr('/trending/tv/week')]);d._td=td;d._tw=tw;
  const rk=r=>{const a=td.indexOf(r.id),b=tw.indexOf(r.id);return a>=0?a:b>=0?120+b:1000};['new','jp','cn','kr','west'].forEach(k=>{if(d[k])d[k]=d[k].map((r,i)=>[r,rk(r),i]).sort((x,y)=>x[1]-y[1]||x[2]-y[2]).map(x=>x[0])});
  EXC[pf]=d;try{localStorage.setItem(LK,JSON.stringify({t:Date.now(),d}))}catch(e){}return d}
