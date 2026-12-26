@@ -39,6 +39,9 @@ module.exports = async (req, res) => {
           show.genre_ids = (show.genres || []).map(g => g.id);
         } else show = pick(row, (await tmdb('/search/tv', { query: row.title })).results);
         if (!show) { miss.push(row.title); return null; }
+        if (show.name === show.original_name) {
+          try { show.name = (await tmdb('/tv/' + show.id, { language: 'en-US' })).name || show.name; } catch (e) { failed++; }
+        }
         const f = ['id', 'name', 'original_name', 'original_language', 'origin_country', 'genre_ids', 'poster_path', 'backdrop_path', 'first_air_date', 'overview', 'vote_average', 'popularity'];
         return { ...Object.fromEntries(f.map(k => [k, show[k]])), kind: row.kind, cn: { rank: row.rank, hd: row.heat_date, book: row.book_wan == null ? null : Number(row.book_wan), bs: row.book_src, bd: row.book_date } };
       } catch (e) { failed++; return null; }
