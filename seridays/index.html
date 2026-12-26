@@ -681,7 +681,7 @@ const logEps=(p,sid,count,action)=>{
  if(action?.batch&&take)append(take,s.watched+take,fin,false);
  else for(let i=1;i<=take;i++)append(1,s.watched+i,fin&&i===take,true);
  if(k>take)append(k-take,s.watched+k,false,false);
- const after=watchedState(s,s.watched+k,day);
+ const after=watchedState(s.status==='Planned'?{...s,status:'Watching'}:s,s.watched+k,day);
  const prev={before:s,after,ids:hs.map(h=>h.id),mission:p.mission,skip:p.skip};
  return{...p,prev,mission:mt?(fin?null:{id:sid,n:mt.n,t:nt}):p.mission,skip:fin?[]:p.skip,shows:p.shows.map(x=>x.id===sid?after:x),hist:[...hs.reverse(),...p.hist]};
 };
@@ -1978,18 +1978,18 @@ function Series({st,up,quick}){
  const save=s=>{up(p=>saveShowEdit(p,ed,s));setEd(null)};
  const setSort=v=>{setSo(v);try{localStorage.setItem('seridays-lso',v)}catch(e){}};
  const tog=k=>{const n={...col,[k]:!col[k]};setCol(n);try{localStorage.setItem('seridays-lcol',JSON.stringify(n))}catch(e){}};
- const sub=s=>s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.watched+'/'+s.total+' ตอน';
+ const sub=s=>s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.released<s.total?'ดู '+s.watched+' • ออก '+s.released+'/'+s.total:s.watched+'/'+s.total+' ตอน';
  const lpStart=(e,s)=>{const o=lp.current;o.fired=false;o.x=e.clientX;o.y=e.clientY;clearTimeout(o.t);o.t=setTimeout(()=>{o.fired=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}setMenu(s)},450)},lpMove=e=>{const o=lp.current;if(Math.abs(e.clientX-o.x)>10||Math.abs(e.clientY-o.y)>10)clearTimeout(o.t)},lpEnd=()=>clearTimeout(lp.current.t);
  const PQ=plannedQ(st.shows);
  const tile=s=>{
-  const nextSeason=s.pz&&s.pz.newer,queue=s.status==='Planned'?PQ.findIndex(x=>x.id===s.id)+1:0;
+  const wait=firstPart(s,st.shows),nextSeason=s.pz&&s.pz.newer,queue=s.status==='Planned'?PQ.findIndex(x=>x.id===s.id)+1:0;
   const progress=Math.max(0,Math.min(100,s.watched/Math.max(1,s.total)*100));
   return html`<button type="button" class="tl" key=${s.id} onPointerDown=${e=>lpStart(e,s)} onPointerMove=${lpMove} onPointerUp=${lpEnd} onPointerCancel=${lpEnd} onPointerLeave=${lpEnd} onContextMenu=${e=>{e.preventDefault();clearTimeout(lp.current.t);setMenu(s)}} onClick=${e=>{if(e.detail&&lp.current.fired){lp.current.fired=false;return}OPEN(s.id,e)}}>
    <span class="pz" style=${{backgroundImage:grad(s)}}>
     ${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:ini(s.title)}
     <span class="library-markers">
      ${s.rd===T&&s.ra?html`<span class="library-new">ใหม่วันนี้</span>`:null}
-     ${bl(s)>0&&s.status!=='Completed'?html`<span>ค้าง ${bl(s)}</span>`:null}
+     ${wait?html`<span>ต่อจาก${wait.pz.lab}</span>`:bl(s)>0&&s.status!=='Completed'?html`<span>ค้าง ${bl(s)}</span>`:null}
      ${s.unrated&&s.status!=='Completed'?html`<span>☆ ยังไม่ให้ดาว</span>`:null}
      ${nextSeason?html`<span>ซีซันใหม่</span>`:null}
      ${queue?html`<span>คิว ${queue}</span>`:null}
