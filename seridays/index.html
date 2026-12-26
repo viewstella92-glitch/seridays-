@@ -210,6 +210,7 @@ body::before{animation:tintb 14s ease-in-out infinite alternate}@keyframes tintb
 .tile-n{position:absolute;left:0;top:177px;transform:translateY(-100%);width:60px;font:800 96px/.78 Prompt,system-ui,sans-serif;letter-spacing:-.08em;text-align:center;color:var(--card);-webkit-text-stroke:3px var(--t);paint-order:stroke fill;pointer-events:none}.tile.ten .tile-n{width:94px;text-align:left}
 .tile-ng{display:none}.explore-grid .tile.rk,.explore-grid .tile.rk.ten{width:100%;padding-left:0}.explore-grid .tile-n{display:none}.explore-grid .tile-ng{display:grid;place-items:center;position:absolute;left:0;bottom:0;min-width:34px;height:34px;padding:0 8px;border-radius:0 14px 0 0;background:var(--t);color:#fff;font:800 18px Prompt,system-ui,sans-serif}
 @media (min-width:700px){.hcar .hcar-s .exh,.exh.sk{aspect-ratio:21/8;background-position:center 25%}}
+.mission-home .sxw .sx-frame h2.lg{font-size:clamp(25px,4.4vw,40px);line-height:1.15}.mission-home .sxw .sx-frame h2.xl{font-size:clamp(21px,3.4vw,31px);line-height:1.2}
 .extabs{margin:0 -16px 14px;padding:2px 16px}.extabs .pvb{height:44px;font-size:14px;font-weight:600}
 .tile-i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 30px Prompt,sans-serif;color:#fff;opacity:.8}
 .tile-b{position:absolute;top:8px;left:8px;font:700 11px system-ui;color:#fff;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);padding:3px 8px;border-radius:20px}
@@ -541,6 +542,11 @@ const KEY='seridays-trial-v1';
 const norm=x=>{x=x&&typeof x==='object'?x:{};return{...x,shows:(Array.isArray(x.shows)?x.shows:SEED).filter(s=>s&&typeof s==='object').map(s=>({...mk(s.id||Date.now(),'?',0,0,1,3,1,[],1,''),...s,days:Array.isArray(s.days)?s.days:[]})),hist:Array.isArray(x.hist)?x.hist.filter(h=>h&&typeof h==='object'):[],skip:Array.isArray(x.skip)?x.skip:[]}};
 const load=()=>{try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&typeof x==='object')return norm({...x,prev:null})}}catch(e){}return{shows:SEED,hist:[],mission:null,skip:[]}};
 const bl=s=>Math.max(0,s.released-s.watched),left=s=>Math.max(0,s.total-s.watched);
+/* Seasons kept as separate shows (ภาค 1, ภาค 2): an unstarted later part waits until the earlier parts in the library are finished. */
+const partNo=s=>{const m=/^ภาค (\d+)/.exec(s.pz?.lab||'');return m&&s.orig?{f:nk(famBase(s.orig)),k:Number(m[1])}:null};
+const firstPart=(s,shows)=>{const p=s.watched>0?null:partNo(s);if(!p)return null;let best=null;shows.forEach(x=>{if(x.id===s.id||!['Watching','Planned'].includes(x.status)||bl(x)<1)return;const q=partNo(x);if(q&&q.f===p.f&&q.k<p.k&&(!best||q.k<best.k))best={x,k:q.k}});return best&&best.x};
+const partsFirst=shows=>{const wait=new Set(),lead=new Map();shows.forEach(s=>{if(!elig(s))return;const x=firstPart(s,shows);if(x){wait.add(s.id);const o=lead.get(x.id);if(!o||s.rating>o.rating||s.status==='Watching'&&o.status!=='Watching')lead.set(x.id,s)}});
+ return wait.size?shows.map(s=>wait.has(s.id)?{...s,status:'Waiting'}:lead.has(s.id)?{...s,status:lead.get(s.id).status==='Watching'?'Watching':s.status,rating:s.unrated?lead.get(s.id).rating:s.rating}:s):shows};
 const elig=s=>s.kind!=='movie'&&(s.status==='Watching'||s.status==='Planned')&&bl(s)>0;
 function score(s){const why=[],stale=s.last?dd(T,s.last):7;let v=s.rating*22;
  v+=Math.min(bl(s),10)*.8;v+=left(s)<=3?5:0;v+=Math.max(0,7-s.order)*1.2;v+=Math.min(stale,14)*.3;
@@ -930,7 +936,7 @@ function Notices({list,seen,onAct,onDismiss}){const[all,setAll]=useState(false),
  ${list.length?vis.map((n,i)=>html`<div key=${n.id} class=${'ntc '+n.tone+(gone[n.id]?' out':'')} style=${{animationDelay:i*80+'ms'}}><span class=${'ni '+n.tone}>${n.icon}</span><div class="nbd"><div class="nt2"><b>${n.title}</b>${seen[n.id]?null:html`<span class="new">ใหม่</span>`}</div>${n.live?html`<div class="live"><${Cd} d=${n.live.d} t=${n.live.t}/></div>`:(n.sub?html`<div class="mut">${n.sub}</div>`:null)}${n.act?html`<button class="chip" style=${{marginTop:'6px'}} onClick=${()=>onAct(n.act)}>${n.act.l} →</button>`:null}</div><button class="x2" aria-label="ซ่อนวันนี้" onClick=${()=>{setGone(g=>({...g,[n.id]:1}));setTimeout(()=>onDismiss(n.id),280)}}>✕</button></div>`):html`<${Empty} t="ยังไม่มีอะไรต้องแจ้งเตือน" s="ทุกอย่างเรียบร้อยดี"/>`}</div>`}
 const CATS={series:['📺','ซีรีส์'],anime:['🎌','อนิเมะ'],movie:['🎬','หนัง']},cat=x=>CATS[x&&x.kind]||CATS.series,PLATS=['Netflix','Disney+ Hotstar','Prime Video','Viu','WeTV','iQIYI','YouTube','Crunchyroll','Muse Thailand','Bilibili','AIS Play','TrueID','LINE TV','Apple TV+','HBO Max','Mono Max'];let PLAT_USED=[];
 const pqOf=s=>s.pq!=null?s.pq:1e6+(s.order||0);const plannedQ=l=>l.filter(s=>s.status==='Planned').sort((a,b)=>pqOf(a)-pqOf(b)||a.id-b.id);
-const rank=l=>{const E=l.filter(elig),Wt=E.filter(s=>s.status!=='Planned');if(Wt.length)return Wt.map(s=>({s,...score(s)})).sort((a,b)=>b.v-a.v);return plannedQ(E).map((s,i)=>{const r=score(s);return{s,...r,v:-i,why:['🔖 ถึงคิวเรื่องที่เก็บไว้ดูทีหลัง (อันดับ '+(i+1)+')',...r.why]}})};
+const rank=l=>{const E=partsFirst(l).filter(elig),Wt=E.filter(s=>s.status!=='Planned');if(Wt.length)return Wt.map(s=>({s,...score(s)})).sort((a,b)=>b.v-a.v);return plannedQ(E).map((s,i)=>{const r=score(s);return{s,...r,v:-i,why:['🔖 ถึงคิวเรื่องที่เก็บไว้ดูทีหลัง (อันดับ '+(i+1)+')',...r.why]}})};
 const Stars=({n})=>'⭐'.repeat(n);
 const Bar=({v,m})=>html`<div class="bar"><i style=${{width:(m?Math.min(100,v/m*100):0)+'%'}}></i></div>`;
 /* ===== Auto episode data: TMDB (via /api/tmdb) + TVmaze + AniList ===== */
@@ -1601,8 +1607,8 @@ function SeasonBox({s,st,up}){const[D,setD]=useState(null),[all,setAll]=useState
   setBusy(0);
  };
  const fam=D.kind==='fam',own=p=>st.shows.find(x=>x.src&&x.src.p==='tmdb'&&String(x.src.id)===p.id);
- const addPart=async p=>{setBusy(p.lab);try{const d=await addShow(up,{src:'tmdb',id:p.id,title:p.sub,kind:s.kind,part:1},p.aired>0?'Planned':'Waiting');say('เพิ่ม '+(d.title||p.sub)+' เข้าคลังแล้ว','happy')}catch(e){say('เพิ่มไม่สำเร็จ','neutral')}setBusy(0)};
- const famBtn=p=>{const o=own(p);return o?html`<button class="btn o s" onClick=${()=>OPEN(o.id)}>${o.watched>=o.total?'✓ ดูครบ':'ดู '+o.watched+'/'+o.total} ›</button>`:html`<button class="btn s" disabled=${!!busy} onClick=${()=>addPart(p)}>${busy===p.lab?'…':'+ เพิ่มภาคนี้'}</button>`};
+ const addPart=async p=>{setBusy(p.lab);try{const d=await addShow(up,{src:'tmdb',id:p.id,title:p.sub,kind:s.kind,part:1},p.aired<1?'Waiting':p.mine==='before'&&s.watched<1?'Watching':'Planned',s.unrated?0:s.rating,{part:p,parts:D});say(p.mine==='before'&&s.watched<1?'เริ่มดู'+p.lab+'ก่อนแล้ว ภารกิจจะขึ้นภาคนี้':'เพิ่ม'+p.lab+'เข้าคลังแล้ว','happy')}catch(e){say('เพิ่มไม่สำเร็จ','neutral')}setBusy(0)};
+ const famBtn=p=>{const o=own(p);return o?html`<button class="btn o s" onClick=${()=>OPEN(o.id)}>${o.watched>=o.total?'✓ ดูครบ':'ดู '+o.watched+'/'+o.total} ›</button>`:html`<button class="btn s" disabled=${!!busy} onClick=${()=>addPart(p)}>${busy===p.lab?'…':p.mine==='before'&&s.watched<1&&p.aired>0?'▶ เริ่มจากภาคนี้':'+ เพิ่มภาคนี้'}</button>`};
  const airTxt=p=>p.ann&&p.air!=='upcoming'?'🟢 กำลังฉาย • ออกแล้ว '+p.aired+' ตอน':p.air==='done'?'ฉายครบแล้ว'+(p.first?' • '+String(p.first).slice(0,4):''):p.air==='airing'?'🟢 กำลังฉาย • ออกแล้ว '+p.aired+'/'+p.cnt:p.first&&p.first>T?'📅 เริ่ม '+thy(p.first):'ยังไม่มีกำหนดฉาย';
  const epLab=p=>D.kind!=='ani'&&p.from>1&&(D.nseas===1||p.se===(s.src&&s.src.se))?' (EP '+p.from+'–'+p.to+')':'';
  return html`<div class="spg-sec ssn"><div class="spg-h"><b>ซีซัน</b><small>${L.length>1?L.length+(fam?' ภาค':' ซีซัน'):'ซีซันเดียว'}${D.st==='Ended'?' • จบแล้ว':D.st==='Returning Series'?' • ยังมีต่อ':''}</small></div>
@@ -1614,7 +1620,7 @@ function SeasonBox({s,st,up}){const[D,setD]=useState(null),[all,setAll]=useState
 function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false),[mn,setMn]=useState(false);
  const patch=o=>up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,...o}:x)})),N=Math.max(1,s.total),MX=150,start=N>MX?Math.max(0,Math.min(s.watched-30,N-MX)):0,eps=[...Array(Math.min(N,MX))].map((_,i)=>start+i+1);
  const tapEp=k=>{if(k>s.released){say('ตอน '+k+' ยังไม่ออก','neutral');return}if(k>s.watched){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}quick(s.id,k-s.watched,'บันทึก '+(k-s.watched)+' ตอน • '+s.title)}else if(confirm('ย้อนกลับเป็น ดูถึงตอน '+(k-1)+' ใช่ไหม'))up(p=>rewindEps(p,s.id,k-1,watchScope(s)))};
- const setMission=()=>{up(p=>({...p,mission:{id:s.id,n:autoN(s),t:0}}));onClose();GO('home');setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60)};
+ const setMission=()=>{up(p=>({...p,mission:{id:s.id,n:autoN(s),t:0,fz:1}}));onClose();GO('home');setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60)};
  const release=s.next&&s.released<s.total;
  return html`<div class="spg story-detail"><${StoryMast} title=${s.title} art=${s.bd} poster=${picS(s)} onClose=${onClose} meta=${[s.pz?.n>1?s.pz.lab:'',s.orig,s.country,(s.genre||'').split(',').slice(0,2).join(',')].filter(Boolean).join(' • ')}/>
  <div class="spg-in"><div class="story-settings"><div class="spg-st">${[1,2,3,4,5].map(i=>html`<button type="button" key=${i} class="spg-s" aria-label=${i+' ดาว'} onClick=${()=>patch({rating:i,unrated:false})}>${i<=s.rating?'★':'☆'}</button>`)}${s.unrated?html`<small class="spg-un">ยังไม่ให้ดาว</small>`:null}</div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="spg-sel" aria-label="สถานะ" value=${s.status} onChange=${e=>patch({status:e.target.value})}>${STO.map(k=>html`<option key=${k} value=${k}>${STN[k]}</option>`)}</select>${s.plat?html`<span class="tag plat">▶ ${s.plat}</span>`:null}</div></div>
@@ -1624,7 +1630,7 @@ function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false
   ${release?html`<div class="spg-nx">ตอนที่ ${s.released+1} • <b>${thd(s.next)}</b>${s.time?' เวลา '+s.time:''}${s.days.length?' • ฉายทุก '+(s.days.length===7?'วัน':s.days.map(i=>DN[i]).join(' ')):''}</div>`:null}
  </div>`:null}
  ${s.kind!=='movie'&&bl(s)>0?html`<button class="btn spg-plus" onClick=${()=>quick(s.id,1,'บันทึก 1 ตอน • '+s.title)}>+1 ตอน</button>`:null}
- ${bl(s)>0&&s.status!=='Completed'?html`<div class="spg-why">🎯 ติดภารกิจเพราะ: ${[s.rating+' ดาว','ค้าง '+bl(s)+' ตอน',s.last?'ไม่ได้ดู '+Math.max(0,dd(T,s.last))+' วัน':null].filter(Boolean).join(' · ')}</div>`:null}
+ ${firstPart(s,st.shows)?html`<div class="spg-why">🎯 ภารกิจจะให้ดู ${firstPart(s,st.shows).pz.lab} ให้จบก่อน แล้วค่อยมาภาคนี้</div>`:bl(s)>0&&s.status!=='Completed'?html`<div class="spg-why">🎯 ติดภารกิจเพราะ: ${[s.rating+' ดาว','ค้าง '+bl(s)+' ตอน',s.last?'ไม่ได้ดู '+Math.max(0,dd(T,s.last))+' วัน':null].filter(Boolean).join(' · ')}</div>`:null}
  <div class="spg-act">${bl(s)>0?html`<button class="btn" onClick=${setMission}>🎯 ภารกิจ</button>`:null}<button class="btn o" onClick=${onEdit}>✎ ${s.kind==='movie'?'แก้ไข':'แก้ไข / เลือกภาค'}</button>${s.kind==='movie'?null:html`<button class="btn o" onClick=${()=>setDt(true)}>🔮 พยากรณ์</button>`}</div>
  ${s.kind!=='movie'?html`<${SeasonBox} s=${s} st=${st} up=${up}/>`:null}
  <${ShowExtras} s=${s} st=${st} up=${up} quick=${quick}/>
@@ -1694,6 +1700,7 @@ function Cd({s}){const[,f]=useState(0),n=dd(s.next,T);useEffect(()=>{if(n>2||n<0
  if(ms<=0)return s.src?' · รอยืนยันตอนใหม่':' · ถึงเวลาออกตามกำหนด';const H=Math.floor(ms/36e5),M=Math.floor(ms%36e5/6e4),Sx=Math.floor(ms%6e4/1e3),p=v=>String(v).padStart(2,'0');
  return html` · <span class="episode-countdown">ตอนใหม่อีก ${H}:${p(M)}:${p(Sx)}</span>`}
 function missionSeasonLabel(s){
+ if(partNo(s))return s.pz.lab;
  if(s.src?.se===0)return '';
  if((s.src?.from||s.src?.p==='anilist')&&s.pz?.n>1&&s.pz.lab)return s.pz.lab;
  if(s.src?.se>0)return 'ซีซัน '+s.src.se;
@@ -1716,7 +1723,7 @@ function Hero({cur,next,st,setN,tick:tick0,done:done0,swap,undo:undo0}){const s=
     <button type="button" class="sx-detail" onClick=${e=>OPEN(s.id,e)}>ดูรายละเอียด <span aria-hidden="true">›</span></button>
    </div>
    <div class="sx-meta">${'★'.repeat(s.rating)}<span>${cat(s)[0]} ${cat(s)[1]}</span>${season?html`<span>${season}</span>`:null}${s.plat?html`<span>▶ ${s.plat}</span>`:null}</div>
-   <h2 onClick=${()=>OPEN(s.id)} style="cursor:pointer">${s.title}</h2>
+   <h2 class=${titleSize(s.title)} onClick=${()=>OPEN(s.id)} style="cursor:pointer">${s.title}</h2>
    <div class="sx-sub">ดูอีก <b>${cur.n-cur.t}</b> ตอน · ~${fmt((cur.n-cur.t)*(s.dur||45))} · เหลือ ${left(s)} ตอน${season?'ในภาคนี้':'จบเรื่อง'}</div>
    <div class="eps">${[...Array(cur.n)].map((_,i)=>{const k=i+1,dn=k<=cur.t,e=s.watched-cur.t+k;return html`<span class=${'ep'+(dn?' on':'')+(k===cur.t+1?' nx':'')}>${dn?'✓ ':''}EP ${e}</span>`})}</div>
    <div class="sx-cta">${canR?html`<button class="play" onClick=${()=>tick(cur.t+1)}>✓ ดูจบ EP ${ep}</button>`:html`<button class="play" onClick=${done}>✓ จบภารกิจ</button>`}</div>
@@ -1843,8 +1850,9 @@ function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=u
  </div></div>`:null}
  </div>`}
 function Home({st,up,go,auto,quick}){
- const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{shows,mission,skip}=st,rk=useMemo(()=>rank(shows),[shows]);
- let cur=null;const ms=mission&&shows.find(x=>x.id===mission.id),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
+ const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{mission:m0,skip}=st,shows=useMemo(()=>partsFirst(st.shows),[st.shows]),rk=useMemo(()=>rank(shows),[shows]);
+ const raw=m0&&st.shows.find(x=>x.id===m0.id),fp=raw&&!m0.fz&&firstPart(raw,st.shows),fv=fp&&shows.find(x=>x.id===fp.id),mission=fv?{id:fv.id,n:autoN(fv),t:0}:m0;
+ let cur=null;const ms=mission&&(m0.fz?raw:shows.find(x=>x.id===mission.id)),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
  const fr=rk.filter(r=>isFr(r.s)&&!skip.includes(r.s.id)).sort((a,b)=>b.s.rating-a.s.rating||b.s.ra-a.s.ra)[0];
  if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[voiceOf(ms,st.hist),AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)].filter(Boolean),fresh:isFr(ms)};
  else if(fr)cur={...fr,n:bl(fr.s),t:0,fresh:true,why:['🔴 ตอนใหม่เพิ่งออกวันนี้ ดูก่อนโดนสปอยล์']};
@@ -1861,9 +1869,9 @@ function Home({st,up,go,auto,quick}){
   fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({mode:'pick',items:a.items,recent:a.recent,mood:MD,tb:TB,wk:isWk(T),hr:new Date().getHours()})}).then(r=>r.json()).then(j=>{clearTimeout(tm);const id=j&&a.c.find(x=>String(x)===String(j.id));if(id===undefined||id===null)return;
    AIPK={key:a.key,id,why:String(j.why||'').slice(0,100),d:T};try{localStorage.setItem('seridays-aipk',JSON.stringify(AIPK))}catch(e){}
    (auto||up)(p=>{const m=p.mission,x=p.shows.find(y=>y.id===id);return m&&!m.t&&m.id!==id&&a.c.includes(m.id)&&x?{...p,mission:{id,n:autoN(x),t:0}}:p});tkS(v=>v+1)}).catch(()=>{clearTimeout(tm)})},[AMB&&AMB.key,mission&&mission.id]);
- useEffect(()=>{if(cur&&(!mission||mission.id!==cur.s.id))(auto||up)(p=>(p.mission&&p.mission.id===cur.s.id)?p:{...p,mission:{id:cur.s.id,n:cur.n,t:0}})},[cur&&cur.s.id,mission&&mission.id]);
+ useEffect(()=>{if(cur&&(!m0||m0.id!==cur.s.id))(auto||up)(p=>(p.mission&&p.mission.id===cur.s.id)?p:{...p,mission:{id:cur.s.id,n:cur.n,t:0}})},[cur&&cur.s.id,m0&&m0.id]);
  const nx=cur&&autoCur({shows:shows.map(x=>x.id===cur.s.id?{...x,watched:x.watched+cur.n-cur.t,last:T}:x),hist:[{sid:cur.s.id,n:cur.n-cur.t,mission:true,date:T},...st.hist],mission:null,skip:[]}),nxs=nx&&shows.find(x=>x.id===nx.id),next=nxs?{s:nxs,n:nx.n}:null;
- const setN=d=>up(p=>({...p,mission:{id:cur.s.id,t:cur.t,n:Math.max(cur.t+1,Math.min(cur.t+bl(cur.s),cur.n+d))}}));
+ const setN=d=>up(p=>({...p,mission:{...(m0?.fz?{fz:1}:{}),id:cur.s.id,t:cur.t,n:Math.max(cur.t+1,Math.min(cur.t+bl(cur.s),cur.n+d))}}));
  const record=(batch,k)=>{
   if(!cur||!elig(cur.s)||(!batch&&k!==cur.t+1))return;
   const n=Math.min(batch?cur.n-cur.t:1,bl(cur.s),left(cur.s));
