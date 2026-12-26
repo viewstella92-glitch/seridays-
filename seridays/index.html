@@ -545,6 +545,18 @@ const bl=s=>Math.max(0,s.released-s.watched),left=s=>Math.max(0,s.total-s.watche
 /* Seasons kept as separate shows (ภาค 1, ภาค 2): an unstarted later part waits until the earlier parts in the library are finished. */
 const partNo=s=>{const m=/^ภาค (\d+)/.exec(s.pz?.lab||'');return m&&s.orig?{f:nk(famBase(s.orig)),k:Number(m[1])}:null};
 const firstPart=(s,shows)=>{const p=s.watched>0?null:partNo(s);if(!p)return null;let best=null;shows.forEach(x=>{if(x.id===s.id||!['Watching','Planned'].includes(x.status)||bl(x)<1)return;const q=partNo(x);if(q&&q.f===p.f&&q.k<p.k&&(!best||q.k<best.k))best={x,k:q.k}});return best&&best.x};
+/* One story in the library = one card, however many parts it has. Each part keeps its own episode record. */
+const famParts=(s,shows)=>{const p=partNo(s);if(!p)return[s];const L=shows.map(x=>({x,q:partNo(x)})).filter(o=>o.q&&o.q.f===p.f&&o.x.kind===s.kind).sort((a,b)=>a.q.k-b.q.k).map(o=>o.x);return L.length?L:[s]};
+const famTitle=(s,shows)=>famParts(s,shows)[0].title;
+const famRating=L=>{const x=L.find(s=>!s.unrated);return x?{rating:x.rating,unrated:false}:{}};
+const famNamed=(shows,lab)=>shows.map(s=>{const L=famParts(s,shows);return L.length<2?s:{...s,title:L[0].title+(lab?' '+s.pz.lab:''),...(s.unrated?famRating(L):{})}});
+const famShows=shows=>{const done=new Set(),o=[];shows.forEach(s=>{if(done.has(s.id))return;const L=famParts(s,shows);if(L.length<2){o.push(s);return}L.forEach(x=>done.add(x.id));
+ const live=L.filter(x=>!['Completed','Dropped'].includes(x.status)),a=live.find(x=>x.watched>0)||live[0]||L.filter(x=>x.status!=='Dropped').pop()||L[L.length-1];
+ o.push({...a,title:L[0].title,...(a.unrated?famRating(L):{}),status:live.some(x=>x.status==='Watching')?'Watching':a.status,last:L.map(x=>x.last||'').sort().pop()||null,rd:(L.find(x=>x.rd===T)||a).rd,ra:(L.find(x=>x.rd===T)||a).ra,fam:{lab:a.pz.lab,ids:L.map(x=>x.id),names:L.map(x=>x.title+' '+(x.orig||'')).join(' ')}})});return o};
+const famSt=st=>{const shows=famShows(st.shows),m={};shows.forEach(s=>s.fam&&s.fam.ids.forEach(i=>{m[i]=s}));return Object.keys(m).length?{...st,shows,hist:st.hist.map(h=>m[h.sid]?{...h,sid:m[h.sid].id,title:m[h.sid].title}:h)}:st};
+/* Stars belong to the story; a status applies to every part that is still open. */
+const famSet=(shows,id,o)=>{const s=shows.find(x=>x.id===id);if(!s)return shows;const L=famParts(s,shows),all=new Set(L.map(x=>x.id)),open=new Set(o.status&&['Watching','Planned','Paused','Dropped'].includes(o.status)?L.filter(x=>x.status!=='Completed').map(x=>x.id):[]);
+ return shows.map(x=>{if(x.id===id)return{...x,...o};if(!all.has(x.id))return x;const y={};if('rating'in o){y.rating=o.rating;y.unrated=false}if(open.has(x.id)){y.status=o.status;if('pq'in o)y.pq=o.pq}return{...x,...y}})};
 const partsFirst=shows=>{const wait=new Set(),lead=new Map();shows.forEach(s=>{if(!elig(s))return;const x=firstPart(s,shows);if(x){wait.add(s.id);const o=lead.get(x.id);if(!o||s.rating>o.rating||s.status==='Watching'&&o.status!=='Watching')lead.set(x.id,s)}});
  return wait.size?shows.map(s=>wait.has(s.id)?{...s,status:'Waiting'}:lead.has(s.id)?{...s,status:lead.get(s.id).status==='Watching'?'Watching':s.status,rating:s.unrated?lead.get(s.id).rating:s.rating}:s):shows};
 const elig=s=>s.kind!=='movie'&&(s.status==='Watching'||s.status==='Planned')&&bl(s)>0;
@@ -677,7 +689,7 @@ const logEps=(p,sid,count,action)=>{
  const nt=t0+take,fin=!!mt&&take>0&&(nt>=mt.n||k===available);
  const hs=[],scope=watchScope(s),day=T;
  let id=p.hist.reduce((max,h)=>Math.max(max,Number(h.id)||0),Date.now()*1024+Math.floor(Math.random()*1024));
- const append=(n,end,mission,tick)=>hs.push({id:++id,sid,title:s.title,n,date:day,scope,end,mission,...(tick?{tick:true}:{})});
+ const append=(n,end,mission,tick)=>hs.push({id:++id,sid,title:famTitle(s,p.shows),n,date:day,scope,end,mission,...(tick?{tick:true}:{})});
  if(action?.batch&&take)append(take,s.watched+take,fin,false);
  else for(let i=1;i<=take;i++)append(1,s.watched+i,fin&&i===take,true);
  if(k>take)append(k-take,s.watched+k,false,false);
@@ -721,9 +733,9 @@ function changeHistory(p,id,n,date){
  const last=hist.reduce((day,x)=>historyMatches(x,s)&&(!day||x.date>day)?x.date:day,null);
  return{...p,prev:null,hist,mission:resetMissionProgress(p.mission,s,watched),shows:p.shows.map(x=>x.id===s.id?watchedState(x,watched,last):x)};
 }
-function Quick({st,quick,onClose}){const L=st.shows.filter(s=>bl(s)>0&&s.status!=='Dropped'&&s.status!=='Completed'),[id,setId]=useState(L[0]&&L[0].id),[n,setN]=useState(1),s=L.find(x=>x.id===id);
+function Quick({st,quick,onClose}){const L=famShows(st.shows).filter(s=>bl(s)>0&&s.status!=='Dropped'&&s.status!=='Completed'),[id,setId]=useState(L[0]&&L[0].id),[n,setN]=useState(1),s=L.find(x=>x.id===id);
  return html`<div class="md" onClick=${onClose}><div class="card" onClick=${e=>e.stopPropagation()}><h2 style=${{fontSize:'20px'}}>บันทึกด่วน</h2>
- ${L.length?html`<div><div class="chips" style=${{marginTop:'12px'}}>${L.map(x=>html`<button class=${'chip'+(x.id===id?' on':'')} onClick=${()=>{setId(x.id);setN(1)}}>${x.title} <small>ค้าง ${bl(x)}</small></button>`)}</div>
+ ${L.length?html`<div><div class="chips" style=${{marginTop:'12px'}}>${L.map(x=>html`<button class=${'chip'+(x.id===id?' on':'')} onClick=${()=>{setId(x.id);setN(1)}}>${x.title}${x.fam?' '+x.fam.lab:''} <small>ค้าง ${bl(x)}</small></button>`)}</div>
  <div class="row"><button class="btn o s" onClick=${()=>setN(Math.max(1,n-1))}>−</button><b style=${{fontSize:'22px',minWidth:'28px',textAlign:'center'}}>${n}</b><button class="btn o s" onClick=${()=>setN(Math.min(s?bl(s):1,n+1))}>+</button><span class="mut">ตอน</span></div>
  <div class="row" style=${{marginTop:'14px'}}><button class="btn" onClick=${()=>{if(!s)return;quick(s.id,n,'บันทึก '+n+' ตอน • '+s.title);onClose()}}>บันทึก</button><button class="btn o" onClick=${onClose}>ยกเลิก</button></div></div>`:html`<div class="mut" style=${{marginTop:'10px'}}>ไม่มีตอนค้างให้บันทึก</div>`}</div></div>`}
 const Ring=({s})=>{const p=Math.round(s.watched/s.total*100);return html`<div class="rg" style=${{background:'conic-gradient(var(--rg,#f0a37f) '+p+'%,rgba(255,255,255,.22) 0)'}}><div class="ri" style=${s.poster?{backgroundImage:'url('+s.poster+')'}:{}}>${s.poster?'':p+'%'}</div></div>`};
@@ -742,7 +754,7 @@ function NextUp({s,st,up,done}){const[recs,setRecs]=useState(null),[b,setB]=useS
  if(ask)return html`<div class="nu"><b>${ask.r.title} · เริ่มดูจากภาคไหน</b><div style="display:grid;gap:6px;margin-top:8px">${ask.parts.P.map(p=>html`<button key=${p.lab} class="btn o s" disabled=${!!b||partOwned(st,ask.parts,p)} onClick=${()=>startRec(ask.r,{part:p,parts:ask.parts})}>${p.lab}${p.sub?' · '+p.sub:''}${p.cnt?' · '+p.cnt+' ตอน':''}</button>`)}<button class="lnk3" onClick=${()=>setAsk(null)}>← เลือกเรื่องอื่น</button></div></div>`;
  if(!items.length)return recs===null?html`<div class="mut" style="margin-top:14px;font-size:13px">กำลังหาเรื่องต่อไปให้…</div>`:null;
  return html`<div class="nu"><b>ดูต่อเรื่องไหนดี?</b><div class="nu-s">${items.map(i=>html`<button key=${i.k} class="nu-i" disabled=${!!b} onClick=${i.fn}><div class="nu-p" style=${{backgroundImage:i.img?'url("'+i.img+'")':grad({title:i.t})}}></div><span>${i.t}</span><small>${b&&i.k==='r'+b?'กำลังเพิ่ม…':i.sub}</small></button>`)}</div></div>`}
-function Finale({s,st,up,onSave,onClose}){const[r,setR]=useState(s.rating),[nt,setNt]=useState(s.note||'');return html`<div class="md"><div class="card" style=${{textAlign:'center'}}><div style=${{fontSize:'48px'}}>🏁</div><h2 style=${{fontSize:'22px'}}>ดูจบ ${s.title} แล้ว!</h2><div class="mut">ให้คะแนนตอนจบ</div><div class="row" style=${{justifyContent:'center',margin:'10px 0'}}>${[1,2,3,4,5].map(k=>html`<button class=${'chip'+(r>=k?' on':'')} onClick=${()=>setR(k)}>⭐</button>`)}</div><textarea style=${{width:'100%'}} placeholder="ความรู้สึกสั้น ๆ (ไม่บังคับ)" value=${nt} onInput=${e=>setNt(e.target.value)}></textarea><div class="row" style=${{justifyContent:'center',marginTop:'12px'}}><button class="btn" onClick=${()=>onSave(r,nt)}>บันทึก</button><button class="btn o" onClick=${onClose}>ข้าม</button></div>${st?html`<${NextUp} s=${s} st=${st} up=${up} done=${m=>{onSave(r,nt);say(m,'excited')}}/>`:null}</div></div>`}
+function Finale({s,st,up,onSave,onClose}){const[r,setR]=useState(s.rating),[nt,setNt]=useState(s.note||'');return html`<div class="md"><div class="card" style=${{textAlign:'center'}}><div style=${{fontSize:'48px'}}>🏁</div><h2 style=${{fontSize:'22px'}}>ดูจบ ${st&&famParts(s,st.shows).length>1?famTitle(s,st.shows)+' '+s.pz.lab:s.title} แล้ว!</h2><div class="mut">ให้คะแนนตอนจบ</div><div class="row" style=${{justifyContent:'center',margin:'10px 0'}}>${[1,2,3,4,5].map(k=>html`<button class=${'chip'+(r>=k?' on':'')} onClick=${()=>setR(k)}>⭐</button>`)}</div><textarea style=${{width:'100%'}} placeholder="ความรู้สึกสั้น ๆ (ไม่บังคับ)" value=${nt} onInput=${e=>setNt(e.target.value)}></textarea><div class="row" style=${{justifyContent:'center',marginTop:'12px'}}><button class="btn" onClick=${()=>onSave(r,nt)}>บันทึก</button><button class="btn o" onClick=${onClose}>ข้าม</button></div>${st?html`<${NextUp} s=${s} st=${st} up=${up} done=${m=>{onSave(r,nt);say(m,'excited')}}/>`:null}</div></div>`}
 const F_='Fraunces,"Noto Sans Thai",serif',N_='"Noto Sans Thai",sans-serif';
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#1f4a3a';
 const ldImg=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
@@ -912,7 +924,7 @@ function SyncPanel({st}){const Y=SYNC.sy||{},I=Y.info,ft=t=>t?new Date(t).toLoca
  <div class="mut">เก็บบน Supabase แยกรายเรื่อง เรื่องละ 1 แถว และประวัติแยกเป็นช่วงครึ่งเดือน</div>
  ${I?html`<div class="mut">ในคลาวด์: ${I.docs} เอกสาร (${I.sc} เรื่อง ${I.hc} ประวัติ) รวม ${I.kb} KB ใหญ่สุด ${I.big} KB${I.legacy?' • ยังเก็บข้อมูลก้อนเดิมไว้ (ไม่ได้ลบ)':''}</div>`:null}${Y.note?html`<div class="mut">${Y.note}</div>`:null}
  <div class="row" style=${{marginTop:'10px'}}><button class="btn o s" onClick=${()=>SYNC.chk&&SYNC.chk()}>ตรวจสอบคลาวด์</button><button class="btn o s" onClick=${()=>confirm('ส่งข้อมูลเครื่องนี้ขึ้นคลาวด์ใหม่ทั้งหมด ใช่ไหม')&&SYNC.push&&SYNC.push()}>ส่งทั้งหมดขึ้นคลาวด์</button><button class="btn o s" onClick=${()=>confirm('ดึงข้อมูลจากคลาวด์มาแทนเครื่องนี้ ใช่ไหม (ข้อมูลเดิมจะถูกสำรองไว้)')&&SYNC.pull&&SYNC.pull()}>ดึงจากคลาวด์</button>${Y.bk?html`<button class="btn o s" onClick=${()=>confirm('กู้ข้อมูลเครื่องนี้ที่สำรองไว้ก่อนถูกทับ ใช่ไหม')&&SYNC.restore&&SYNC.restore()}>กู้ข้อมูลที่ถูกทับ</button>`:null}</div></div>`}
-function notices2(st,sk){const A=st.shows.filter(x=>x.kind!=='movie'&&x.status!=='Dropped'&&x.status!=='Completed'),o=[],h=new Date().getHours();
+function notices2(st,sk){const A=famNamed(st.shows,true).filter(x=>x.kind!=='movie'&&x.status!=='Dropped'&&x.status!=='Completed'),o=[],h=new Date().getHours();
  A.forEach(s=>{const i=s.id,c=[],add=(pri,tone,icon,title,sub,act)=>c.push({id:'n'+pri+':'+i,pri,tone,icon,title,sub,act});
   if(s.status==='Paused'){o.push({id:'pa:'+i,pri:1,tone:'calm',icon:'🌙',title:s.title+' พักไว้อยู่',sub:'พร้อมกลับมาดูเมื่อไหร่ กดได้เลย',act:{k:'resume',id:i,l:'กลับมาดู'}});return}
   if(s.status==='Waiting')return;
@@ -1242,7 +1254,8 @@ async function loadExplore(pf=''){if(EXC[pf])return EXC[pf];const LK='seridays-e
  ['jp','cn','kr','west'].forEach(k=>(d[k]||[]).forEach((r,i)=>{r.n=k==='cn'&&CN?(r.cn&&r.cn.rank<=10?r.cn.rank:0):i<10?i+1:0}));
  EXC[pf]=d;try{localStorage.setItem(LK,JSON.stringify({t:Date.now()-(CN?0:5.5*3600e3),d}))}catch(e){}return d}
 let PROVS=null;async function loadProvs(){if(PROVS)return PROVS;try{const r=await TMDB('/watch/providers/tv',{watch_region:'TH'}),L=r.results||[],pref=[8,623,581,337,119,1899,158,283];PROVS=pref.map(id=>L.find(x=>x.provider_id===id)).filter(Boolean).map(x=>({id:String(x.provider_id),n:x.provider_name.replace(' Plus','+').replace('Amazon Prime Video','Prime Video'),l:IMG+'w92'+x.logo_path}))}catch(e){PROVS=[]}return PROVS}
-const inLib=(st,r)=>st.shows.find(y=>y.src&&y.src.p===r.src&&String(y.src.id)===String(r.id)||y.recommendedFrom?.p===r.src&&String(y.recommendedFrom.id)===String(r.id))||st.shows.find(y=>nk(y.title)===nk(r.title));
+const inFam=(st,r)=>{const on=r.on||r.orig;if(!on||r.kind==='movie')return undefined;const f=nk(famBase(on)),y=f.length<3?null:st.shows.find(y=>y.kind===r.kind&&partNo(y)?.f===f);return y&&(famShows(st.shows).find(x=>x.fam&&x.fam.ids.includes(y.id))||y)};
+const inLib=(st,r)=>st.shows.find(y=>y.src&&y.src.p===r.src&&String(y.src.id)===String(r.id)||y.recommendedFrom?.p===r.src&&String(y.recommendedFrom.id)===String(r.id))||st.shows.find(y=>nk(y.title)===nk(r.title))||inFam(st,r);
 const partOwned=(st,parts,p)=>parts?.kind==='fam'&&!!st?.shows.some(x=>x.src?.p==='tmdb'&&String(x.src.id)===p.id);
 function sourceForPart(src,choice){
  if(!choice)return src;
@@ -1514,7 +1527,7 @@ function Explore({st,up}){const pf='',[provs,setProvs]=useState(PROVS||[]),[ver,
  ${deck?html`<${SwipeDeck} st=${st} up=${up} fresh=${ex?['new','cn','kr','jp','soon','west'].flatMap(k=>(ex[k]||[]).slice(0,14)):[]} pool=${(()=>{const A=[],B=ex?['new','cn','kr','jp','west','soon'].flatMap(k=>(ex[k]||[]).slice(0,12)):[],C=[...(forU||[]),...(must||[])],o=[];for(let i=0;i<60;i++){[A[i],B[i*2],C[i],B[i*2+1]].forEach(x=>x&&o.push(x))}return o})()} onClose=${()=>{setDeck(false);bump(x=>x+1)}}/>`:null}${pv?html`<${ExPreview} r=${pv} st=${st} up=${up} onClose=${()=>setPv(null)} onNope=${k=>{bump(x=>x+1);say(k==='seen'?'จดไว้แล้วว่าดูแล้ว จะไม่แนะนำซ้ำ':'ซ่อนแล้ว จะไม่แนะนำเรื่องนี้อีก',k==='seen'?'happy':'neutral')}}/>`:null}</div>`}
 const EXT=[['all','ทั้งหมด'],['cn','จีน'],['kr','เกาหลี'],['jp','อนิเมะ'],['west','ฝรั่ง']],EXW={cn:' ในจีน',kr:' เกาหลี',jp:' อนิเมะ',west:' ฝรั่ง'},EXA={cn:'🔥 ฮิตในจีนตอนนี้',kr:'🔥 ซีรีส์เกาหลีฮิตตอนนี้',jp:'🔥 อนิเมะฮิตตอนนี้',west:'🔥 ซีรีส์ฝรั่งฮิตตอนนี้'};
 /* yearly wrapped */
-function yearStats(st,Y){const H=st.hist.filter(h=>String(h.date||'').startsWith(Y)),by={},sh=id=>st.shows.find(s=>s.id===id);let eps=0,min=0;const mon=Array(12).fill(0),gen={},kd={series:0,anime:0,movie:0};
+function yearStats(st0,Y){const st=famSt(st0);const H=st.hist.filter(h=>String(h.date||'').startsWith(Y)),by={},sh=id=>st.shows.find(s=>s.id===id);let eps=0,min=0;const mon=Array(12).fill(0),gen={},kd={series:0,anime:0,movie:0};
  H.forEach(h=>{const s=sh(h.sid),n=h.n||1;eps+=n;const d=(s&&s.dur)||45;min+=n*d;mon[Number(h.date.slice(5,7))-1]+=n;if(s){by[s.id]=(by[s.id]||0)+n;kd[s.kind==='anime'?'anime':s.kind==='movie'?'movie':'series']+=n;String(s.genre||'').split(',').map(g=>g.trim()).filter(Boolean).forEach(g=>{gen[g]=(gen[g]||0)+n})}});
  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n])=>({s:sh(Number(id))||sh(id),n})).filter(x=>x.s);
  const days=[...new Set(H.map(h=>h.date))].sort();let best=0,run=0,prev=null;days.forEach(d=>{run=prev&&dd(d,prev)===1?run+1:1;best=Math.max(best,run);prev=d});
@@ -1547,7 +1560,7 @@ function WrappedCard({st}){const[o,setO]=useState(false),Y=String(new Date().get
 let OPEN=()=>{},GO=()=>{};
 const FXD={grain:false,dust:false,sound:true,tod:false,mascot:false};
 const fxOn=(st,k)=>{const v=(st.fx||{})[k];return v==null?FXD[k]:v!==false};
-function Today({st}){const A=st.shows.filter(s=>s.status!=='Dropped'&&s.kind!=='movie'),nw=A.filter(s=>s.rd===T&&s.ra),tm=A.filter(s=>s.next===TM&&s.released<s.total);if(!nw.length&&!tm.length)return null;
+function Today({st}){const A=famNamed(st.shows,true).filter(s=>s.status!=='Dropped'&&s.kind!=='movie'),nw=A.filter(s=>s.rd===T&&s.ra),tm=A.filter(s=>s.next===TM&&s.released<s.total);if(!nw.length&&!tm.length)return null;
  return html`<div class="today">${nw.map(s=>html`<button key=${'n'+s.id} class="td-i" onClick=${()=>OPEN(s.id)}><span class="dot"></span>ออกวันนี้ <b>+${s.ra}</b> ${s.title}</button>`)}${tm.map(s=>html`<button key=${'t'+s.id} class="td-i tm" onClick=${()=>OPEN(s.id)}>พรุ่งนี้ · ${s.title}</button>`)}</div>`}
 /* ===== seasons / parts ===== */
 const PTC={};
@@ -1617,8 +1630,8 @@ function SeasonBox({s,st,up}){const[D,setD]=useState(null),[all,setAll]=useState
    <div class="ssr-r">${fam&&!p.inS?famBtn(p):lead&&p.inS?html`<span class="mut">ดูต่อจาก${lead.pz.lab}</span>`:p.mine==='done'?html`<span class="ok">✓ ดูครบ</span>`:p.mine==='in'?html`<span class="now">▶ ตอนที่ ${p.w}/${p.cnt}</span>`:p.mine==='not'?html`<span class="mut">${V.cur&&p.lab===V.cur.lab?'เริ่มตรงนี้':'ยังไม่ดู'}</span>`:p.mine==='before'?html`<span class="mut">ก่อนหน้า</span>`:p.aired>0&&p.mine==='after'&&!L.some(q=>q.se===p.se&&q.inS&&!s.src?.from)?html`<button class="btn s" disabled=${!!busy} onClick=${()=>sw(p)}>${busy===p.lab?'…':'ติดตามซีซันนี้'}</button>`:html`<span class="mut">${p.aired>0?'ยังไม่ดู':'รอฉาย'}</span>`}</div></div>`)}
   ${L.length>show.length?html`<button class="lnk3" onClick=${()=>setAll(true)}>ดูทั้งหมด ${L.length} ${fam?'ภาค':'ซีซัน'} ›</button>`:null}
   ${V.newer&&!fam?html`<div class="ssn-new">🎉 มีซีซันถัดไปให้ดูแล้ว กด "ติดตามซีซันนี้" เพื่อเริ่มนับตอนใหม่</div>`:null}</div>`}
-function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false),[mn,setMn]=useState(false);
- const patch=o=>up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,...o}:x)})),N=Math.max(1,s.total),MX=150,start=N>MX?Math.max(0,Math.min(s.watched-30,N-MX)):0,eps=[...Array(Math.min(N,MX))].map((_,i)=>start+i+1);
+function ShowPage({s:s0,st,up,quick,onEdit,onClose}){const fam=famParts(s0,st.shows),many=fam.length>1,s=many?{...s0,title:fam[0].title,...(s0.unrated?famRating(fam):{})}:s0;const[dt,setDt]=useState(false),[mn,setMn]=useState(false);
+ const patch=o=>up(p=>({...p,shows:famSet(p.shows,s.id,o)})),N=Math.max(1,s.total),MX=150,start=N>MX?Math.max(0,Math.min(s.watched-30,N-MX)):0,eps=[...Array(Math.min(N,MX))].map((_,i)=>start+i+1);
  const tapEp=k=>{if(k>s.released){say('ตอน '+k+' ยังไม่ออก','neutral');return}if(k>s.watched){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}quick(s.id,k-s.watched,'บันทึก '+(k-s.watched)+' ตอน • '+s.title)}else if(confirm('ย้อนกลับเป็น ดูถึงตอน '+(k-1)+' ใช่ไหม'))up(p=>rewindEps(p,s.id,k-1,watchScope(s)))};
  const setMission=()=>{up(p=>({...p,mission:{id:s.id,n:autoN(s),t:0,fz:1}}));onClose();GO('home');setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60)};
  const release=s.next&&s.released<s.total;
@@ -1638,25 +1651,25 @@ function ShowPage({s,st,up,quick,onEdit,onClose}){const[dt,setDt]=useState(false
 
  <div class="spg-h"><b>📝 โน้ต</b></div><textarea class="spg-nt" placeholder="จดความรู้สึกสั้นๆ ไว้ตรงนี้…" defaultValue=${s.note||''} onBlur=${e=>{const v=e.target.value;if(v!==(s.note||''))patch({note:v})}}></textarea>
  ${s.src?html`<div class="mut" style="font-size:12px;margin-top:14px">🔗 ข้อมูลตอนจาก ${SRCN[s.src.p]} • อัปเดตอัตโนมัติ</div>`:null}
- <button class="lnk2" onClick=${()=>setMn(!mn)}>⋯ เพิ่มเติม</button>${mn?html`<button class="lnk2" style="color:#e5484d" onClick=${()=>{if(confirm('ลบ '+s.title+' ?')){up(p=>({...p,shows:p.shows.filter(x=>x.id!==s.id)}));onClose()}}}>ลบเรื่องนี้</button>`:null}</div>
+ <button class="lnk2" onClick=${()=>setMn(!mn)}>⋯ เพิ่มเติม</button>${mn?html`${many?html`<button class="lnk2" onClick=${()=>{if(confirm('ลบเฉพาะ'+s.pz.lab+' ของ '+s.title+' ?')){up(p=>({...p,shows:p.shows.filter(x=>x.id!==s.id)}));onClose()}}}>ลบเฉพาะ${s.pz.lab}</button>`:null}<button class="lnk2" style="color:#e5484d" onClick=${()=>{if(confirm('ลบ '+s.title+(many?' ทั้ง '+fam.length+' ภาค':'')+' ?')){const ids=new Set(fam.map(x=>x.id));up(p=>({...p,shows:p.shows.filter(x=>!ids.has(x.id))}));onClose()}}}>ลบเรื่องนี้${many?' (ทุกภาค)':''}</button>`:null}</div>
  ${dt?html`<${Detail} s=${s} pace=${paceOf(st.hist)} nAct=${st.shows.filter(x=>x.status==='Watching'||x.status==='Planned').length} onClose=${()=>setDt(false)}/>`:null}</div>`}
 function Overview({st,sk}){const{shows}=st,act=shows.filter(s=>s.status!=='Dropped'),tw=act.reduce((a,s)=>a+s.watched,0),tt=act.reduce((a,s)=>a+s.total,0),wk=st.hist.filter(h=>dd(T,h.date)<7).reduce((a,h)=>a+h.n,0);
  return html`<div class="card"><h2 style="font-size:19px">ภาพรวม</h2><div class="row sp mut"><span>${tw} / ${tt} ตอน</span><span>${tt?Math.round(tw/tt*100):0}%</span></div><${Bar} v=${tw} m=${tt}/>
- <div class="stats">${[['เรื่องทั้งหมด',shows.length],['กำลังดู',shows.filter(s=>s.status==='Watching').length],['ดูจบแล้ว',shows.filter(s=>s.status==='Completed').length],['ตอนที่ดูแล้ว',tw],['ตอนค้าง',act.filter(s=>s.kind!=='movie'&&s.status!=='Waiting'&&s.status!=='Paused').reduce((a,s)=>a+bl(s),0)],['ดูต่อเนื่อง (วัน)',sk],['ตอนใน 7 วัน',wk]].map(([k,v])=>html`<div class="stat"><b><${Num} v=${v}/></b><span>${k}</span></div>`)}</div></div>`}
-function MonthTop({st}){const M=T.slice(0,7),by={};st.hist.filter(h=>String(h.date||'').startsWith(M)).forEach(h=>{by[h.sid]=(by[h.sid]||0)+h.n});
+ <div class="stats">${[['เรื่องทั้งหมด',famShows(shows).length],['กำลังดู',famShows(shows).filter(s=>s.status==='Watching').length],['ดูจบแล้ว',shows.filter(s=>s.status==='Completed').length],['ตอนที่ดูแล้ว',tw],['ตอนค้าง',act.filter(s=>s.kind!=='movie'&&s.status!=='Waiting'&&s.status!=='Paused').reduce((a,s)=>a+bl(s),0)],['ดูต่อเนื่อง (วัน)',sk],['ตอนใน 7 วัน',wk]].map(([k,v])=>html`<div class="stat"><b><${Num} v=${v}/></b><span>${k}</span></div>`)}</div></div>`}
+function MonthTop({st:st0}){const st=famSt(st0), M=T.slice(0,7),by={};st.hist.filter(h=>String(h.date||'').startsWith(M)).forEach(h=>{by[h.sid]=(by[h.sid]||0)+h.n});
  const L=Object.entries(by).map(([sid,n])=>({s:st.shows.find(x=>String(x.id)===String(sid)),n})).filter(x=>x.s).sort((a,b)=>b.n-a.n).slice(0,3);if(!L.length)return null;
  const mn=new Date().toLocaleDateString('th-TH',{month:'long'});
  return html`<div class="card"><div class="row sp"><h2 style=${{fontSize:'19px'}}>🏆 ท็อป 3 ของเดือน${mn}</h2></div><div class="mtop">${L.map((x,i)=>html`<button key=${x.s.id} class="mt" onClick=${e=>OPEN(x.s.id,e)}><div class="mt-p" style=${{backgroundImage:picS(x.s)?'url("'+picS(x.s)+'")':grad(x.s)}}><em>${i+1}</em></div><b>${x.s.title}</b><small>${x.n} ตอน</small></button>`)}</div></div>`}
 /* ===== summary: useful insights ===== */
 const relSnap=shows=>{const K='seridays-relsnap';let n={};try{n=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(n[T])return;const m={};shows.forEach(s=>m[s.id]=s.released);n[T]=m;Object.keys(n).sort().slice(0,-30).forEach(k=>delete n[k]);try{localStorage.setItem(K,JSON.stringify(n))}catch(e){}};
 const DAY=864e5,epsIn=(H,a,b)=>H.filter(h=>{const d=dd(T,h.date);return d>=a&&d<b}).reduce((x,h)=>x+h.n,0);
-function WeekNote({st,e,pe,mins}){const[t,setT]=useState('');const by={};st.hist.filter(h=>dd(T,h.date)<7).forEach(h=>{by[h.sid]=(by[h.sid]||0)+h.n});
+function WeekNote({st:st0,e,pe,mins}){const st=famSt(st0);const[t,setT]=useState('');const by={};st.hist.filter(h=>dd(T,h.date)<7).forEach(h=>{by[h.sid]=(by[h.sid]||0)+h.n});
  const top=Object.entries(by).map(([id,n])=>({s:st.shows.find(x=>String(x.id)===id),n})).filter(x=>x.s).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.s.title+' '+x.n+' ตอน'),key='wk|'+T+'|'+e+'|'+pe+'|'+mins;
  useEffect(()=>{let ok=true;if(!e){setT('');return}try{const c=JSON.parse(localStorage.getItem('seridays-wknote')||'null');if(c&&c.k===key){setT(c.t);return}}catch(x){}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
   fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({mode:'week',eps:e,prev:pe,mins,top})}).then(r=>r.json()).then(j=>{clearTimeout(tm);if(ok&&j&&j.text){setT(j.text);try{localStorage.setItem('seridays-wknote',JSON.stringify({k:key,t:j.text}))}catch(x){}}}).catch(()=>clearTimeout(tm));return()=>{ok=false}},[key]);
  return t?html`<div class="wk2-n">${t}</div>`:null}
-function WeekMini({st}){const H=st.hist,e=epsIn(H,0,7),pe=epsIn(H,7,14),df=e-pe,mins=H.filter(h=>dd(T,h.date)<7).reduce((a,h)=>a+h.n*((st.shows.find(x=>x.id===h.sid)||{}).dur||45),0);
+function WeekMini({st:st0}){const st=famSt(st0),H=st.hist,e=epsIn(H,0,7),pe=epsIn(H,7,14),df=e-pe,mins=H.filter(h=>dd(T,h.date)<7).reduce((a,h)=>a+h.n*((st.shows.find(x=>x.id===h.sid)||{}).dur||45),0);
  const by={};H.filter(h=>dd(T,h.date)<7).forEach(h=>{by[h.sid]=(by[h.sid]||0)+(h.n||1)});const tp=Object.entries(by).sort((a,b)=>b[1]-a[1])[0],tps=tp&&st.shows.find(x=>String(x.id)===String(tp[0]));
  return html`<div class="card wk2"><div class="wk2-h">สัปดาห์นี้ <small class="mut" style="font-weight:400">7 วันล่าสุด</small></div>${tps?html`<div class="mut" style="font-size:13px;margin:-4px 0 10px">ดูมากสุด: <b>${tps.title}</b> ${tp[1]} ตอน</div>`:html`<div class="mut" style="font-size:13px;margin:-4px 0 10px">ยังไม่ได้ดูในสัปดาห์นี้ วันไหนก็ได้</div>`}<div class="wk2-g"><div><b>${e}</b><small>ตอน</small></div><div><b>${fmt(mins).replace(' ชม.','').replace(' นาที','')}</b><small>${mins>=60?'ชั่วโมง':'นาที'}</small></div><div><b class=${df>0?'up':df<0?'dn':''}>${df>0?'▲'+df:df<0?'▼'+(-df):'='}</b><small>เทียบสัปดาห์ก่อน (${pe})</small></div></div><${WeekNote} st=${st} e=${e} pe=${pe} mins=${mins}/></div>`}
 function BacklogFlow({st}){const K='seridays-relsnap',act=st.shows.filter(s=>s.kind!=='movie'&&!['Completed','Dropped'].includes(s.status));
@@ -1850,8 +1863,8 @@ function HlFeed({items:I0,first,onClose,lib,onAdd,adding,onSeen}){const[items]=u
  </div></div>`:null}
  </div>`}
 function Home({st,up,go,auto,quick}){
- const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{mission:m0,skip}=st,shows=useMemo(()=>partsFirst(st.shows),[st.shows]),rk=useMemo(()=>rank(shows),[shows]);
- const raw=m0&&st.shows.find(x=>x.id===m0.id),fp=raw&&!m0.fz&&firstPart(raw,st.shows),fv=fp&&shows.find(x=>x.id===fp.id),mission=fv?{id:fv.id,n:autoN(fv),t:0}:m0;
+ const[bu,setBu]=useState(0),[calo,setCalo]=useState(false),{mission:m0,skip}=st,named=useMemo(()=>famNamed(st.shows),[st.shows]),shows=useMemo(()=>partsFirst(named),[named]),rk=useMemo(()=>rank(shows),[shows]);
+ const raw=m0&&named.find(x=>x.id===m0.id),fp=raw&&!m0.fz&&firstPart(raw,named),fv=fp&&shows.find(x=>x.id===fp.id),mission=fv?{id:fv.id,n:autoN(fv),t:0}:m0;
  let cur=null;const ms=mission&&(m0.fz?raw:shows.find(x=>x.id===mission.id)),isFr=x=>x&&x.status!=='Dropped'&&x.rd===T&&x.ra>0&&bl(x)>0&&bl(x)<=x.ra;
  const fr=rk.filter(r=>isFr(r.s)&&!skip.includes(r.s.id)).sort((a,b)=>b.s.rating-a.s.rating||b.s.ra-a.s.ra)[0];
  if(ms&&elig(ms)&&!(fr&&!isFr(ms)&&!(mission.t>0)))cur={s:ms,n:Math.min(mission.n,(mission.t||0)+bl(ms)),t:mission.t||0,...score(ms),why:[voiceOf(ms,st.hist),AIPK.id===ms.id&&AIPK.d===T&&AIPK.why?AIPK.why:whyOf(ms,st.hist)].filter(Boolean),fresh:isFr(ms)};
@@ -1968,28 +1981,29 @@ function Edit({s,st,onSave,onClose}){
   <div class="fm-ft"><button class="btn" disabled=${partBusy} onClick=${save}>บันทึก</button><button class="btn o" onClick=${onClose}>ยกเลิก</button></div></div></div>`}
 const STN={Watching:'▶ กำลังดู',Waiting:'🔔 รอตอนออก',Planned:'🔖 เก็บไว้ดูทีหลัง',Paused:'⏸ พักไว้',Completed:'✓ จบแล้ว',Dropped:'✕ เลิกดู'},STO=['Watching','Waiting','Planned','Paused','Completed','Dropped'];
 function Series({st,up,quick}){
+ const lib=useMemo(()=>famShows(st.shows),[st.shows]);
  const[menu,setMenu]=useState(null),lp=useRef({t:0,fired:false,x:0,y:0}),[q,setQ]=useState(''),[ty,setTy]=useState('All'),[fs,setFs]=useState('All'),[so,setSo]=useState(()=>localStorage.getItem('seridays-lso')||'last'),[ed,setEd]=useState(null),[pf,setPf]=useState('all'),[col,setCol]=useState(()=>{try{return JSON.parse(localStorage.getItem('seridays-lcol')||'null')||{Completed:1,Dropped:1}}catch(e){return{Completed:1,Dropped:1}}});
  const isTy=s=>ty==='All'||(ty==='movie'?s.kind==='movie':ty==='anime'?s.kind==='anime':s.kind!=='movie'&&s.kind!=='anime');
- const base=st.shows.filter(s=>isTy(s)&&(pf==='all'||(s.plat||'')===pf)&&String(s.title||'').toLowerCase().includes(q.toLowerCase()));
+ const base=lib.filter(s=>isTy(s)&&(pf==='all'||(s.plat||'')===pf)&&((s.title||'')+' '+(s.fam?s.fam.names:'')).toLowerCase().includes(q.toLowerCase()));
  const sorter=(a,b)=>so==='last'?String(b.last||'').localeCompare(String(a.last||''))||a.order-b.order:so==='new'?b.id-a.id:so==='rating'?b.rating-a.rating||bl(b)-bl(a):so==='backlog'?bl(b)-bl(a):String(a.title).localeCompare(String(b.title));
  const plats=[...new Set(st.shows.map(x=>x.plat).filter(Boolean))].sort();
- const TC={All:st.shows.length,series:st.shows.filter(x=>x.kind!=='movie'&&x.kind!=='anime').length,anime:st.shows.filter(x=>x.kind==='anime').length,movie:st.shows.filter(x=>x.kind==='movie').length};
+ const TC={All:lib.length,series:lib.filter(x=>x.kind!=='movie'&&x.kind!=='anime').length,anime:lib.filter(x=>x.kind==='anime').length,movie:lib.filter(x=>x.kind==='movie').length};
  const SC=Object.fromEntries(STO.map(k=>[k,base.filter(s=>s.status===k).length]));
  const save=s=>{up(p=>saveShowEdit(p,ed,s));setEd(null)};
  const setSort=v=>{setSo(v);try{localStorage.setItem('seridays-lso',v)}catch(e){}};
  const tog=k=>{const n={...col,[k]:!col[k]};setCol(n);try{localStorage.setItem('seridays-lcol',JSON.stringify(n))}catch(e){}};
- const sub=s=>s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.released<s.total?'ดู '+s.watched+' • ออก '+s.released+'/'+s.total:s.watched+'/'+s.total+' ตอน';
+ const sub=s=>(s.fam&&s.status!=='Completed'?s.fam.lab+' • ':'')+subOf(s),subOf=s=>s.kind==='movie'?(s.watched>=1?'ดูแล้ว':'ยังไม่ดู'):s.status==='Completed'?'ดูจบแล้ว • '+s.total+' ตอน':s.status==='Waiting'&&s.next?'ตอนใหม่ '+thd(s.next):s.released<s.total?'ดู '+s.watched+(s.fam?' ออก ':' • ออก ')+s.released+'/'+s.total:s.watched+'/'+s.total+' ตอน';
  const lpStart=(e,s)=>{const o=lp.current;o.fired=false;o.x=e.clientX;o.y=e.clientY;clearTimeout(o.t);o.t=setTimeout(()=>{o.fired=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}setMenu(s)},450)},lpMove=e=>{const o=lp.current;if(Math.abs(e.clientX-o.x)>10||Math.abs(e.clientY-o.y)>10)clearTimeout(o.t)},lpEnd=()=>clearTimeout(lp.current.t);
- const PQ=plannedQ(st.shows);
+ const PQ=plannedQ(lib);
  const tile=s=>{
-  const wait=firstPart(s,st.shows),nextSeason=s.pz&&s.pz.newer,queue=s.status==='Planned'?PQ.findIndex(x=>x.id===s.id)+1:0;
+  const nextSeason=s.pz&&s.pz.newer,queue=s.status==='Planned'?PQ.findIndex(x=>x.id===s.id)+1:0;
   const progress=Math.max(0,Math.min(100,s.watched/Math.max(1,s.total)*100));
   return html`<button type="button" class="tl" key=${s.id} onPointerDown=${e=>lpStart(e,s)} onPointerMove=${lpMove} onPointerUp=${lpEnd} onPointerCancel=${lpEnd} onPointerLeave=${lpEnd} onContextMenu=${e=>{e.preventDefault();clearTimeout(lp.current.t);setMenu(s)}} onClick=${e=>{if(e.detail&&lp.current.fired){lp.current.fired=false;return}OPEN(s.id,e)}}>
    <span class="pz" style=${{backgroundImage:grad(s)}}>
     ${picS(s)?html`<img src=${picS(s)} loading="lazy" decoding="async" alt="" onLoad=${e=>e.target.classList.add('ld')}/>`:ini(s.title)}
     <span class="library-markers">
      ${s.rd===T&&s.ra?html`<span class="library-new">ใหม่วันนี้</span>`:null}
-     ${wait?html`<span>ต่อจาก${wait.pz.lab}</span>`:bl(s)>0&&s.status!=='Completed'?html`<span>ค้าง ${bl(s)}</span>`:null}
+     ${bl(s)>0&&s.status!=='Completed'?html`<span>ค้าง ${bl(s)}</span>`:null}
      ${s.unrated&&s.status!=='Completed'?html`<span>☆ ยังไม่ให้ดาว</span>`:null}
      ${nextSeason?html`<span>ซีซันใหม่</span>`:null}
      ${queue?html`<span>คิว ${queue}</span>`:null}
@@ -2001,19 +2015,19 @@ function Series({st,up,quick}){
  };
  const grid=L=>html`<div class="gr gr3">${L.map(tile)}</div>`;
  return html`<div class="library">
- <div class="library-heading"><img class="library-cinema" src="/moon-cinema.webp" alt="" decoding="async" onError=${e=>{e.currentTarget.hidden=true}}/><div><h1>คลัง</h1><small>${st.shows.length} เรื่อง</small></div></div>
+ <div class="library-heading"><img class="library-cinema" src="/moon-cinema.webp" alt="" decoding="async" onError=${e=>{e.currentTarget.hidden=true}}/><div><h1>คลัง</h1><small>${lib.length} เรื่อง</small></div></div>
  <div class="library-search"><input aria-label="ค้นหาในคลัง" placeholder="ค้นหาในคลัง" value=${q} onInput=${e=>setQ(e.target.value)}/>
   <button class="btn" onClick=${()=>setEd(mk(Date.now(),'',0,0,12,3,st.shows.length+1,[],1,''))}>＋ เพิ่มเรื่อง</button></div>
   <div class="lfil"><span class="pvl">ประเภท</span>${[['All','ทั้งหมด'],['series','📺 ซีรีส์'],['anime','🎌 อนิเมะ'],['movie','🎬 หนัง']].map(([k,t])=>html`<button key=${k} class=${'chip'+(ty===k?' on':'')} onClick=${()=>setTy(k)}>${t} <small>${TC[k]}</small></button>`)}</div>
   <div class="lfil"><span class="pvl">สถานะ</span>${[['All','ทุกสถานะ'],...STO.map(k=>[k,STN[k]])].map(([k,t])=>k!=='All'&&!SC[k]&&fs!==k?null:html`<button key=${k} class=${'chip'+(fs===k?' on':'')} onClick=${()=>setFs(k)}>${t}${k!=='All'?html` <small>${SC[k]}</small>`:null}</button>`)}</div>
-  ${(()=>{const A=st.shows.filter(x=>!['Completed','Dropped'].includes(x.status)&&x.kind!=='movie'),eps=A.reduce((a,x)=>a+bl(x),0),mins=A.reduce((a,x)=>a+bl(x)*(x.dur||45),0);return html`<div class="lsum"><b>ค้างรวม ${eps} ตอน</b><span>≈ ${fmt(mins)}</span><span>• กำลังดู ${st.shows.filter(x=>x.status==='Watching').length} เรื่อง</span></div>`})()}
+  ${(()=>{const A=st.shows.filter(x=>!['Completed','Dropped'].includes(x.status)&&x.kind!=='movie'),eps=A.reduce((a,x)=>a+bl(x),0),mins=A.reduce((a,x)=>a+bl(x)*(x.dur||45),0);return html`<div class="lsum"><b>ค้างรวม ${eps} ตอน</b><span>≈ ${fmt(mins)}</span><span>• กำลังดู ${lib.filter(x=>x.status==='Watching').length} เรื่อง</span></div>`})()}
   <div class="row" style="margin:2px 0 12px;gap:8px;align-items:center"><span class="mut" style="font-size:12.5px">เรียงตาม</span><select value=${so} onChange=${e=>setSort(e.target.value)}><option value="last">ดูล่าสุด</option><option value="new">เพิ่มล่าสุด</option><option value="backlog">ตอนค้างมากสุด</option><option value="rating">ดาวมากสุด</option><option value="title">ชื่อ ก-ฮ / A-Z</option></select><span class="mut" style="font-size:11.5px;margin-left:auto">กดค้างที่โปสเตอร์ = เมนูลัด</span></div>
   ${fs!=='All'?grid(fs==='Planned'?plannedQ(base):base.filter(s=>s.status===fs).sort(sorter)):STO.map(k=>{const L=k==='Planned'?plannedQ(base):base.filter(s=>s.status===k).sort(sorter);if(!L.length)return null;return html`<div class="lgrp" key=${k}><button class="lgrp-h" aria-expanded=${col[k]?'false':'true'} onClick=${()=>tog(k)}><b>${STN[k]}</b><small>${L.length} เรื่อง</small><em>${col[k]?'▸':'▾'}</em></button>${col[k]?null:grid(L)}</div>`})}
   ${!base.length?html`<div class="mut" style="text-align:center;padding:30px 0">${q?'ไม่พบเรื่องที่ค้นหา':'ยังไม่มีเรื่องในคลัง'}</div>`:null}
-  ${menu?html`<${LibMenu} s=${st.shows.find(x=>x.id===menu.id)||menu} st=${st} up=${up} quick=${quick} onClose=${()=>setMenu(null)}/>`:null}
+  ${menu?html`<${LibMenu} s=${lib.find(x=>x.id===menu.id)||menu} st=${st} up=${up} quick=${quick} onClose=${()=>setMenu(null)}/>`:null}
   ${ed?html`<${Edit} st=${st} s=${ed} onSave=${save} onClose=${()=>setEd(null)}/>`:null}</div>`}
-function LibMenu({s,st,up,quick,onClose}){const P=plannedQ(st.shows),i=P.findIndex(x=>x.id===s.id);
- const setSt=k=>{up(p=>({...p,shows:p.shows.map(x=>x.id===s.id?{...x,status:k,...(k==='Planned'?{pq:Math.max(-1,...p.shows.filter(y=>y.status==='Planned').map(pqOf).filter(v=>v<1e6))+1}:{})}:x)}));say(s.title+' → '+STN[k],'happy');onClose()};
+function LibMenu({s,st,up,quick,onClose}){const P=plannedQ(famShows(st.shows)),i=P.findIndex(x=>x.id===s.id);
+ const setSt=k=>{up(p=>({...p,shows:famSet(p.shows,s.id,{status:k,...(k==='Planned'?{pq:Math.max(-1,...p.shows.filter(y=>y.status==='Planned').map(pqOf).filter(v=>v<1e6))+1}:{})})}));say(s.title+' → '+STN[k],'happy');onClose()};
  const move=to=>{const L=P.map(x=>x.id),j=L.indexOf(s.id);if(j<0)return;L.splice(j,1);L.splice(Math.max(0,Math.min(L.length,to)),0,s.id);up(p=>({...p,shows:p.shows.map(x=>{const k=L.indexOf(x.id);return k>=0?{...x,pq:k}:x})}));};
  return html`<div class="md" onClick=${onClose}><div class="card lmenu" onClick=${e=>e.stopPropagation()}>
   <div class="row" style="gap:12px;align-items:center"><div class="scp" style=${{backgroundImage:picS(s)?'url("'+picS(s)+'")':grad(s),width:'48px',height:'68px'}}></div><div style="min-width:0"><b style="font-size:16px">${s.title}</b><div class="mut" style="font-size:12.5px">${STN[s.status]||s.status} • ${s.pz&&s.pz.n>1?s.pz.lab+' ตอนที่ '+s.pz.w+'/'+s.pz.cnt:s.watched+'/'+s.total+' ตอน'}${bl(s)>0?' • ค้าง '+bl(s):''}</div></div></div>
